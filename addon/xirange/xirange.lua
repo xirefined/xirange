@@ -19,7 +19,7 @@ addon.name      = 'xirange';
 addon.author    = 'petreman';
 addon.version   = '0.1.0';
 addon.desc      = 'The distance to your target in the Target window, coloured for ranged attacks, magic and abilities.';
-addon.link      = '';
+addon.link      = 'https://github.com/petreman/xirange';
 
 require 'common';
 local chat     = require 'chat';
