@@ -1,0 +1,294 @@
+--[[
+* xirange - the distance to your target, in the game's Target window (in HD, with hdui), coloured for what you can
+* do from there: a bow's, crossbow's or gun's True Shot and Square Shot, magic's and ninjutsu's casting range. Also
+* your pet's distance, the height between you and the target, and which of your abilities reach it. Does what
+* Windower's DistancePlus (Sammeh) does, for Ashita; its numbers are DistancePlus's and the game's (see README.md).
+*
+*   /xr                         opens the settings window
+*   /xr status                  what xirange sees: the target, sizes, mode, where it draws
+*   /xr mode <auto | bow | xbow | gun | magic | ninjutsu | plain>   the colour mode (auto: from your job)
+*   /xr pet | height | abilities   the pet's distance, the height, the ability list on or off
+*   /xr decimals <2..12>        digits after the point (12: the test mode)
+*   /xr learn                   what your ranged hits said at which distances (the calibration log)
+*
+* Files: xirange.lua, xr_core.lua (the rules), xr_ui.lua (the window), xr_hdui.lua (drawing through hdui). The
+* calibration log, calib.csv, is kept in Ashita's config folder (config\addons\xirange).
+--]]
+
+addon.name      = 'xirange';
+addon.author    = 'petreman';
+addon.version   = '0.1.0';
+addon.desc      = 'The distance to your target in the Target window, coloured for ranged attacks, magic and abilities.';
+addon.link      = '';
+
+require 'common';
+local chat     = require 'chat';
+local fonts    = require 'fonts';
+local settings = require 'settings';
+local imgui    = require 'imgui';
+local core     = require 'xr_core';
+local ui       = require 'xr_ui';
+local hd       = require 'xr_hdui';
+
+local defaults = T{
+    mode = 'auto',              -- or a mode of core.MODES
+    decimals = 2,
+    hdui = true,                -- in the Target window, through hdui (when loaded)
+    hd_dx = 49, hd_dy = -2, hd_size = 0.8,   -- its place: right of the title's middle, below its baseline; size
+    show_pet = true, show_height = false, show_abilities = false,
+    log_hits = true,            -- the calibration log
+    bands = T{},                -- calibrated ranged bands, by weapon kind (empty: DistancePlus's)
+    font = T{ visible = true, font_family = 'Arial', font_height = 16, bold = true, color = 0xFFFFFFFF, color_outline = 0xFF000000,
+              position_x = 1700, position_y = 600, right_justified = true },
+};
+
+local s = settings.load(defaults);
+local font = nil;
+local function say(msg) print(chat.header(addon.name):append(chat.message(msg))); end
+local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); end
+local function save()
+    if (font ~= nil) then s.font.position_x, s.font.position_y = font.position_x, font.position_y; end
+    settings.save();
+end
+
+-- what is known of you and your target, kept each frame (also for the window and /xr status)
+local st = { mode = 'plain', job = 0, sub = 0, level = 0, drawn = false, d = 0, abilities = {}, scan_at = nil, pet_idx = 0,
+             drops = {}, last_t = 0, last_d = 0 };
+
+local mm = function () return AshitaCore:GetMemoryManager(); end
+local function clock() return ashita.time.clock().ms / 1000; end   -- (seconds, the wall clock)
+
+-- the ranged weapon's skill and the ammunition's name (for RNG's mode)
+local function equipped(slot)
+    local inv = mm():GetInventory();
+    local e = inv and inv:GetEquippedItem(slot);
+    if (e == nil or e.Index == 0) then return nil; end
+    local it = inv:GetContainerItem(bit.rshift(bit.band(e.Index, 0xFF00), 8), bit.band(e.Index, 0xFF));
+    if (it == nil or it.Id == 0 or it.Id == 65535) then return nil; end
+    return AshitaCore:GetResourceManager():GetItemById(it.Id), it.Id;
+end
+
+local function resolve_mode()
+    if (s.mode ~= 'auto') then return s.mode; end
+    local rw, ammo = equipped(2), equipped(3);
+    return core.auto_mode(st.job, rw and rw.Skill or 0, ammo and ammo.Name and ammo.Name[1] or nil);
+end
+
+-- Your abilities that act on a target (not on yourself alone): job abilities, pet commands, Blood Pacts, Steps.
+-- Their ranges are the game's own (Ashita's resource manager reads them from the game's tables).
+local function scan_abilities()
+    local p, res = mm():GetPlayer(), AshitaCore:GetResourceManager();
+    local list = {};
+    for id = 0x200, 0x5FF do
+        local a = res:GetAbilityById(id);
+        if (a ~= nil and a.Name ~= nil and a.Name[1] ~= nil and a.Name[1] ~= '' and a.Targets ~= 0 and bit.band(a.Targets, 1) == 0 and
+            (p:HasAbility(a.Id) or (p.HasPetCommand ~= nil and p:HasPetCommand(a.Id)))) then
+            list[#list + 1] = { name = a.Name[1], range = res:GetAbilityRange(a.Id, false), index = a.Range };
+        end
+    end
+    table.sort(list, function (x, y) return x.name < y.name; end);
+    st.abilities = list;
+end
+
+-- the target: the main one (index 1 while choosing a sub-target, else 0)
+local function target_index()
+    local t = mm():GetTarget();
+    if (t:GetIsSubTargetActive() ~= 0 and t:GetTargetIndex(1) ~= 0) then return t:GetTargetIndex(1); end
+    return t:GetTargetIndex(0);
+end
+
+-- each frame: what is known, refreshed
+local function update(now)
+    local party, p, ent = mm():GetParty(), mm():GetPlayer(), mm():GetEntity();
+    local job, sub, lv = p:GetMainJob(), p:GetSubJob(), p:GetMainJobLevel();
+    if (job ~= st.job or sub ~= st.sub or lv ~= st.level) then
+        st.job, st.sub, st.level = job, sub, lv;
+        st.scan_at = now + 2;                   -- (the game sends the new job's abilities a little after the job)
+    end
+    st.mode = resolve_mode();
+    st.me = party:GetMemberTargetIndex(0);
+    st.my_size = st.me ~= 0 and ent:GetModelSize(st.me) or 0;
+    -- the pet (none for DRG's wyvern, as in DistancePlus); pet commands change with it
+    local pet = st.me ~= 0 and ent:GetPetTargetIndex(st.me) or 0;
+    if (pet ~= 0 and GetEntity(pet) == nil) then pet = 0; end
+    if (pet ~= st.pet_idx) then st.pet_idx = pet; st.scan_at = st.scan_at or now + 1; end
+    st.pet_d = pet ~= 0 and job ~= 14 and math.sqrt(ent:GetDistance(pet)) or nil;
+    st.pet_size = pet ~= 0 and ent:GetModelSize(pet) or 0;
+    if (st.scan_at ~= nil and now >= st.scan_at) then st.scan_at = nil; scan_abilities(); end
+    local t = target_index();
+    if (t ~= 0 and GetEntity(t) == nil) then t = 0; end
+    -- a target let go, still there: how far it was (the largest of these: one the game let go of itself, out of
+    -- reach; see /xr status)
+    if (t == 0 and st.last_t ~= 0 and GetEntity(st.last_t) ~= nil) then
+        table.insert(st.drops, 1, st.last_d);
+        if (#st.drops > 20) then table.remove(st.drops); end
+    end
+    st.t = t;
+    if (t == 0) then st.d, st.last_t = 0, 0; return; end
+    st.d = math.sqrt(ent:GetDistance(t));
+    st.t_size = ent:GetModelSize(t);
+    st.t_name = ent:GetName(t);
+    st.t_server = ent:GetServerId(t);
+    -- the height: Ashita's Z runs down (the game's), so above you is less
+    st.dh = st.me ~= 0 and (ent:GetLocalPositionZ(st.me) - ent:GetLocalPositionZ(t)) or 0;
+    st.last_t, st.last_d = t, st.d;
+end
+
+-- the distance where the settings say: the Target window (hdui) or a font of its own
+local function draw(now)
+    local c = core.color(st.mode, st.d, st.my_size or 0, st.t_size or 0, s.bands);
+    st.color = c;
+    local text = st.t ~= 0 and core.text(st.d, s.decimals) or '';
+    st.drawn = false;
+    if (s.hdui) then st.drawn = hd.draw(text, c, s.hd_dx, s.hd_dy, s.hd_size, now); else hd.clear(); end
+    -- the font when hdui has not drawn it for a moment (not at once: hdui draws a new target's from the next frame)
+    if (st.drawn or st.t == 0) then st.undrawn = nil; elseif (st.undrawn == nil) then st.undrawn = now; end
+    local fallback = st.t ~= 0 and (not s.hdui or #hd.names == 0 or (st.undrawn ~= nil and now - st.undrawn > 0.3));
+    if (font ~= nil) then
+        font.visible = fallback;
+        font.text = text;
+        font.color = c;
+    end
+end
+
+-- the small panel beside the screen's edge: pet, height, abilities (each when on)
+local function panel()
+    local lines = {};
+    if (s.show_pet and st.pet_d ~= nil) then
+        local c = (st.job == 9 or st.job == 15) and core.pet_color(st.pet_d, st.my_size, st.pet_size) or core.COLORS.white;
+        lines[#lines + 1] = { ('Pet  %s'):fmt(core.text(st.pet_d, s.decimals)), c };
+    end
+    if (s.show_height and st.t ~= 0) then lines[#lines + 1] = { ('Height  %+.2f'):fmt(st.dh), core.height_color(st.dh) }; end
+    if (s.show_abilities and st.t ~= 0) then
+        for _, a in ipairs(st.abilities) do
+            local in_range = core.ability_in_range(st.d, a.range, st.my_size, st.t_size);
+            lines[#lines + 1] = { a.name, in_range and core.COLORS.green or core.COLORS.white };
+        end
+    end
+    if (#lines == 0) then return; end
+    imgui.SetNextWindowBgAlpha(0.35);
+    local flags = bit.bor(ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav);
+    imgui.SetNextWindowPos({ 1600, 650 }, ImGuiCond_FirstUseEver);   -- (then where it is dragged; ImGui keeps it)
+    if (imgui.Begin('xirange##xirange_panel', nil, flags)) then
+        for _, l in ipairs(lines) do imgui.TextColored(core.rgba(l[2]), l[1]); end
+    end
+    imgui.End();
+end
+
+-- the calibration log: a line for each ranged hit of yours (packet 0x28, category 2: a ranged attack finished)
+local calib_path = nil;
+local function calib_file()
+    if (calib_path == nil) then
+        local dir = ('%s\\config\\addons\\xirange'):fmt(AshitaCore:GetInstallPath():gsub('[\\/]+$', ''));
+        if (not ashita.fs.exists(dir)) then ashita.fs.create_directory(dir); end
+        calib_path = dir .. '\\calib.csv';
+    end
+    return calib_path;
+end
+local function log_hit(a)
+    if (not s.log_hits or core.MSG_CLASS[a.message] == nil) then return; end
+    local kind = core.RANGED[st.mode] and st.mode or nil;
+    if (kind == nil) then return; end
+    -- the target's distance now (the hit's target: the current target, as a rule)
+    local ent = mm():GetEntity();
+    if (st.t == 0 or ent:GetServerId(st.t) ~= a.target) then return; end
+    local _, item = equipped(2);
+    local f = io.open(calib_file(), 'a');
+    if (f == nil) then return; end
+    f:write(core.calib_line(kind, item, a.message, math.sqrt(ent:GetDistance(st.t)), st.my_size, ent:GetModelSize(st.t)), '\n');
+    f:close();
+end
+
+local function learn()
+    local f = io.open(calib_file(), 'r');
+    if (f == nil) then say('No ranged hits logged yet. Shoot a few at different distances, then try again.'); return; end
+    local lines = {};
+    for l in f:lines() do lines[#lines + 1] = l; end
+    f:close();
+    local r = core.calib_read(lines);
+    for _, kind in ipairs({ 'bow', 'xbow', 'gun' }) do
+        local k = r[kind];
+        if (k) then
+            local b = core.bands(kind, s.bands);
+            say(('%s: %d hits (less both sizes). Bands now: true %.2f-%.2f, square %.2f-%.2f.'):fmt(core.MODE_NAMES[kind], k.n, b.true_lo, b.true_hi, b.sq_lo, b.sq_hi));
+            for _, cls in ipairs({ 'true', 'square', 'normal' }) do
+                local c = k[cls];
+                if (c) then say(('  %s: %d hits, %.2f to %.2f'):fmt(cls, c.n, c.lo, c.hi)); end
+            end
+        end
+    end
+end
+
+local function status()
+    say(('mode %s (%s), job %d/%d, your size %.2f.'):fmt(st.mode, s.mode, st.job, st.sub, st.my_size or 0));
+    if (st.t ~= 0) then
+        say(('target %s: %.4f yalms, size %.2f, height %+.2f, server id %d.'):fmt(st.t_name or '?', st.d, st.t_size or 0, st.dh or 0, st.t_server or 0));
+    else say('no target.'); end
+    say(st.drawn and ('drawn by hdui (%s).'):fmt(table.concat(hd.names, ', ')) or
+        (#hd.names > 0 and ('hdui found (%s), not drawing it now: the font shows it.'):fmt(table.concat(hd.names, ', ')) or 'hdui 0.12.38+ not loaded: the font shows it.'));
+    say(('%d abilities on the list.'):fmt(#st.abilities));
+    if (#st.drops > 0) then
+        local d = {};
+        for i, v in ipairs(st.drops) do d[i] = v; end
+        table.sort(d, function (a, b) return a > b; end);
+        local top = {};
+        for i = 1, math.min(5, #d) do top[i] = ('%.2f'):fmt(d[i]); end
+        say(('targets let go at (largest first): %s'):fmt(table.concat(top, ', ')));
+    end
+end
+
+ashita.events.register('load', 'xr_load', function ()
+    font = fonts.new(s.font);
+    settings.register('settings', 'xr_settings_update', function (n)
+        if (n ~= nil) then s = n; if (font ~= nil) then font:destroy(); font = fonts.new(s.font); end end
+    end);
+    say(('xirange %s is on. Type /xr for its settings.'):fmt(addon.version));
+end);
+
+ashita.events.register('unload', 'xr_unload', function ()
+    hd.clear();
+    if (font ~= nil) then save(); font:destroy(); font = nil; end
+end);
+
+ashita.events.register('d3d_present', 'xr_present', function ()
+    local now = clock();
+    local ok, err = pcall(update, now);
+    if (not ok) then st.t, st.d = 0, 0; st.err = err; end
+    draw(now);
+    panel();
+    if (ui.open[1]) then
+        ui.draw({ s = s, st = st, save = save, version = addon.version, core = core, learn = learn, hd_names = hd.names,
+                  refont = function () if (font ~= nil) then font.font_height = s.font.font_height; end end });
+    end
+end);
+
+ashita.events.register('packet_in', 'xr_packet_in', function (e)
+    if (e.id ~= 0x28 or not s.log_hits) then return; end
+    local a = core.action(e.data);
+    if (a == nil or a.category ~= 2) then return; end
+    local p = mm():GetParty();
+    if (a.actor ~= p:GetMemberServerId(0)) then return; end
+    log_hit(a);
+end);
+
+local function on_off(v, cur) if (v == 'on') then return true; elseif (v == 'off') then return false; end return not cur; end
+
+ashita.events.register('command', 'xr_command', function (e)
+    local args = e.command:args();
+    if (#args == 0 or (args[1] ~= '/xr' and args[1] ~= '/xirange')) then return; end
+    e.blocked = true;
+    local c, v = args[2] and args[2]:lower(), args[3] and args[3]:lower();
+    if (c == nil) then ui.open[1] = not ui.open[1];
+    elseif (c == 'status') then status();
+    elseif (c == 'mode' and v ~= nil and core.MODE_NAMES[v]) then s.mode = v; save(); say(('mode: %s.'):fmt(core.MODE_NAMES[v]));
+    elseif (core.MODE_NAMES[c]) then s.mode = c; save(); say(('mode: %s.'):fmt(core.MODE_NAMES[c]));
+    elseif (c == 'pet') then s.show_pet = on_off(v, s.show_pet); save();
+    elseif (c == 'height') then s.show_height = on_off(v, s.show_height); save();
+    elseif (c == 'abilities' or c == 'ja') then s.show_abilities = on_off(v, s.show_abilities); save();
+    elseif (c == 'decimals' and tonumber(v)) then s.decimals = math.max(0, math.min(12, math.floor(tonumber(v)))); save();
+    elseif (c == 'maxdecimal') then s.decimals = s.decimals == 12 and 2 or 12; save();
+    elseif (c == 'learn') then learn();
+    else
+        say('/xr | status | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn');
+    end
+end);

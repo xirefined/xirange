@@ -1,0 +1,88 @@
+-- xr_core.lua's rules under plain LuaJIT. Run: luajit test_core.lua (from tests\).
+package.path = '../addon/xirange/?.lua;' .. package.path
+local core = require 'xr_core'
+local C = core.COLORS
+local fails, n = 0, 0
+local function check(c, msg) n = n + 1; if not c then fails = fails + 1; print('FAIL  ' .. msg) end end
+
+-- ranged bands: DistancePlus's gun numbers, both sizes (and 0.1 for a target over 1.6) added
+local gun = core.bands('gun', {})
+check(core.ranged_class(1.0 + 3.5, gun, 0.5, 0.5) == 'true', 'gun 3.5 past the sizes: True Shot')
+check(core.ranged_class(1.0 + 2.5, gun, 0.5, 0.5) == 'square', 'gun 2.5: Square Shot (near side)')
+check(core.ranged_class(1.0 + 5.0, gun, 0.5, 0.5) == 'square', 'gun 5.0: Square Shot (far side)')
+check(core.ranged_class(1.0 + 1.0, gun, 0.5, 0.5) == 'normal', 'gun 1.0: in reach, no bonus')
+check(core.ranged_class(24.9, gun, 0.5, 0.5) == 'normal', 'gun 24.9: in reach')
+check(core.ranged_class(25.0, gun, 0.5, 0.5) == 'out', 'gun 25: out of reach (25 is not offset by sizes)')
+check(core.ranged_class(0.5 + 2.0 + 4.38, gun, 0.5, 2.0) == 'true', 'a big target: 0.1 more (4.38 past the sizes is True Shot)')
+check(core.ranged_class(0.5 + 1.0 + 4.38, gun, 0.5, 1.0) == 'square', 'a small target: 4.38 is Square Shot')
+check(core.color('bow', 1 + 7.0, 0.5, 0.5) == C.blue, 'bow 7.0: blue')
+check(core.color('xbow', 1 + 10.0, 0.5, 0.5) == C.green, 'crossbow 10.0: green')
+check(core.color('gun', 0, 0.5, 0.5) == C.white, 'no distance: white')
+check(core.color('plain', 5, 0.5, 0.5) == C.white, 'plain: white')
+
+-- own (calibrated) bands win, key by key
+local own = { gun = { true_lo = 3.5 } }
+check(core.bands('gun', own).true_lo == 3.5 and core.bands('gun', own).true_hi == gun.true_hi, 'calibrated band: its keys, the rest the defaults')
+check(core.color('gun', 1 + 3.2, 0.5, 0.5, own) == C.green, 'calibrated: 3.2 now Square Shot')
+
+-- casting range: 20 (magic), 16.1 (ninjutsu), both sizes; over 2.0 big: 0.1 more
+check(core.color('magic', 20.9, 0.5, 0.5) == C.green and core.color('magic', 21.0, 0.5, 0.5) == C.white, 'magic: 20 and both sizes')
+check(core.color('magic', 22.65, 0.5, 2.1) == C.green and core.color('magic', 22.75, 0.5, 2.1) == C.white, 'magic: a big target 0.1 more')
+check(core.color('ninjutsu', 17.0, 0.5, 0.5) == C.green and core.color('ninjutsu', 17.2, 0.5, 0.5) == C.white, 'ninjutsu: 16.1')
+
+-- the mode from the job
+check(core.auto_mode(4) == 'magic' and core.auto_mode(21) == 'magic' and core.auto_mode(10) == 'magic', 'BLM, GEO, BRD: magic')
+check(core.auto_mode(17) == 'gun', 'COR: gun')
+check(core.auto_mode(13) == 'ninjutsu', 'NIN: ninjutsu')
+check(core.auto_mode(11, 25) == 'bow', 'RNG with a bow: bow')
+check(core.auto_mode(11, 26, 'Darksteel Bolt') == 'xbow', 'RNG with bolts: crossbow')
+check(core.auto_mode(11, 26, 'Iron Bullet') == 'gun', 'RNG with bullets: gun')
+check(core.auto_mode(11, 0) == 'plain' and core.auto_mode(1) == 'plain', 'RNG unarmed, WAR: plain')
+
+-- pet, height, abilities
+check(core.pet_color(4.9, 0.5, 0.5) == C.green and core.pet_color(5.0, 0.5, 0.5) == C.white, 'pet: 4 and both sizes')
+check(core.pet_color(6.15, 0.5, 1.7) == C.green, 'a big pet: 0.1 more')
+check(core.height_color(8.5) == C.green and core.height_color(-7.5) == C.green and core.height_color(0) == C.red, 'height: 8.5 above, 7.5 below')
+check(core.ability_in_range(4.9, 4, 0.5, 0.5) and not core.ability_in_range(5.0, 4, 0.5, 0.5), 'ability: its range and both sizes')
+check(not core.ability_in_range(0, 4, 0.5, 0.5), 'ability: no distance, not in reach')
+
+-- text
+check(core.text(5.071, 2) == '5.07' and #core.text(5.071, 12) == 14, 'text: 2 or 12 decimals')
+
+-- the calibration log, read back
+local lines = {
+    core.calib_line('gun', 21267, 577, 5.0, 0.5, 1.0),
+    core.calib_line('gun', 21267, 577, 6.0, 0.5, 1.0),
+    core.calib_line('gun', 21267, 576, 7.0, 0.5, 1.0),
+    core.calib_line('gun', 21267, 353, 7.0, 0.5, 1.0),   -- (a critical hit: says nothing of the distance)
+}
+local r = core.calib_read(lines)
+check(r.gun and r.gun.n == 3, 'calibration: 3 hits read (a critical hit left out)')
+check(r.gun['true'].n == 2 and math.abs(r.gun['true'].lo - 3.5) < 1e-6 and math.abs(r.gun['true'].hi - 4.5) < 1e-6, 'calibration: True Shot seen 3.5 to 4.5 past the sizes')
+
+-- an action packet: built bit by bit as the game packs it, read back
+local function pack(fields)
+    local bytes = {}
+    for i = 1, 64 do bytes[i] = 0 end
+    for _, f in ipairs(fields) do
+        local pos, len, v = f[1], f[2], f[3]
+        for i = 0, len - 1 do
+            if math.floor(v / 2 ^ i) % 2 == 1 then
+                local p = pos + i
+                local b = math.floor(p / 8) + 1
+                bytes[b] = bytes[b] + 2 ^ (p % 8)
+            end
+        end
+    end
+    local s = {}
+    for i = 1, 64 do s[i] = string.char(bytes[i]) end
+    return table.concat(s)
+end
+local act = 150 + 32 + 4
+local pkt = pack({ { 40, 32, 0x01234567 }, { 72, 10, 1 }, { 82, 4, 2 }, { 150, 32, 0x0107ABCD }, { act + 27, 17, 345 }, { act + 44, 10, 577 } })
+local a = core.action(pkt)
+check(a.actor == 0x01234567 and a.targets == 1 and a.category == 2, 'action: actor, target count, category')
+check(a.target == 0x0107ABCD and a.param == 345 and a.message == 577, 'action: first target, damage, message')
+
+print(fails == 0 and ('test_core.lua: %d checks passed'):format(n) or ('test_core.lua: %d of %d FAILED'):format(fails, n))
+os.exit(fails == 0 and 0 or 1)
