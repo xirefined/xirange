@@ -17,7 +17,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.1.0';
+addon.version   = '0.1.1';
 addon.desc      = 'The distance to your target in the Target window, coloured for ranged attacks, magic and abilities.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -35,6 +35,7 @@ local defaults = T{
     decimals = 2,
     hdui = true,                -- in the Target window, through hdui (when loaded)
     hd_dx = 49, hd_dy = -2, hd_size = 0.8,   -- its place: right of the title's middle, below its baseline; size
+    hd_side = 'auto',           -- right of the title, left of it, or auto (right, left while the game draws an icon there)
     show_pet = true, show_height = false, show_abilities = false,
     log_hits = true,            -- the calibration log
     bands = T{},                -- calibrated ranged bands, by weapon kind (empty: DistancePlus's)
@@ -140,7 +141,8 @@ local function draw(now)
     st.color = c;
     local text = st.t ~= 0 and core.text(st.d, s.decimals) or '';
     st.drawn = false;
-    if (s.hdui) then st.drawn = hd.draw(text, c, s.hd_dx, s.hd_dy, s.hd_size, now); else hd.clear(); end
+    local side = s.hd_side == 'right' and 0 or s.hd_side == 'left' and 1 or 2;
+    if (s.hdui) then st.drawn = hd.draw(text, c, s.hd_dx, s.hd_dy, s.hd_size, side, now); else hd.clear(); end
     -- the font when hdui has not drawn it for a moment (not at once: hdui draws a new target's from the next frame)
     if (st.drawn or st.t == 0) then st.undrawn = nil; elseif (st.undrawn == nil) then st.undrawn = now; end
     local fallback = st.t ~= 0 and (not s.hdui or #hd.names == 0 or (st.undrawn ~= nil and now - st.undrawn > 0.3));

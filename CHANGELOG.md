@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Side setting (Distance tab): the number right of "Target", left of it, or Auto (right, left while the game draws
+  an icon there, such as a player's "?"). Needs hdui 0.12.39.
+
 ## 0.1.0
 
 - First version: the distance to your target in the Target window (through hdui 0.12.38's `hdui_targettext`, or a

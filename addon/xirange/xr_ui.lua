@@ -56,7 +56,14 @@ local function tab_distance(env, s)
     ch, v = check('In the Target window (hdui)##xr_hdui', s.hdui, 'Drawn by hdui in the Target window, right of its title. Without hdui, a font of its own shows it.');
     if (ch) then s.hdui = v; env.save(); end
     if (s.hdui) then
-        ch, v = fslider('Right end##xr_dx', s.hd_dx, 30, 70, '%.1f', 'How far right of the title\'s middle the number ends. In the game\'s interface units.');
+        imgui.Text('Side:');
+        for _, o in ipairs({ { 'auto', 'Auto', 'Right of the title. Left of it while the game draws an icon there (a player\'s "?").' },
+                             { 'right', 'Right', 'Right of the title, always.' }, { 'left', 'Left', 'Left of the title, always.' } }) do
+            imgui.SameLine();
+            if (imgui.RadioButton(o[2] .. '##xr_side_' .. o[1], s.hd_side == o[1])) then s.hd_side = o[1]; env.save(); end
+            tip(o[3]);
+        end
+        ch, v = fslider('Right end##xr_dx', s.hd_dx, 30, 70, '%.1f', 'How far right of the title\'s middle the number ends, on the right side. In the game\'s interface units.');
         if (ch) then s.hd_dx = v; env.save(); end
         ch, v = fslider('Up or down##xr_dy', s.hd_dy, -8, 8, '%.1f', 'Its baseline below the title\'s. Less is higher.');
         if (ch) then s.hd_dy = v; env.save(); end

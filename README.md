@@ -24,7 +24,9 @@ It does what Windower's DistancePlus (Sammeh) does, written for Ashita from scra
 - **Where the target was let go**: `/xr status` lists the distances at which targets were dropped while still there.
   The largest of them is where the game drops a target by itself (see "Open questions").
 
-Without hdui (or with its menus off), a font of its own shows the number (drag it to move it).
+In the Target window the number goes right of the title, left of it, or (Auto, the default) right but left while the
+game draws an icon there, such as a player's "?" (the side needs hdui 0.12.39). Its height, size and place are
+settings too. Without hdui (or with its menus off), a font of its own shows the number (drag it to move it).
 
 ## Commands
 
