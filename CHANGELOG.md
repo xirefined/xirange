@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- With the number on the left of the Target window's title, its place can be set: a Gap slider (the room between it
+  and the title) takes the place of Right end. (Auto still puts it in xihdui's own place while an icon is there.)
+
 ## 0.1.2
 
 - hdui is now xihdui (0.13.0): its DLL, xihdui-<version>.dll, is found as well as the old hdui-<version>.dll, and

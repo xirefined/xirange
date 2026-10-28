@@ -17,7 +17,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.1.2';
+addon.version   = '0.1.3';
 addon.desc      = 'The distance to your target in the Target window, coloured for ranged attacks, magic and abilities.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -36,6 +36,7 @@ local defaults = T{
     hdui = true,                -- in the Target window, through xihdui (when loaded)
     hd_dx = 49, hd_dy = -2, hd_size = 0.8,   -- its place: right of the title's middle, below its baseline; size
     hd_side = 'auto',           -- right of the title, left of it, or auto (right, left while the game draws an icon there)
+    hd_gap_left = 3,            -- on the left: the room between the number's right end and the title
     show_pet = true, show_height = false, show_abilities = false,
     log_hits = true,            -- the calibration log
     bands = T{},                -- calibrated ranged bands, by weapon kind (empty: DistancePlus's)
@@ -44,6 +45,7 @@ local defaults = T{
 };
 
 local s = settings.load(defaults);
+local TITLE_HALF = 18.5;                         -- (half the Target window's title, in the game's interface units)
 local font = nil;
 local function say(msg) print(chat.header(addon.name):append(chat.message(msg))); end
 local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); end
@@ -141,8 +143,11 @@ local function draw(now)
     st.color = c;
     local text = st.t ~= 0 and core.text(st.d, s.decimals) or '';
     st.drawn = false;
-    local side = s.hd_side == 'right' and 0 or s.hd_side == 'left' and 1 or 2;
-    if (s.hdui) then st.drawn = hd.draw(text, c, s.hd_dx, s.hd_dy, s.hd_size, side, now); else hd.clear(); end
+    -- On the left, xihdui's own left place is fixed: the number is put there through its right side instead, ending
+    -- the gap left of the title (its middle less half the title "Target", 37 units wide as the game draws it)
+    local side, dx = s.hd_side == 'right' and 0 or 2, s.hd_dx;
+    if (s.hd_side == 'left') then side, dx = 0, -(TITLE_HALF + (s.hd_gap_left or 3)); end
+    if (s.hdui) then st.drawn = hd.draw(text, c, dx, s.hd_dy, s.hd_size, side, now); else hd.clear(); end
     -- the font when xihdui has not drawn it for a moment (not at once: it draws a new target's from the next frame)
     if (st.drawn or st.t == 0) then st.undrawn = nil; elseif (st.undrawn == nil) then st.undrawn = now; end
     local fallback = st.t ~= 0 and (not s.hdui or #hd.names == 0 or (st.undrawn ~= nil and now - st.undrawn > 0.3));

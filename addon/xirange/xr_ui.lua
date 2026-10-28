@@ -63,8 +63,13 @@ local function tab_distance(env, s)
             if (imgui.RadioButton(o[2] .. '##xr_side_' .. o[1], s.hd_side == o[1])) then s.hd_side = o[1]; env.save(); end
             tip(o[3]);
         end
-        ch, v = fslider('Right end##xr_dx', s.hd_dx, 30, 70, '%.1f', 'How far right of the title\'s middle the number ends, on the right side. In the game\'s interface units.');
-        if (ch) then s.hd_dx = v; env.save(); end
+        if (s.hd_side == 'left') then
+            ch, v = fslider('Gap##xr_gapl', s.hd_gap_left or 3, -10, 40, '%.1f', 'Room between the number and the title. More moves it left. In the game\'s interface units.');
+            if (ch) then s.hd_gap_left = v; env.save(); end
+        else
+            ch, v = fslider('Right end##xr_dx', s.hd_dx, 30, 70, '%.1f', 'How far right of the title\'s middle the number ends. In the game\'s interface units.');
+            if (ch) then s.hd_dx = v; env.save(); end
+        end
         ch, v = fslider('Up or down##xr_dy', s.hd_dy, -8, 8, '%.1f', 'Its baseline below the title\'s. Less is higher.');
         if (ch) then s.hd_dy = v; env.save(); end
         ch, v = fslider('Size##xr_size', s.hd_size, 0.5, 1.2, '%.2f', 'Its letters\' size, the game\'s names\' size being 1. A long number is drawn smaller to fit.');
