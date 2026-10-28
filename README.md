@@ -81,12 +81,23 @@ settings window (Ranged tab).
 
 ## Install
 
+Needs [Ashita v4](https://www.ashitaxi.com/); for the number in the Target window, [xihdui](https://github.com/petreman/xihdui)
+0.13.0 or later (without it xirange shows the number in a font of its own).
+
+1. Download `xirange-<version>.zip` from the [releases](https://github.com/petreman/xirange/releases).
+2. Extract it into your Ashita folder (the one with `addons` and `scripts` in it): it lands in `addons\xirange`.
+3. In game, `/addon load xirange`, or put that line in your Ashita script to load it at start-up. `/xr` opens the
+   settings.
+
+From source:
+
 ```
-tools\install.ps1
+tools\install.ps1 [-Ashita <ashita folder>]
 ```
 
-runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`. Then `/addon load xirange` in game
-(add it to your startup script to keep it).
+runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`. `bash tools/release.sh` (in WSL)
+runs the tests and packs `build/release/xirange-<version>.zip`, the file to attach to a GitHub release tagged
+`v<version>`.
 
 ## Files
 
