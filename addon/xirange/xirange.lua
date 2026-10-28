@@ -1,5 +1,5 @@
 --[[
-* xirange - the distance to your target, in the game's Target window (in HD, with hdui), coloured for what you can
+* xirange - the distance to your target, in the game's Target window (in HD, with xihdui), coloured for what you can
 * do from there: a bow's, crossbow's or gun's True Shot and Square Shot, magic's and ninjutsu's casting range. Also
 * your pet's distance, the height between you and the target, and which of your abilities reach it. Does what
 * Windower's DistancePlus (Sammeh) does, for Ashita; its numbers are DistancePlus's and the game's (see README.md).
@@ -11,13 +11,13 @@
 *   /xr decimals <2..12>        digits after the point (12: the test mode)
 *   /xr learn                   what your ranged hits said at which distances (the calibration log)
 *
-* Files: xirange.lua, xr_core.lua (the rules), xr_ui.lua (the window), xr_hdui.lua (drawing through hdui). The
+* Files: xirange.lua, xr_core.lua (the rules), xr_ui.lua (the window), xr_hdui.lua (drawing through xihdui). The
 * calibration log, calib.csv, is kept in Ashita's config folder (config\addons\xirange).
 --]]
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.1.1';
+addon.version   = '0.1.2';
 addon.desc      = 'The distance to your target in the Target window, coloured for ranged attacks, magic and abilities.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -33,7 +33,7 @@ local hd       = require 'xr_hdui';
 local defaults = T{
     mode = 'auto',              -- or a mode of core.MODES
     decimals = 2,
-    hdui = true,                -- in the Target window, through hdui (when loaded)
+    hdui = true,                -- in the Target window, through xihdui (when loaded)
     hd_dx = 49, hd_dy = -2, hd_size = 0.8,   -- its place: right of the title's middle, below its baseline; size
     hd_side = 'auto',           -- right of the title, left of it, or auto (right, left while the game draws an icon there)
     show_pet = true, show_height = false, show_abilities = false,
@@ -135,7 +135,7 @@ local function update(now)
     st.last_t, st.last_d = t, st.d;
 end
 
--- the distance where the settings say: the Target window (hdui) or a font of its own
+-- the distance where the settings say: the Target window (xihdui) or a font of its own
 local function draw(now)
     local c = core.color(st.mode, st.d, st.my_size or 0, st.t_size or 0, s.bands);
     st.color = c;
@@ -143,7 +143,7 @@ local function draw(now)
     st.drawn = false;
     local side = s.hd_side == 'right' and 0 or s.hd_side == 'left' and 1 or 2;
     if (s.hdui) then st.drawn = hd.draw(text, c, s.hd_dx, s.hd_dy, s.hd_size, side, now); else hd.clear(); end
-    -- the font when hdui has not drawn it for a moment (not at once: hdui draws a new target's from the next frame)
+    -- the font when xihdui has not drawn it for a moment (not at once: it draws a new target's from the next frame)
     if (st.drawn or st.t == 0) then st.undrawn = nil; elseif (st.undrawn == nil) then st.undrawn = now; end
     local fallback = st.t ~= 0 and (not s.hdui or #hd.names == 0 or (st.undrawn ~= nil and now - st.undrawn > 0.3));
     if (font ~= nil) then
@@ -226,8 +226,8 @@ local function status()
     if (st.t ~= 0) then
         say(('target %s: %.4f yalms, size %.2f, height %+.2f, server id %d.'):fmt(st.t_name or '?', st.d, st.t_size or 0, st.dh or 0, st.t_server or 0));
     else say('no target.'); end
-    say(st.drawn and ('drawn by hdui (%s).'):fmt(table.concat(hd.names, ', ')) or
-        (#hd.names > 0 and ('hdui found (%s), not drawing it now: the font shows it.'):fmt(table.concat(hd.names, ', ')) or 'hdui 0.12.38+ not loaded: the font shows it.'));
+    say(st.drawn and ('drawn by xihdui (%s).'):fmt(table.concat(hd.names, ', ')) or
+        (#hd.names > 0 and ('xihdui found (%s), not drawing it now: the font shows it.'):fmt(table.concat(hd.names, ', ')) or 'xihdui not loaded: the font shows it.'));
     say(('%d abilities on the list.'):fmt(#st.abilities));
     if (#st.drops > 0) then
         local d = {};

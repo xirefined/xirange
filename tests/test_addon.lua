@@ -36,7 +36,7 @@ package.loaded.fonts = { new = function (t) font_obj = { visible = true, text = 
     destroy = function () font_obj.destroyed = true end }; return font_obj end }
 -- hdui: a stand-in for its DLL's call (drawn from the next frame on, as the real one)
 local hd_text, hd_loaded, hd_cleared = nil, true, 0
-package.loaded.xr_hdui = { names = { 'hdui-0.12.38.dll' },
+package.loaded.xr_hdui = { names = { 'xihdui-0.13.0.dll' },
     draw = function (text, argb, dx, dy, size, side, now) local was = hd_text; hd_text = text; return hd_loaded and was == text and text ~= '' end,
     clear = function () hd_cleared = hd_cleared + 1 end }
 local imgui_calls = 0

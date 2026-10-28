@@ -1,6 +1,6 @@
 # Runs xirange's tests (in WSL, LuaJIT) and copies the addon into Ashita's addons folder (a folder of its own:
 # ashita\addons\xirange). Loading it is your step:
-#   /addon load xirange      (hdui 0.12.38 or later draws the distance in the Target window)
+#   /addon load xirange      (xihdui draws the distance in the Target window)
 param([string]$Ashita = 'C:\Games\FFXI\ashita')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent

@@ -53,7 +53,7 @@ local function tab_distance(env, s)
     if (ch) then s.decimals = v; env.save(); end
 
     head('Where');
-    ch, v = check('In the Target window (hdui)##xr_hdui', s.hdui, 'Drawn by hdui in the Target window, right of its title. Without hdui, a font of its own shows it.');
+    ch, v = check('In the Target window (xihdui)##xr_hdui', s.hdui, 'Drawn by xihdui in the Target window, beside its title. Without xihdui, a font of its own shows it.');
     if (ch) then s.hdui = v; env.save(); end
     if (s.hdui) then
         imgui.Text('Side:');
@@ -70,7 +70,7 @@ local function tab_distance(env, s)
         ch, v = fslider('Size##xr_size', s.hd_size, 0.5, 1.2, '%.2f', 'Its letters\' size, the game\'s names\' size being 1. A long number is drawn smaller to fit.');
         if (ch) then s.hd_size = v; env.save(); end
     end
-    note('Without hdui, drag the number to move it.');
+    note('Without xihdui, drag the number to move it.');
     ch, v = islider('Font size##xr_font', s.font.font_height, 8, 48, 'The number\'s size when it is not in the Target window.');
     if (ch) then s.font.font_height = v; env.save(); env.refont(); end
 end
@@ -129,7 +129,7 @@ local function tab_status(env)
     else
         imgui.TextDisabled('No target.');
     end
-    imgui.Text(st.drawn and 'Drawn by hdui.' or (#env.hd_names > 0 and 'hdui found; the font shows it now.' or 'hdui (0.12.38 or later) not loaded.'));
+    imgui.Text(st.drawn and 'Drawn by xihdui.' or (#env.hd_names > 0 and 'xihdui found; the font shows it now.' or 'xihdui not loaded.'));
     if (st.err) then note('Last error: ' .. tostring(st.err)); end
 end
 

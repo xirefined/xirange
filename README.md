@@ -1,7 +1,7 @@
 # xirange
 
 The distance to your target for FINAL FANTASY XI on Ashita v4, drawn in the game's own Target window, right of its
-title, in HD letters (with [hdui](../hdui) 0.12.38 or later), and coloured for what you can do from where you stand.
+title, in HD letters (with [xihdui](../xihdui), formerly hdui, 0.12.38 or later), and coloured for what you can do from where you stand.
 It does what Windower's DistancePlus (Sammeh) does, written for Ashita from scratch, with a calibration log on top.
 
 ## Features
@@ -25,8 +25,8 @@ It does what Windower's DistancePlus (Sammeh) does, written for Ashita from scra
   The largest of them is where the game drops a target by itself (see "Open questions").
 
 In the Target window the number goes right of the title, left of it, or (Auto, the default) right but left while the
-game draws an icon there, such as a player's "?" (the side needs hdui 0.12.39). Its height, size and place are
-settings too. Without hdui (or with its menus off), a font of its own shows the number (drag it to move it).
+game draws an icon there, such as a player's "?" (the side needs xihdui 0.12.39 or later). Its height, size and place are
+settings too. Without xihdui (or with its menus off), a font of its own shows the number (drag it to move it).
 
 ## Commands
 
@@ -93,12 +93,12 @@ runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`. 
 - `addon/xirange/xirange.lua`: events, commands, drawing.
 - `addon/xirange/xr_core.lua`: the numbers and rules (no Ashita calls).
 - `addon/xirange/xr_ui.lua`: the settings window.
-- `addon/xirange/xr_hdui.lua`: finds hdui's DLL among the game's modules and gives it the text (`hdui_targettext`).
+- `addon/xirange/xr_hdui.lua`: finds xihdui's DLL among the game's modules and gives it the text (`hdui_targettext`).
 - `tests/test_core.lua`, `tests/test_addon.lua`: the rules, and the addon under a stand-in Ashita.
 
 ## How AI was used
 
-- **Code: AI-written.** All of xirange's code, and its hdui drawing call, was written by Claude (Anthropic's Claude
+- **Code: AI-written.** All of xirange's code, and its xihdui drawing call, was written by Claude (Anthropic's Claude
   Code), directed, checked in game and approved by the project's author.
 - **Numbers: not AI-made.** Every range above is from the source named beside it, or from the game itself.
-- **No art.** xirange draws text only, in hdui's letters or a system font.
+- **No art.** xirange draws text only, in xihdui's letters or a system font.

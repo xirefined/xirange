@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- hdui is now xihdui (0.13.0): its DLL, xihdui-<version>.dll, is found as well as the old hdui-<version>.dll, and
+  the settings window and /xr status say xihdui.
+
 ## 0.1.1
 
 - Side setting (Distance tab): the number right of "Target", left of it, or Auto (right, left while the game draws
