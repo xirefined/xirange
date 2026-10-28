@@ -11,16 +11,25 @@ what it does and how to install it, see [README.md](README.md).
 - The colour comes from the mode (see the rules below); the mode from your job, checked again on every job change.
   RNG's mode is from the ranged slot: an archery weapon (skill 25) is a bow; a marksmanship one (26) a crossbow when
   the ammunition's name has "Bolt" in it, else a gun.
-- **In the Target window**: xihdui (0.12.38 or later; it was called hdui before 0.13.0) exports
-  `hdui_targettext(text, argb, dx, dy, size)`. xirange finds xihdui's DLL among the game's loaded modules
-  (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, switched off, and never
-  frees them) and gives every copy with the call the text each frame. xihdui draws it after the window's title
-  "Target", in the names' letters as the game draws them in its menus, right-aligned `dx` right of the title's middle,
-  smaller if it would reach the title. The call returns the frames since it was last drawn: when xihdui has not drawn
-  it for 0.3 s (its menus off, the window hidden), a font of xirange's own shows the number instead.
-- **Side** (`hdui_targetside`, xihdui 0.12.39 or later): right of the title, left of it, or right but left while the
-  game draws an icon in that spot (a player's "?"). The game draws the icon after the title, so xihdui notes it one
-  frame and keeps the text out of its way from the next (a window stays put).
+- **xirange measures, others draw** (0.2.0): each frame it writes its numbers to a shared block (below). xihdui can
+  draw your target's distance in the game's Target window from it (xihdui's own setting), ximap the distance to the
+  entity it tracks (it writes the entity's index to the block, xirange answers in it).
+- **Controlled by xihdui** (the default): xirange asks xihdui whether it is drawing the distance in the Target window
+  (`unsigned hdui_targetrow(void)`: frames since it last did), finding xihdui's DLL among the game's loaded modules
+  (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). While it
+  is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus off, an older xihdui), xirange's
+  overlay shows the number. Off: the overlay always. (Before 0.2.0 xirange had xihdui draw the number right of the
+  window's title, through `hdui_targettext` and `hdui_targetside`; it collided with the game's icons there and with
+  text on the left. xirange 0.2.0 clears that text once and no longer calls them.)
+- **The overlay**: the number's right end and top where the user puts it (drag it while the settings window is
+  open). In the game's letters: the sheet "font font" in `ROM\119\51.DAT` (a 256 by 256 DXT3 texture; the names'
+  letter cells in its lower half, listed by its records in row order, digits first; the period the small font's,
+  4 by 11 at 23,13) is decoded when xirange loads and written as a PNG to `config\addons\xirange\gamefont.png`
+  (Ashita's primitives load textures from files; nothing is shipped). Each character is a primitive: a cell drawn at
+  half its size times the game's interface scale (as the game draws names in its menus) times the size setting, a
+  pixel over the one before; the period at full size; every glyph's ink bottom on the digits'. The game folder is
+  found from Ashita's resource manager (`GetFilePath`). If it cannot be read, the system font stands in. In a system
+  font: Ashita's fonts, placed by their measured width.
 - **Ability list**: abilities 0x200-0x5FF of Ashita's resources that you have (`HasAbility`, `HasPetCommand`) and
   that act on a target (not on yourself alone), read 2 s after a job change (the game sends the new job's abilities a
   little after the job) and again when your pet comes or goes. Each one's range is `GetAbilityRange` (the game's own
@@ -32,6 +41,13 @@ what it does and how to install it, see [README.md](README.md).
   The packet's layout: byte 4 the data's size, then the actor (32 bits), target count (10), category (4), param (16),
   unknown (16), recast (32); targets from bit 150: id (32), action count (4), then each action: reaction (5),
   animation (12), effect (4), stagger (3), knockback (3), param (17), message (10).
+- **The shared block** `Local\xirange_<pid>` (a 4096-byte named file mapping, made by xirange; 96 bytes used,
+  little-endian, no padding): magic 0x474E5258 ('XRNG') at 0, version 1 at 4, seq at 8 (a seqlock: odd while
+  xirange writes; read it, copy, read it again: equal and even), frame at 12 (+1 each frame; unchanged for half a
+  second: xirange stopped); the target: index at 16 (0 none), distance at 20 (float, yalms, centre to centre),
+  colour at 24 (ARGB), text at 28 (24 bytes, NUL-terminated, as the user set the digits); ximap's request:
+  track_req at 52 (written by ximap: an entity index, 0 none); the answer: track_index at 56, distance at 60, colour
+  at 64 (white), text at 68; flags at 92 (bit 0: "Controlled by xihdui").
 - **Targets let go**: when your target goes to none while the entity is still there, its last distance is kept (the
   last 20); `/xr status` lists the largest first.
 
@@ -90,8 +106,12 @@ runs the tests and packs `build/release/xirange-<version>.zip`, the file to atta
 - `addon/xirange/xirange.lua`: events, commands, drawing.
 - `addon/xirange/xr_core.lua`: the numbers and rules (no Ashita calls).
 - `addon/xirange/xr_ui.lua`: the settings window.
-- `addon/xirange/xr_hdui.lua`: finds xihdui's DLL among the game's modules and gives it the text (`hdui_targettext`).
-- `tests/test_core.lua`, `tests/test_addon.lua`: the rules, and the addon under a stand-in Ashita.
+- `addon/xirange/xr_share.lua`: the shared block.
+- `addon/xirange/xr_hdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance.
+- `addon/xirange/xr_overlay.lua`, `addon/xirange/xr_gamefont.lua`: the on-screen number; the game's letters read
+  from its files.
+- `tests/test_core.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from this PC's game files,
+  when there), and the addon under a stand-in Ashita.
 
 ## How AI was used
 

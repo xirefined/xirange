@@ -1,7 +1,7 @@
 # xirange
 
-An Ashita v4 addon for FINAL FANTASY XI that shows how far away your target is, right in the game's own Target
-window, and colours the number so you can tell at a glance whether you're in range.
+An Ashita v4 addon for FINAL FANTASY XI that shows how far away your target is, and colours the number so you can
+tell at a glance whether you're in range.
 
 Shooting? The number turns blue where your shots strike true, green where they hit squarely. Casting? It's green
 while you're in casting range. It can also list which of your abilities reach the target, how far your pet is, and
@@ -22,14 +22,19 @@ If you've used Windower's DistancePlus, xirange does the same for Ashita.
 - **Your pet's distance** (BST, SMN), green within command range.
 - **Height** between you and the target: green when you're far enough above or below to avoid a ground attack.
 
-The number sits beside the Target window's title. You can put it on the left or right of the title, or let it move
-left by itself when the game shows an icon there. You can also change its size and height.
+**Where it shows.** On its own, xirange puts the number on screen wherever you drag it, in the game's own letters
+(read from your game's files) or any font you like. It also hands the distance to the other addons of this suite:
+
+- with [xihdui](https://github.com/petreman/xihdui), the number can sit inside the game's Target window, under the
+  target's name (turn it on in xihdui's settings; xirange's "Controlled by xihdui" lets xihdui decide);
+- with [ximap](https://github.com/petreman/ximap), the map can show how far away the entity you're tracking is.
 
 ## Requirements
 
 - [Ashita v4](https://www.ashitaxi.com/).
-- For the number inside the Target window: [xihdui](https://github.com/petreman/xihdui) 0.13.0 or later. Without
-  it, xirange still works and shows the number on its own on screen, where you can drag it.
+- Optional: [xihdui](https://github.com/petreman/xihdui) (the number in the Target window) and
+  [ximap](https://github.com/petreman/ximap) (the distance to what you track), in versions that read xirange's
+  distances. xirange works fine without them.
 
 ## Install
 
@@ -55,7 +60,8 @@ left by itself when the game shows an icon there. You can also change its size a
 
 Everything is in the settings window (`/xr`), saved per character:
 
-- **Distance**: the colour mode, digits, where the number goes in the Target window (side, height, size).
+- **Distance**: the colour mode, digits, whether xihdui decides where it shows, and the on-screen number: the
+  game's letters or a font of your choice, its size and place (drag it while the window is open).
 - **More**: pet distance, height and the ability list on or off.
 - **Ranged**: the True Shot and Square Shot ranges for each weapon, if you want to fine-tune them from your own
   shots (xirange keeps a log of where your shots landed; `/xr learn` reads it).

@@ -1,5 +1,5 @@
 --[[
-* xirange - the settings window (/xr), in tabs: Distance (the colour mode, digits, where it is drawn), More (pet,
+* xirange - the settings window (/xr), in tabs: Distance (the colour mode, digits, who draws it, the overlay), More (pet,
 * height, ability list), Ranged (the True Shot and Square Shot bands, the calibration log), Status.
 --]]
 
@@ -53,31 +53,37 @@ local function tab_distance(env, s)
     if (ch) then s.decimals = v; env.save(); end
 
     head('Where');
-    ch, v = check('In the Target window (xihdui)##xr_hdui', s.hdui, 'Drawn by xihdui in the Target window, beside its title. Without xihdui, a font of its own shows it.');
-    if (ch) then s.hdui = v; env.save(); end
-    if (s.hdui) then
-        imgui.Text('Side:');
-        for _, o in ipairs({ { 'auto', 'Auto', 'Right of the title. Left of it while the game draws an icon there (a player\'s "?").' },
-                             { 'right', 'Right', 'Right of the title, always.' }, { 'left', 'Left', 'Left of the title, always.' } }) do
-            imgui.SameLine();
-            if (imgui.RadioButton(o[2] .. '##xr_side_' .. o[1], s.hd_side == o[1])) then s.hd_side = o[1]; env.save(); end
-            tip(o[3]);
-        end
-        if (s.hd_side == 'left') then
-            ch, v = fslider('Gap##xr_gapl', s.hd_gap_left or 3, -10, 40, '%.1f', 'Room between the number and the title. More moves it left. In the game\'s interface units.');
-            if (ch) then s.hd_gap_left = v; env.save(); end
-        else
-            ch, v = fslider('Right end##xr_dx', s.hd_dx, 30, 70, '%.1f', 'How far right of the title\'s middle the number ends. In the game\'s interface units.');
-            if (ch) then s.hd_dx = v; env.save(); end
-        end
-        ch, v = fslider('Up or down##xr_dy', s.hd_dy, -8, 8, '%.1f', 'Its baseline below the title\'s. Less is higher.');
-        if (ch) then s.hd_dy = v; env.save(); end
-        ch, v = fslider('Size##xr_size', s.hd_size, 0.5, 1.2, '%.2f', 'Its letters\' size, the game\'s names\' size being 1. A long number is drawn smaller to fit.');
-        if (ch) then s.hd_size = v; env.save(); end
+    ch, v = check('Controlled by xihdui##xr_byx', s.by_xihdui, 'xihdui decides: with its "Distance in the Target window" on, it shows the number there and this overlay steps aside. Off: always this overlay.');
+    if (ch) then s.by_xihdui = v; env.save(); end
+    if (s.by_xihdui) then note(env.st.xihdui and 'xihdui is showing it in the Target window now.' or 'xihdui is not showing it now: the overlay below does.'); end
+
+    head('Overlay');
+    for _, o in ipairs({ { 'game', 'The game\'s letters', 'The game\'s own letters, read from your game\'s files.' },
+                         { 'system', 'A system font', 'A font installed in Windows, by name.' } }) do
+        if (o[1] ~= 'game') then imgui.SameLine(); end
+        if (imgui.RadioButton(o[2] .. '##xr_ovf_' .. o[1], s.ov_font == o[1])) then s.ov_font = o[1]; env.save(); end
+        tip(o[3]);
     end
-    note('Without xihdui, drag the number to move it.');
-    ch, v = islider('Font size##xr_font', s.font.font_height, 8, 48, 'The number\'s size when it is not in the Target window.');
-    if (ch) then s.font.font_height = v; env.save(); env.refont(); end
+    if (env.ov.why ~= nil) then note(('The game\'s letters could not be read (%s): the system font stands in.'):fmt(env.ov.why)); end
+    if (s.ov_font == 'game') then
+        ch, v = fslider('Size##xr_ovsize', s.ov_size, 0.5, 4, '%.2f', 'The letters\' size. 1 is the size of the names in the game\'s menus.');
+        if (ch) then s.ov_size = v; env.save(); end
+    else
+        local buf = { s.font.font_family };
+        imgui.PushItemWidth(W);
+        if (imgui.InputText('Font##xr_family', buf, 64)) then s.font.font_family = buf[1]; env.save(); end
+        imgui.PopItemWidth();
+        tip('A font installed in Windows, by its name (Arial, Segoe UI...).');
+        ch, v = islider('Font size##xr_font', s.font.font_height, 8, 96, 'The letters\' height, in screen pixels.');
+        if (ch) then s.font.font_height = v; env.save(); end
+        ch, v = check('Bold##xr_bold', s.font.bold, 'Bold letters.');
+        if (ch) then s.font.bold = v; env.save(); end
+    end
+    ch, v = islider('Right end##xr_ovx', s.ov_x, 0, 7680, 'Where the number ends, from the screen\'s left edge. In screen pixels.');
+    if (ch) then s.ov_x = v; env.save(); end
+    ch, v = islider('Top##xr_ovy', s.ov_y, 0, 4320, 'The number\'s top, from the screen\'s top edge. In screen pixels.');
+    if (ch) then s.ov_y = v; env.save(); end
+    note('Or drag it: while this window is open, it can be dragged (with a target).');
 end
 
 local function tab_more(env, s)
@@ -134,7 +140,8 @@ local function tab_status(env)
     else
         imgui.TextDisabled('No target.');
     end
-    imgui.Text(st.drawn and 'Drawn by xihdui.' or (#env.hd_names > 0 and 'xihdui found; the font shows it now.' or 'xihdui not loaded.'));
+    imgui.Text(st.xihdui and 'In the Target window, drawn by xihdui.' or (#env.hd_names > 0 and 'On screen (xihdui loaded, not showing it).' or 'On screen (xihdui not loaded).'));
+    if (st.track ~= nil) then imgui.Text(('Tracked for ximap: %.2f'):fmt(st.track.dist)); end
     if (st.err) then note('Last error: ' .. tostring(st.err)); end
 end
 

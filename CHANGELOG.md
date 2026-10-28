@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+- xirange measures; the other addons draw. Each frame it shares your target's distance and colour, and the distance
+  to whatever ximap tracks, in a shared block (`Local\xirange_<pid>`; layout in TECHNICAL.md).
+- The number is no longer drawn beside the Target window's title (it ran into the game's icons, and, on the left,
+  into other text). xihdui will show it inside the Target window under the target's name, as xihdui's own setting;
+  xirange's "In the Target window" is now "Controlled by xihdui": while xihdui shows it, xirange draws nothing.
+- Otherwise xirange draws the number on screen itself, like other distance addons: drag it where you want it, in the
+  game's own letters (read from your game's files when xirange loads) or a system font of your choice. (Before, with
+  "In the Target window" off, nothing showed.)
+- ximap can show the distance to the entity it tracks: it asks xirange through the shared block.
+
 ## 0.1.3
 
 - With the number on the left of the Target window's title, its place can be set: a Gap slider (the room between it

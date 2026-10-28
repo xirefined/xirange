@@ -84,5 +84,26 @@ local a = core.action(pkt)
 check(a.actor == 0x01234567 and a.targets == 1 and a.category == 2, 'action: actor, target count, category')
 check(a.target == 0x0107ABCD and a.param == 345 and a.message == 577, 'action: first target, damage, message')
 
+-- the game's letters: the PNG writer, and the sheet read from the game's files when this PC has them
+local gf = require 'xr_gamefont'
+local rows = {}
+for y = 0, 1 do rows[y] = string.rep('\255\0\0\255', 2) end
+local png = gf.png(2, 2, rows)
+check(png:sub(1, 8) == '\137PNG\r\n\26\n' and png:sub(13, 16) == 'IHDR' and png:sub(-8, -5) == 'IEND', 'PNG: signature, header, end')
+local dat = '/mnt/f/Games/steamapps/common/FFXINA/SquareEnix/FINAL FANTASY XI/ROM/119/51.DAT'
+local fdat = io.open(dat, 'rb')
+if fdat then
+    fdat:close()
+    local out = (os.getenv('TMPDIR') or '/tmp') .. '/xr_gamefont.png'
+    local g, why = gf.load(dat, out)
+    check(g ~= nil, 'game font: read (' .. tostring(why) .. ')')
+    if g then
+        check(g['0'][1] == 16 and g['0'][2] == 131 and g['0'][3] == 19 and g['0'][4] == 23, 'game font: the 0\'s cell (16,131 19x23)')
+        check(g['9'][1] == 192 and g['.'].small and g['.'][3] == 4, 'game font: the 9, and the period from the small font')
+        local f = io.open(out, 'rb'); local p = f:read('*a'); f:close()
+        check(#p > 262144 and p:sub(1, 4) == '\137PNG', 'game font: the sheet written as a PNG')
+    end
+end
+
 print(fails == 0 and ('test_core.lua: %d checks passed'):format(n) or ('test_core.lua: %d of %d FAILED'):format(fails, n))
 os.exit(fails == 0 and 0 or 1)

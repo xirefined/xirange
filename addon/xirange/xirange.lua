@@ -1,62 +1,65 @@
 --[[
-* xirange - the distance to your target, in the game's Target window (in HD, with xihdui), coloured for what you can
-* do from there: a bow's, crossbow's or gun's True Shot and Square Shot, magic's and ninjutsu's casting range. Also
-* your pet's distance, the height between you and the target, and which of your abilities reach it. Does what
-* Windower's DistancePlus (Sammeh) does, for Ashita; its numbers are DistancePlus's and the game's (see README.md).
+* xirange - the distance to your target, coloured for what you can do from there: a bow's, crossbow's or gun's True
+* Shot and Square Shot, magic's and ninjutsu's casting range. Also your pet's distance, the height between you and
+* the target, and which of your abilities reach it. Does what Windower's DistancePlus (Sammeh) does, for Ashita; its
+* numbers are DistancePlus's and the game's (see TECHNICAL.md).
+* xirange measures; it shares what it measures with other addons (xr_share.lua): xihdui can draw it in the game's
+* Target window, ximap beside the entity it tracks. On its own it draws it on screen, in the game's own letters (read
+* from your game's files) or a system font.
 *
 *   /xr                         opens the settings window
 *   /xr status                  what xirange sees: the target, sizes, mode, where it draws
 *   /xr mode <auto | bow | xbow | gun | magic | ninjutsu | plain>   the colour mode (auto: from your job)
 *   /xr pet | height | abilities   the pet's distance, the height, the ability list on or off
-*   /xr decimals <2..12>        digits after the point (12: the test mode)
+*   /xr decimals <0..12>        digits after the point (12: the test mode)
 *   /xr learn                   what your ranged hits said at which distances (the calibration log)
 *
-* Files: xirange.lua, xr_core.lua (the rules), xr_ui.lua (the window), xr_hdui.lua (drawing through xihdui). The
-* calibration log, calib.csv, is kept in Ashita's config folder (config\addons\xirange).
+* Files: xirange.lua, xr_core.lua (the rules), xr_ui.lua (the window), xr_share.lua (the shared block), xr_hdui.lua
+* (whether xihdui shows it), xr_overlay.lua and xr_gamefont.lua (the on-screen number). In Ashita's config folder
+* (config\addons\xirange): calib.csv (the calibration log) and gamefont.png (the game's letters, read from its files).
 --]]
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.1.3';
-addon.desc      = 'The distance to your target in the Target window, coloured for ranged attacks, magic and abilities.';
+addon.version   = '0.2.0';
+addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
 require 'common';
 local chat     = require 'chat';
 local fonts    = require 'fonts';
+local prims    = require 'primitives';
 local settings = require 'settings';
 local imgui    = require 'imgui';
 local core     = require 'xr_core';
 local ui       = require 'xr_ui';
 local hd       = require 'xr_hdui';
+local share    = require 'xr_share';
+local ov       = require 'xr_overlay';
+local gf       = require 'xr_gamefont';
 
 local defaults = T{
     mode = 'auto',              -- or a mode of core.MODES
     decimals = 2,
-    hdui = true,                -- in the Target window, through xihdui (when loaded)
-    hd_dx = 49, hd_dy = -2, hd_size = 0.8,   -- its place: right of the title's middle, below its baseline; size
-    hd_side = 'auto',           -- right of the title, left of it, or auto (right, left while the game draws an icon there)
-    hd_gap_left = 3,            -- on the left: the room between the number's right end and the title
+    by_xihdui = true,           -- "Controlled by xihdui": while xihdui shows it in the Target window, no overlay
+    ov_font = 'game',           -- the overlay's letters: 'game' (the game's own) or 'system' (font below)
+    ov_x = 0, ov_y = 0,         -- the overlay's right end and top, in screen pixels (0: placed on first load)
+    ov_size = 1.5,              -- the game's letters' size (1: as big as the game's names in its menus)
     show_pet = true, show_height = false, show_abilities = false,
     log_hits = true,            -- the calibration log
     bands = T{},                -- calibrated ranged bands, by weapon kind (empty: DistancePlus's)
-    font = T{ visible = true, font_family = 'Arial', font_height = 16, bold = true, color = 0xFFFFFFFF, color_outline = 0xFF000000,
-              position_x = 1700, position_y = 600, right_justified = true },
+    font = T{ visible = false, font_family = 'Arial', font_height = 32, bold = true, color = 0xFFFFFFFF, color_outline = 0xFF000000,
+              can_focus = false, locked = true },
 };
 
 local s = settings.load(defaults);
-local TITLE_HALF = 18.5;                         -- (half the Target window's title, in the game's interface units)
-local font = nil;
 local function say(msg) print(chat.header(addon.name):append(chat.message(msg))); end
 local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); end
-local function save()
-    if (font ~= nil) then s.font.position_x, s.font.position_y = font.position_x, font.position_y; end
-    settings.save();
-end
+local function save() settings.save(); end
 
 -- what is known of you and your target, kept each frame (also for the window and /xr status)
-local st = { mode = 'plain', job = 0, sub = 0, level = 0, drawn = false, d = 0, abilities = {}, scan_at = nil, pet_idx = 0,
-             drops = {}, last_t = 0, last_d = 0 };
+local st = { mode = 'plain', job = 0, sub = 0, level = 0, xihdui = false, d = 0, abilities = {}, scan_at = nil, pet_idx = 0,
+             drops = {}, last_t = 0, last_d = 0, track = nil };
 
 local mm = function () return AshitaCore:GetMemoryManager(); end
 local function clock() return ashita.time.clock().ms / 1000; end   -- (seconds, the wall clock)
@@ -118,6 +121,9 @@ local function update(now)
     st.pet_d = pet ~= 0 and job ~= 14 and math.sqrt(ent:GetDistance(pet)) or nil;
     st.pet_size = pet ~= 0 and ent:GetModelSize(pet) or 0;
     if (st.scan_at ~= nil and now >= st.scan_at) then st.scan_at = nil; scan_abilities(); end
+    -- the entity ximap tracks (it asks through the shared block): its distance, white (no mode applies to it)
+    local k = share.track_request();
+    st.track = (k ~= 0 and k < 0x900 and GetEntity(k) ~= nil) and { index = k, dist = math.sqrt(ent:GetDistance(k)) } or nil;
     local t = target_index();
     if (t ~= 0 and GetEntity(t) == nil) then t = 0; end
     -- a target let go, still there: how far it was (the largest of these: one the game let go of itself, out of
@@ -137,25 +143,40 @@ local function update(now)
     st.last_t, st.last_d = t, st.d;
 end
 
--- the distance where the settings say: the Target window (xihdui) or a font of its own
+-- this frame's numbers: shared with other addons; on screen unless xihdui shows them in the Target window
 local function draw(now)
     local c = core.color(st.mode, st.d, st.my_size or 0, st.t_size or 0, s.bands);
     st.color = c;
     local text = st.t ~= 0 and core.text(st.d, s.decimals) or '';
-    st.drawn = false;
-    -- On the left, xihdui's own left place is fixed: the number is put there through its right side instead, ending
-    -- the gap left of the title (its middle less half the title "Target", 37 units wide as the game draws it)
-    local side, dx = s.hd_side == 'right' and 0 or 2, s.hd_dx;
-    if (s.hd_side == 'left') then side, dx = 0, -(TITLE_HALF + (s.hd_gap_left or 3)); end
-    if (s.hdui) then st.drawn = hd.draw(text, c, dx, s.hd_dy, s.hd_size, side, now); else hd.clear(); end
-    -- the font when xihdui has not drawn it for a moment (not at once: it draws a new target's from the next frame)
-    if (st.drawn or st.t == 0) then st.undrawn = nil; elseif (st.undrawn == nil) then st.undrawn = now; end
-    local fallback = st.t ~= 0 and (not s.hdui or #hd.names == 0 or (st.undrawn ~= nil and now - st.undrawn > 0.3));
-    if (font ~= nil) then
-        font.visible = fallback;
-        font.text = text;
-        font.color = c;
+    local k = st.track;
+    if (k ~= nil) then k.argb, k.text = core.COLORS.white, core.text(k.dist, s.decimals); end
+    share.write({ index = st.t, dist = st.d, argb = c, text = text }, k, s.by_xihdui and 1 or 0);
+    st.xihdui = s.by_xihdui and hd.showing(now);
+    -- (xihdui draws a new target's from the frame after: the overlay waits a moment before standing in)
+    if (st.xihdui or st.t == 0) then st.undrawn = nil; elseif (st.undrawn == nil) then st.undrawn = now; end
+    local own = st.t ~= 0 and (not s.by_xihdui or #hd.names == 0 or (st.undrawn ~= nil and now - st.undrawn > 0.3));
+    ov.draw(own and text or '', c, s);
+    st.overlay = own;
+end
+
+-- while the settings window is open: a handle over the overlay to drag it by
+local function drag_handle()
+    local w, h = math.max(ov.w, 40), math.max(ov.h, 20);
+    local flags = bit.bor(ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoNav,
+                          ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoSavedSettings);
+    if (not st.dragging) then imgui.SetNextWindowPos({ s.ov_x - w, s.ov_y }, ImGuiCond_Always); end
+    imgui.SetNextWindowSize({ w, h }, ImGuiCond_Always);
+    imgui.SetNextWindowBgAlpha(0.25);
+    if (imgui.Begin('##xr_drag', nil, flags)) then
+        st.dragging = imgui.IsWindowFocused() and imgui.IsMouseDown(0);
+        local x, y = imgui.GetWindowPos();
+        if (type(x) == 'table') then x, y = x[1], x[2]; end
+        if (st.dragging and x ~= nil) then
+            local nx, ny = math.floor(x + w + 0.5), math.floor(y + 0.5);
+            if (nx ~= s.ov_x or ny ~= s.ov_y) then s.ov_x, s.ov_y = nx, ny; st.moved = true; end
+        elseif (st.moved) then st.moved = false; save(); end
     end
+    imgui.End();
 end
 
 -- the small panel beside the screen's edge: pet, height, abilities (each when on)
@@ -231,8 +252,10 @@ local function status()
     if (st.t ~= 0) then
         say(('target %s: %.4f yalms, size %.2f, height %+.2f, server id %d.'):fmt(st.t_name or '?', st.d, st.t_size or 0, st.dh or 0, st.t_server or 0));
     else say('no target.'); end
-    say(st.drawn and ('drawn by xihdui (%s).'):fmt(table.concat(hd.names, ', ')) or
-        (#hd.names > 0 and ('xihdui found (%s), not drawing it now: the font shows it.'):fmt(table.concat(hd.names, ', ')) or 'xihdui not loaded: the font shows it.'));
+    say(st.xihdui and 'in the Target window, drawn by xihdui.' or
+        (#hd.names > 0 and 'xihdui loaded, not showing it in the Target window: on screen.' or 'on screen (xihdui not loaded).'));
+    if (ov.why ~= nil) then say(('the game\'s letters could not be read (%s): the system font stands in.'):fmt(ov.why)); end
+    if (st.track ~= nil) then say(('tracked for ximap: entity %d, %.2f yalms.'):fmt(st.track.index, st.track.dist)); end
     say(('%d abilities on the list.'):fmt(#st.abilities));
     if (#st.drops > 0) then
         local d = {};
@@ -244,28 +267,47 @@ local function status()
     end
 end
 
+-- the game's ROM\119\51.DAT (the letters' sheet), from where Ashita finds the game's files; nil if not found
+local function font_dat()
+    local res = AshitaCore:GetResourceManager();
+    for _, id in ipairs({ 0, 1, 2, 3, 100, 1000 }) do
+        local ok, p = pcall(res.GetFilePath, res, id);
+        local root = ok and type(p) == 'string' and p:match('^(.*[\\/])[Rr][Oo][Mm][\\/]') or nil;
+        if (root ~= nil) then return root .. 'ROM\\119\\51.DAT'; end
+    end
+    return nil;
+end
+
 ashita.events.register('load', 'xr_load', function ()
-    font = fonts.new(s.font);
-    settings.register('settings', 'xr_settings_update', function (n)
-        if (n ~= nil) then s = n; if (font ~= nil) then font:destroy(); font = fonts.new(s.font); end end
-    end);
+    local dir = ('%s\\config\\addons\\xirange'):fmt(AshitaCore:GetInstallPath():gsub('[\\/]+$', ''));
+    if (not ashita.fs.exists(dir)) then ashita.fs.create_directory(dir); end
+    ov.init(gf, font_dat(), dir .. '\\gamefont.png', s.font, prims, fonts);
+    if (s.ov_x == 0 and s.ov_y == 0) then           -- (first load: right of the middle, a third of the way down)
+        local ok, scaling = pcall(require, 'scaling');
+        local w, h = 1920, 1080;
+        if (ok and scaling.window and scaling.window.w > 0) then w, h = scaling.window.w, scaling.window.h; end
+        s.ov_x, s.ov_y = math.floor(w * 0.62), math.floor(h * 0.30);
+    end
+    settings.register('settings', 'xr_settings_update', function (n) if (n ~= nil) then s = n; end end);
     say(('xirange %s is on. Type /xr for its settings.'):fmt(addon.version));
+    if (ov.why ~= nil) then warn(('The game\'s letters could not be read (%s): a system font shows the number.'):fmt(ov.why)); end
 end);
 
 ashita.events.register('unload', 'xr_unload', function ()
-    hd.clear();
-    if (font ~= nil) then save(); font:destroy(); font = nil; end
+    share.close();
+    ov.destroy();
+    save();
 end);
 
 ashita.events.register('d3d_present', 'xr_present', function ()
     local now = clock();
     local ok, err = pcall(update, now);
-    if (not ok) then st.t, st.d = 0, 0; st.err = err; end
+    if (not ok) then st.t, st.d, st.track = 0, 0, nil; st.err = err; end
     draw(now);
     panel();
     if (ui.open[1]) then
-        ui.draw({ s = s, st = st, save = save, version = addon.version, core = core, learn = learn, hd_names = hd.names,
-                  refont = function () if (font ~= nil) then font.font_height = s.font.font_height; end end });
+        if (st.overlay) then drag_handle(); end
+        ui.draw({ s = s, st = st, save = save, version = addon.version, core = core, learn = learn, hd_names = hd.names, ov = ov });
     end
 end);
 
