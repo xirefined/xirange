@@ -36,6 +36,10 @@ If you've used Windower's DistancePlus, xirange does the same for Ashita.
   [ximap](https://github.com/petreman/ximap) (the distance to what you track), in versions that read xirange's
   distances. xirange works fine without them.
 
+**Linux, Steam Deck and macOS:** it's plain Lua with nothing Windows-only, so it should work wherever Ashita v4
+runs, including under Wine, Proton or CrossOver. It hasn't been tested there yet; if you try it, please say how it
+went in an [issue](https://github.com/petreman/xirange/issues).
+
 ## Install
 
 1. Download `xirange-<version>.zip` from the [releases](https://github.com/petreman/xirange/releases).
