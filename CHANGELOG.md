@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.5
+
+- After xihdui is reloaded, xirange asks its new copy within a quarter of a second. It had kept asking the old,
+  switched-off copy for up to 10 s, and drew its own number while the new copy drew the Target window row too.
+- The shared block has a size field (at 96; 100 bytes laid out), and its rules are written down in TECHNICAL.md:
+  fields only added at the end, the version bumped for any other change. Readers that do not look at it are unaffected.
+
 ## 0.2.4
 
 - Unloading or reloading no longer stops with an error (`UnmapViewOfFile`: cannot convert): the shared block is let

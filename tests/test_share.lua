@@ -18,10 +18,16 @@ stand_in({
     end,
     K32GetModuleBaseNameA = function (_, m, name) local s = mods[tonumber(real.cast('intptr_t', m))][1]; real.copy(name, s); return #s end,
     GetProcAddress = function (m, fn)
-        local i = tonumber(real.cast('intptr_t', m))
-        if real.string(fn) ~= 'hdui_targetrow' or mods[i][2] == nil then return nil end
-        cbs[i] = cbs[i] or real.cast('xr_targetrow_t', function () return mods[i][2] end)
-        return real.cast('void*', cbs[i])
+        local i, f = tonumber(real.cast('intptr_t', m)), real.string(fn)
+        if f == 'hdui_targetrow' and mods[i][2] ~= nil then
+            cbs[i] = cbs[i] or real.cast('xr_targetrow_t', function () return mods[i][2] end)
+            return real.cast('void*', cbs[i])
+        end
+        if f == 'hdui_distance_on' and mods[i][3] ~= nil then
+            cbs[-i] = cbs[-i] or real.cast('xr_distance_on_t', function () return mods[i][3] end)
+            return real.cast('void*', cbs[-i])
+        end
+        return nil
     end,
 })
 local hd = require 'xr_hdui'
@@ -36,6 +42,14 @@ check(not hd.newer({ 0, 14 }, { 0, 14, 0 }) and not hd.newer({ 0, 14, 0 }, { 0, 
 check(hd.showing(0) == false and #hd.names == 3, 'showing: only the newest copy asked, the old ones\' frozen counts not (got ' .. #hd.names .. ' names)')
 mods[4][2] = 2
 check(hd.showing(1) == true, 'showing: the newest copy drew it 2 frames ago')
+-- xihdui reloaded: the copy asked switched off (it says off, its frame count frozen at "just drawn"), a newer one
+-- loaded beside it that shows it: asked at once, not on the next scan (10 s on)
+mods[4][3], hd.next_scan = 1, 0
+check(hd.controls(2) == true, 'controls: the newest copy says it shows the distance')
+mods[4][3], mods[5] = 0, { 'xihdui-0.14.11.dll', 1, 1 }
+check(hd.controls(2.1) == true and #hd.names == 4, 'controls: a reload\'s new copy asked at once (got ' .. #hd.names .. ' names)')
+mods[5][3] = 0
+check(hd.controls(2.2) == false and hd.controls(2.3) == false, 'controls: xihdui\'s setting off, the same copy, off')
 
 -- the shared block, found odd (a write cut short, the block kept by its readers): even again, then written whole
 local mem, unmapped = real.new('uint8_t[4096]'), nil
@@ -51,7 +65,7 @@ stand_in({
 local share = require 'xr_share'
 u[13] = 1800                                       -- (ximap asks for entity 1800: track_req at 52)
 check(share.track_request() == 1800, 'block: ximap\'s request read')
-check(u[0] == share.MAGIC and u[1] == share.VERSION and u[2] == 8, 'block: opened odd (7), made even (got ' .. u[2] .. ')')
+check(u[0] == share.MAGIC and u[1] == share.VERSION and u[24] == 100 and real.sizeof('xirange_block_t') == 100 and u[2] == 8, 'block: opened odd (7), made even (got ' .. u[2] .. ')')
 check(share.write({ index = 300, dist = 5, argb = 0xFF5AA0FF, text = '5.00' }, nil, 1), 'block: written')
 check(u[2] == 10 and u[3] == 1 and u[4] == 300 and real.string(mem + 28) == '5.00' and u[23] == 1, 'block: seq even, frame, target, text, flags')
 share.close()

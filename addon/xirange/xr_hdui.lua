@@ -16,7 +16,7 @@ ffi.cdef[[
     void * __stdcall GetProcAddress(void *module, const char *name);
 ]]
 
-local hd = { row = nil, on = nil, names = {}, next_scan = 0 };
+local hd = { row = nil, on = nil, names = {}, count = nil, next_scan = 0, next_count = 0 };
 
 -- a DLL's version from its name (xihdui-0.14.2.dll: { 0, 14, 2 }), nil if it is not xihdui's
 function hd.version(name)
@@ -40,31 +40,54 @@ end
 -- the loaded xihdui DLLs, looked for again every few seconds (xihdui loads a new copy when reloaded). Only the
 -- newest is asked: an older copy is switched off, its frame count stopped where it was (it could say "just now"
 -- for good).
+local MODS, NEED = ffi.new('void*[1024]'), ffi.new('unsigned long[1]');
+
+-- how many modules the game has loaded (the list in MODS), nil if Windows says no
+local function modules()
+    if (ffi.C.K32EnumProcessModules(ffi.C.GetCurrentProcess(), MODS, ffi.sizeof(MODS), NEED) == 0) then return nil; end
+    return math.min(tonumber(NEED[0]) / ffi.sizeof('void*'), 1024);
+end
+
 local function scan()
     hd.row, hd.on, hd.names = nil, nil, {};
-    local proc, mods, need = ffi.C.GetCurrentProcess(), ffi.new('void*[1024]'), ffi.new('unsigned long[1]');
-    if (ffi.C.K32EnumProcessModules(proc, mods, ffi.sizeof(mods), need) == 0) then return; end
-    local name, best = ffi.new('char[260]'), nil;
-    for i = 0, math.min(tonumber(need[0]) / ffi.sizeof('void*'), 1024) - 1 do
-        local n = ffi.C.K32GetModuleBaseNameA(proc, mods[i], name, 260);
+    hd.count = modules();
+    if (hd.count == nil) then return; end
+    local proc, name, best = ffi.C.GetCurrentProcess(), ffi.new('char[260]'), nil;
+    for i = 0, hd.count - 1 do
+        local n = ffi.C.K32GetModuleBaseNameA(proc, MODS[i], name, 260);
         local v = n > 0 and hd.version(ffi.string(name, n)) or nil;
         if (v ~= nil) then
             hd.names[#hd.names + 1] = ffi.string(name, n):lower();
             if (best == nil or hd.newer(v, best)) then
                 best = v;
-                local r = ffi.C.GetProcAddress(mods[i], 'hdui_targetrow');
+                local r = ffi.C.GetProcAddress(MODS[i], 'hdui_targetrow');
                 hd.row = r ~= nil and ffi.cast('xr_targetrow_t', r) or nil;
-                local o = ffi.C.GetProcAddress(mods[i], 'hdui_distance_on');   -- (xihdui 0.14.14 and later)
+                local o = ffi.C.GetProcAddress(MODS[i], 'hdui_distance_on');   -- (xihdui 0.14.14 and later)
                 hd.on = o ~= nil and ffi.cast('xr_distance_on_t', o) or nil;
             end
         end
     end
 end
 
+--[[ The newest copy's answer (f: true if it shows the distance). A "no" may come from a copy just switched off by a
+* reload, the new one loaded beside it: while the answer is no, the modules are counted (4 times a second) and, if
+* there are more, looked through again at once rather than on the next scan. --]]
+local function ask(now, f)
+    if (now >= hd.next_scan) then scan(); hd.next_scan = now + (#hd.names > 0 and 10 or 3); end
+    local yes = f();
+    if (not yes and now >= hd.next_count) then
+        hd.next_count = now + 0.25;
+        if (modules() ~= hd.count) then scan(); yes = f(); end
+    end
+    return yes;
+end
+
+local function drawn() return hd.row ~= nil and hd.row() <= 3; end
+local function on() return hd.on ~= nil and hd.on() == 1; end
+
 -- true if xihdui (its newest copy) drew the distance in the Target window in one of the last few frames
 function hd.showing(now)
-    if (now >= hd.next_scan) then scan(); hd.next_scan = now + (#hd.names > 0 and 10 or 3); end
-    return hd.row ~= nil and hd.row() <= 3;
+    return ask(now, drawn);
 end
 
 -- true while xihdui (its newest copy) shows the distance at all: loaded, on, its Target window row or its Network
@@ -73,7 +96,7 @@ end
 function hd.controls(now)
     hd.showing(now);
     if (hd.on == nil) then return nil; end
-    return hd.on() == 1;
+    return ask(now, on);
 end
 
 return hd;

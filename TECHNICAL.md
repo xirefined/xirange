@@ -19,7 +19,9 @@ what it does and how to install it, see [README.md](README.md).
   (`unsigned hdui_targetrow(void)`: frames since it last did), finding xihdui's DLL among the game's loaded modules
   (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). Only the
   newest copy is asked (the highest version in its name, number by number): an older one is switched off, its count
-  stopped where it was. While it is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus
+  stopped where it was. The modules are looked through every 10 s; while the copy asked says no, they are also
+  counted 4 times a second, and looked through at once when there are more (a reload's new copy, asked at once
+  rather than up to 10 s on, while the old one says off). While it is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus
   off, an older xihdui), xirange's overlay shows the number. Off: the overlay always. (Before 0.2.0 xirange had xihdui
   draw the number right of the window's title, through `hdui_targettext` and `hdui_targetside`; it collided with the
   game's icons there and with text on the left. 0.2.0 cleared that text once; 0.2.1 no longer looks for them.)
@@ -45,14 +47,17 @@ what it does and how to install it, see [README.md](README.md).
   The packet's layout: byte 4 the data's size, then the actor (32 bits), target count (10), category (4), param (16),
   unknown (16), recast (32); targets from bit 150: id (32), action count (4), then each action: reaction (5),
   animation (12), effect (4), stagger (3), knockback (3), param (17), message (10).
-- **The shared block** `Local\xirange_<pid>` (a 4096-byte named file mapping, made by xirange; 96 bytes used,
+- **The shared block** `Local\xirange_<pid>` (a 4096-byte named file mapping, made by xirange; 100 bytes used,
   little-endian, no padding): magic 0x474E5258 ('XRNG') at 0, version 1 at 4, seq at 8 (a seqlock: odd while
   xirange writes; read it, copy, read it again: equal and even), frame at 12 (+1 each frame; unchanged for half a
   second: xirange stopped; found odd when xirange opens it, a write cut short before a reload, it is made even);
   the target: index at 16 (0 none), distance at 20 (float, yalms, centre to centre),
   colour at 24 (ARGB), text at 28 (24 bytes, NUL-terminated, as the user set the digits); ximap's request:
   track_req at 52 (written by ximap: an entity index, 0 none); the answer: track_index at 56, distance at 60, colour
-  at 64 (white), text at 68; flags at 92 (bit 0: "Controlled by xihdui").
+  at 64 (white), text at 68; flags at 92 (bit 0: "Controlled by xihdui"); size at 96 (0.2.5 and later: the bytes laid out, 100;
+  0 from an older xirange, read as 96). This is the layout's one reference (xihdui and ximap read it; the shared
+  notes mirror it). Fields are only added at the end, size growing with them and version staying 1; moving,
+  resizing or removing one bumps version. A reader checks magic, version 1, and that size covers what it reads.
 - **Targets let go**: when your target goes to none while the entity is still there (the same server id, HP above
   0, you in the same zone), its last distance is kept (the last 20); `/xr status` lists the largest first.
 

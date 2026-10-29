@@ -1,7 +1,8 @@
 --[[
 * xirange - the distances shared with other addons: a block of named shared memory, Local\xirange_<pid>, written each
 * frame. xihdui draws your target's distance in the game's Target window from it; ximap asks it for the distance to
-* the entity it tracks (it writes the index, xirange answers). Its layout is in TECHNICAL.md ("The shared block").
+* the entity it tracks (it writes the index, xirange answers). Its layout is in TECHNICAL.md ("The shared block"):
+* fields only added at the end (size grows, version stays); a field moved or removed bumps VERSION.
 --]]
 
 local ffi = require 'ffi';
@@ -15,6 +16,7 @@ ffi.cdef[[
         volatile uint32_t track_req;
         uint32_t track_index; float track_dist; uint32_t track_argb; char track_text[24];
         uint32_t flags;
+        uint32_t size;
     } xirange_block_t;
     void * __stdcall CreateFileMappingA(void *file, void *attrs, unsigned long protect, unsigned long size_hi, unsigned long size_lo, const char *name);
     void * __stdcall MapViewOfFile(void *mapping, unsigned long access, unsigned long off_hi, unsigned long off_lo, size_t bytes);
@@ -23,7 +25,7 @@ ffi.cdef[[
     unsigned long __stdcall GetCurrentProcessId(void);
 ]]
 
-local share = { MAGIC = 0x474E5258, VERSION = 1 };
+local share = { MAGIC = 0x474E5258, VERSION = 1, SIZE = 100 };   -- (SIZE: the bytes laid out, this field's end)
 local map, view, blk = nil, nil, nil;   -- (the mapping, its view as Windows gave it, the block there)
 
 -- the block, made (or opened, if it is still there from before a reload) on first use; nil if Windows says no
@@ -35,7 +37,7 @@ local function block()
     local v = ffi.C.MapViewOfFile(h, 0x0002 + 0x0004, 0, 0, 4096);                       -- (FILE_MAP_WRITE | READ)
     if (v == nil) then ffi.C.CloseHandle(h); map = false; return nil; end
     map, view, blk = h, v, ffi.cast('xirange_block_t*', v);
-    blk.magic, blk.version = share.MAGIC, share.VERSION;
+    blk.magic, blk.version, blk.size = share.MAGIC, share.VERSION, share.SIZE;
     -- (odd: a write cut short before a reload, the block kept by its readers; even again, or they never read it)
     if (blk.seq % 2 == 1) then blk.seq = blk.seq + 1; end
     return blk;
