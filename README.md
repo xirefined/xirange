@@ -1,88 +1,76 @@
 # xirange
 
-An Ashita v4 addon for FINAL FANTASY XI that shows how far away your target is, and colours the number so you can
-tell at a glance whether you're in range.
+How far away your target is, for FINAL FANTASY XI on Ashita v4, coloured so you can tell at a glance whether
+you're in range.
 
-Shooting? The number turns blue where your shots strike true, green where they hit squarely. Casting? It's green
-while you're in casting range. It can also list which of your abilities reach the target, how far your pet is, and
-whether you're high or low enough to stay out of a ground attack.
+## What you get
 
-If you've used Windower's DistancePlus, xirange does the same for Ashita.
-
-## What it shows
-
-- **Distance to your target**, to a hundredth of a yalm, counting your size and the target's as the game does.
-- **Colours for what you're doing**:
-  - Bow, crossbow or gun: blue for True Shot, green for Square Shot, yellow in range, white out of range.
-  - Magic: green in casting range. Ninjutsu: the same, for its shorter range.
-  - Plain: white.
-- **The right colours for your job, on their own**: mage jobs get magic, COR gun, NIN ninjutsu; RNG goes by its
-  ranged weapon. Other jobs go by their support job the same way (WAR/NIN: ninjutsu). It switches when you change
-  jobs, or pick one yourself.
-- **Your abilities** that act on a target, green when it's in reach (their ranges come from the game).
-- **Your pet's distance** (BST, SMN), green within command range.
-- **Height** between you and the target: green when you're far enough above or below to avoid a ground attack.
-
-**Where it shows.** On its own, xirange puts the number on screen wherever you drag it, in the game's own letters
-(read from your game's files) or any font you like. It also hands the distance to the other addons of this suite:
-
-- with [xihdui](https://github.com/petreman/xihdui), the number can sit inside the game's Target window, under the
-  target's name (turn it on in xihdui's settings; xirange's "Controlled by xihdui" lets xihdui decide);
-- with [ximap](https://github.com/petreman/ximap), the map can show how far away the entity you're tracking is.
+- The distance to your target, to a hundredth of a yalm, counting your size and the target's as the game does.
+- Ranged colours for bow, crossbow and gun: blue where your shots strike true, green where they hit squarely,
+  yellow in range, white out of range.
+- Magic and ninjutsu colours: green while you're in casting range.
+- The right colours for your job on their own, from your support job too (WAR/NIN gets ninjutsu), or pick one.
+- Which of your abilities reach the target, your pet's distance, and whether you're high or low enough to dodge a
+  ground attack.
+- The number wherever you drag it, in the game's own letters or a font you choose.
+- With xihdui loaded, the distance sits in the game's Target window, under the target's name.
+- With ximap loaded, the map shows how far away the thing you're tracking is.
 
 ## Requirements
 
-- [Ashita v4](https://www.ashitaxi.com/).
-- Optional: [xihdui](https://github.com/petreman/xihdui) (the number in the Target window) and
-  [ximap](https://github.com/petreman/ximap) (the distance to what you track), in versions that read xirange's
-  distances. xirange works fine without them.
-
-**Linux, Steam Deck and macOS:** it's plain Lua with nothing Windows-only, so it should work wherever Ashita v4
-runs, including under Wine, Proton or CrossOver. It hasn't been tested there yet; if you try it, please say how it
-went in an [issue](https://github.com/petreman/xirange/issues).
+- [Ashita v4](https://www.ashitaxi.com/)
 
 ## Install
 
-1. Download `xirange-<version>.zip` from the [releases](https://github.com/petreman/xirange/releases).
-2. Extract it into your Ashita folder (the one with `addons` and `scripts` in it): it lands in `addons\xirange`.
-3. In game, `/addon load xirange`, or put that line in your Ashita script to load it at start-up. `/xr` opens the
-   settings.
+1. Download `xirange-<version>.zip` from [Releases](https://github.com/petreman/xirange/releases) (not the green
+   Code button).
+2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
+   `HorizonXI\Game`). It lands in `addons\xirange`.
+3. In game: `/addon load xirange`. To load it every time, add that line to your Ashita script.
 
-## Commands
+## Update
 
-`/xr` and `/xirange` do the same.
+Extract the new zip over your `addons\xirange` folder, then `/addon reload xirange`. Your settings are kept (in
+`ashita\config\addons\xirange`, per character).
 
-| Command | |
+## Use
+
+| Command | What it does |
 |---|---|
 | `/xr` | open the settings window |
 | `/xr status` | what xirange sees right now |
-| `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` (or `/xr bow`, ...) | choose the colours (auto: from your job, or your support job) |
-| `/xr pet`, `/xr height`, `/xr abilities` `[on\|off]` | show or hide the extra lines |
+| `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours (auto: from your job) |
 | `/xr decimals <0..12>` | digits after the point |
-| `/xr learn` | where your ranged shots struck true or squarely so far |
+| `/xr pet`, `/xr height`, `/xr abilities` | show or hide the extra lines |
 
-## Settings
+`/xirange` works in place of `/xr`. Every command and setting: [docs/commands.md](docs/commands.md).
 
-Everything is in the settings window (`/xr`), saved per character:
+## Troubleshooting
 
-- **Distance**: the colour mode, digits, whether xihdui decides where it shows, and the on-screen number: the
-  game's letters or a font of your choice, its size and place (drag it while the window is open).
-- **More**: pet distance, height and the ability list on or off.
-- **Ranged**: the True Shot and Square Shot ranges for each weapon, if you want to fine-tune them from your own
-  shots (xirange keeps a log of where your shots landed; `/xr learn` reads it).
-- **Status**: what xirange sees right now.
+- **Nothing happens after `/addon load xirange`:** check the folder is `addons\xirange` (not
+  `addons\xirange\xirange` or `addons\xirange-main`).
+- **No distance in the Target window:** load xihdui, turn on its "Distance in the Target window", and keep
+  xirange's "Controlled by xihdui" ticked. Without them, xirange shows the number on screen itself.
+- **The number is in a plain font, not the game's letters:** xirange couldn't read them from your game's files;
+  `/xr status` says why.
+- **A problem to report:** open an [issue](https://github.com/petreman/xirange/issues) with your xirange and Ashita
+  versions, your graphics setup (DXVK, dgVoodoo2, or the game's own) and the output of `/xr status`.
+
+## Uninstall
+
+`/addon unload xirange`, delete `addons\xirange`, and remove the line from your Ashita script.
 
 ## Good to know
 
-- **Game updates** can change how the game draws its windows. If the number ever stops showing in the Target
-  window, xirange shows it on its own on screen until it's updated.
-- **Square Enix's terms**: third-party tools such as Ashita and its addons are not allowed by Square Enix's terms of
-  service. Use them at your own risk.
+- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale. To load them all,
+  in this order:
+  `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`
+- Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
+- Linux/Wine: untested; reports welcome.
 
-## Licence and credits
+## Credits and licence
 
-xirange is under the MIT licence ([LICENSE](LICENSE)). Its ranges come from Sammeh's DistancePlus for Windower,
-used under its BSD licence ([LICENSE-DistancePlus.txt](addon/xirange/LICENSE-DistancePlus.txt)); no code of it is
-used. xirange's code was written by Claude (Anthropic's Claude Code), directed and checked in game by its author.
-
-How it works, where every number comes from, and how to build it: [TECHNICAL.md](TECHNICAL.md).
+MIT ([LICENSE](LICENSE)), by petreman. The code is written by Claude (Anthropic) and checked in game by the
+author. The ranges come from Sammeh's DistancePlus for Windower, under its BSD licence
+([LICENSE-DistancePlus.txt](addon/xirange/LICENSE-DistancePlus.txt)); none of its code is used. How it works and
+how to build it: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).
