@@ -36,7 +36,7 @@ local function islider(label, v, lo, hi, t)
     local done = imgui.IsItemDeactivatedAfterEdit(); tip(t); return ch, c[1], done;
 end
 local MODE_TIPS = {
-    auto = 'The mode your job uses. Mage jobs: Magic. COR: Gun. NIN: Ninjutsu. RNG: from the ranged weapon. Others: Plain.',
+    auto = 'The mode your job uses. Mage jobs: Magic. COR: Gun. NIN: Ninjutsu. RNG: from the ranged weapon. Other jobs go by their support job the same way. Otherwise: Plain.',
     bow = 'Blue: True Shot. Green: Square Shot. Yellow: in reach. White: out of reach.',
     xbow = 'Blue: True Shot. Green: Square Shot. Yellow: in reach. White: out of reach.',
     gun = 'Blue: True Shot. Green: Square Shot. Yellow: in reach. White: out of reach.',

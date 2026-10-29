@@ -8,7 +8,8 @@ what it does and how to install it, see [README.md](README.md).
 - Each frame xirange reads your target (Ashita's target manager: the main target, index 1 while choosing a
   sub-target, else index 0), its distance (the entity's distance, squared, centre to centre: its square root is
   shown), both model sizes (the entity's `ModelSize`), the height between you (the entities' Z), your job and pet.
-- The colour comes from the mode (see the rules below); the mode from your job, checked again on every job change.
+- The colour comes from the mode (see the rules below); the mode from your main job, checked again on every job change.
+  A main job with no mode of its own takes its support job's (DistancePlus reads only the main job; this is xirange's own).
   RNG's mode is from the ranged slot: an archery weapon (skill 25) is a bow; a marksmanship one (26) a crossbow when
   the ammunition's name has "Bolt" in it, else a gun (the gear looked at twice a second, and only for RNG).
 - **xirange measures, others draw** (0.2.0): each frame it writes its numbers to a shared block (below). xihdui can

@@ -70,18 +70,31 @@ function core.color(mode, d, my_size, t_size, own)
     return C.white;
 end
 
+-- the mode for the ranged weapon (skill 25 archery: bow; 26 marksmanship: crossbow with bolts, else gun), nil for none
+local function by_gear(ranged_skill, ammo_name)
+    if (ranged_skill == 25) then return 'bow'; end
+    if (ranged_skill == 26) then return (ammo_name ~= nil and ammo_name:find('Bolt') ~= nil) and 'xbow' or 'gun'; end
+    return nil;
+end
+
 -- the mode for a job (main job id), as DistancePlus picks it (WHM, BLM, RDM, BRD, SCH, GEO magic; COR gun; NIN
--- ninjutsu); RNG's from the ranged weapon (skill 25 archery: bow; 26 marksmanship: crossbow with bolts, else gun)
+-- ninjutsu); RNG's from the ranged weapon. DistancePlus stops there; here a main job with no mode of its own takes
+-- the support job's (sub: mage magic, NIN ninjutsu, RNG or COR from the ranged weapon)
 local MAGE = { [3] = true, [4] = true, [5] = true, [10] = true, [20] = true, [21] = true };
-function core.auto_mode(job, ranged_skill, ammo_name)
+function core.auto_mode(job, ranged_skill, ammo_name, sub)
     if (MAGE[job]) then return 'magic'; end
     if (job == 17) then return 'gun'; end
     if (job == 13) then return 'ninjutsu'; end
-    if (job == 11) then
-        if (ranged_skill == 25) then return 'bow'; end
-        if (ranged_skill == 26) then return (ammo_name ~= nil and ammo_name:find('Bolt') ~= nil) and 'xbow' or 'gun'; end
-    end
+    if (job == 11 and by_gear(ranged_skill, ammo_name)) then return by_gear(ranged_skill, ammo_name); end
+    if (MAGE[sub]) then return 'magic'; end
+    if (sub == 13) then return 'ninjutsu'; end
+    if (sub == 11 or sub == 17) then return by_gear(ranged_skill, ammo_name) or 'plain'; end
     return 'plain';
+end
+
+-- true if the auto mode for these jobs goes by the ranged weapon (the gear needs reading)
+function core.auto_needs_gear(job, sub)
+    return job == 11 or (core.auto_mode(job, 0, nil, sub) == 'plain' and (sub == 11 or sub == 17));
 end
 
 -- the pet's distance colour: green within a command's reach (BST, SMN), else white

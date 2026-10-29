@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Auto mode uses your support job when your main job has no mode of its own: a mage support job gives magic, NIN
+  ninjutsu, RNG or COR the mode of your ranged weapon (WAR/NIN: ninjutsu; BLM/NIN stays magic).
+
 ## 0.2.1
 
 - "Controlled by xihdui" asks only xihdui's newest loaded copy whether it shows the number. An older copy, switched

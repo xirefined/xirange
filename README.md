@@ -17,7 +17,8 @@ If you've used Windower's DistancePlus, xirange does the same for Ashita.
   - Magic: green in casting range. Ninjutsu: the same, for its shorter range.
   - Plain: white.
 - **The right colours for your job, on their own**: mage jobs get magic, COR gun, NIN ninjutsu; RNG goes by its
-  ranged weapon. It switches when you change jobs, or pick one yourself.
+  ranged weapon. Other jobs go by their support job the same way (WAR/NIN: ninjutsu). It switches when you change
+  jobs, or pick one yourself.
 - **Your abilities** that act on a target, green when it's in reach (their ranges come from the game).
 - **Your pet's distance** (BST, SMN), green within command range.
 - **Height** between you and the target: green when you're far enough above or below to avoid a ground attack.
@@ -55,7 +56,7 @@ went in an [issue](https://github.com/petreman/xirange/issues).
 |---|---|
 | `/xr` | open the settings window |
 | `/xr status` | what xirange sees right now |
-| `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` (or `/xr bow`, ...) | choose the colours (auto: from your job) |
+| `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` (or `/xr bow`, ...) | choose the colours (auto: from your job, or your support job) |
 | `/xr pet`, `/xr height`, `/xr abilities` `[on\|off]` | show or hide the extra lines |
 | `/xr decimals <0..12>` | digits after the point |
 | `/xr learn` | where your ranged shots struck true or squarely so far |

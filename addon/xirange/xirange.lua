@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.1';
+addon.version   = '0.2.2';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -88,15 +88,15 @@ local function equipped(slot)
     return AshitaCore:GetResourceManager():GetItemById(it.Id), it.Id;
 end
 
--- the mode now: only RNG's goes by its gear, looked at twice a second
+-- the mode now: only RNG's (main, or support under a job with no mode) goes by its gear, looked at twice a second
 local function resolve_mode(now)
     if (s.mode ~= 'auto') then return s.mode; end
-    if (st.job ~= 11) then return core.auto_mode(st.job, 0, nil); end
+    if (not core.auto_needs_gear(st.job, st.sub)) then return core.auto_mode(st.job, 0, nil, st.sub); end
     if (st.gear_at == nil or now >= st.gear_at) then
         local rw, ammo = equipped(2), equipped(3);
         st.rw_skill, st.ammo, st.gear_at = rw and rw.Skill or 0, ammo and ammo.Name and ammo.Name[1] or nil, now + 0.5;
     end
-    return core.auto_mode(st.job, st.rw_skill, st.ammo);
+    return core.auto_mode(st.job, st.rw_skill, st.ammo, st.sub);
 end
 
 -- Your abilities that act on a target (not on yourself alone): job abilities, pet commands, Blood Pacts, Steps.
