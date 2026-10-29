@@ -24,7 +24,7 @@ ffi.cdef[[
 ]]
 
 local share = { MAGIC = 0x474E5258, VERSION = 1 };
-local map, blk = nil, nil;
+local map, view, blk = nil, nil, nil;   -- (the mapping, its view as Windows gave it, the block there)
 
 -- the block, made (or opened, if it is still there from before a reload) on first use; nil if Windows says no
 local function block()
@@ -34,7 +34,7 @@ local function block()
     if (h == nil) then map = false; return nil; end
     local v = ffi.C.MapViewOfFile(h, 0x0002 + 0x0004, 0, 0, 4096);                       -- (FILE_MAP_WRITE | READ)
     if (v == nil) then ffi.C.CloseHandle(h); map = false; return nil; end
-    map, blk = h, ffi.cast('xirange_block_t*', v);
+    map, view, blk = h, v, ffi.cast('xirange_block_t*', v);
     blk.magic, blk.version = share.MAGIC, share.VERSION;
     -- (odd: a write cut short before a reload, the block kept by its readers; even again, or they never read it)
     if (blk.seq % 2 == 1) then blk.seq = blk.seq + 1; end
@@ -67,9 +67,9 @@ end
 function share.close()
     if (blk ~= nil) then
         share.write({ index = 0, dist = 0, argb = 0, text = '' }, nil, 0);
-        ffi.C.UnmapViewOfFile(blk); ffi.C.CloseHandle(map);
+        ffi.C.UnmapViewOfFile(view); ffi.C.CloseHandle(map);   -- (the view: the block's pointer, volatile, is not a const void*)
     end
-    blk, map = nil, nil;
+    blk, view, map = nil, nil, nil;
 end
 
 return share;

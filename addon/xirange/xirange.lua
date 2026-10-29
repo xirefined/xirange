@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.3';
+addon.version   = '0.2.4';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -333,9 +333,11 @@ ashita.events.register('load', 'xr_load', function ()
 end);
 
 ashita.events.register('unload', 'xr_unload', function ()
-    share.close();
-    ov.destroy();
-    save();
+    -- (each on its own: one that fails does not keep the others from running)
+    for _, f in ipairs({ save, ov.destroy, share.close }) do
+        local ok, e = pcall(f);
+        if (not ok) then warn(('Unloading: %s'):fmt(tostring(e))); end
+    end
 end);
 
 ashita.events.register('d3d_present', 'xr_present', function ()

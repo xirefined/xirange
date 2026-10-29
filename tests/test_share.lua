@@ -38,14 +38,14 @@ mods[4][2] = 2
 check(hd.showing(1) == true, 'showing: the newest copy drew it 2 frames ago')
 
 -- the shared block, found odd (a write cut short, the block kept by its readers): even again, then written whole
-local mem = real.new('uint8_t[4096]')
+local mem, unmapped = real.new('uint8_t[4096]'), nil
 local u = real.cast('uint32_t*', mem)
 u[2] = 7
 stand_in({
     GetCurrentProcessId = function () return 1234 end,
     CreateFileMappingA = function () return real.cast('void*', 1) end,
     MapViewOfFile = function () return mem end,
-    UnmapViewOfFile = function () return 1 end,
+    UnmapViewOfFile = function (p) unmapped = pcall(function () real.new('const void*[1]')[0] = p end); return 1 end,   -- (as a C call takes it)
     CloseHandle = function () return 1 end,
 })
 local share = require 'xr_share'
@@ -56,6 +56,7 @@ check(share.write({ index = 300, dist = 5, argb = 0xFF5AA0FF, text = '5.00' }, n
 check(u[2] == 10 and u[3] == 1 and u[4] == 300 and real.string(mem + 28) == '5.00' and u[23] == 1, 'block: seq even, frame, target, text, flags')
 share.close()
 check(u[4] == 0 and u[2] % 2 == 0, 'block: closed with no target, seq even')
+check(unmapped == true, 'block: unmapped with a pointer Windows takes')
 package.loaded.ffi = real
 
 print(fails == 0 and ('test_share.lua: %d checks passed'):format(n) or ('test_share.lua: %d of %d FAILED'):format(fails, n))

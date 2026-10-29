@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4
+
+- Unloading or reloading no longer stops with an error (`UnmapViewOfFile`: cannot convert): the shared block is let
+  go by the pointer Windows gave, not by the block's own (volatile) one. The error had also kept the settings from
+  being saved and the overlay from being taken down; unloading now does each step on its own, so one failing does
+  not stop the rest.
+
 ## 0.2.3
 
 - "Controlled by xihdui": while xihdui (0.14.14 and later) shows the distance at all, in its Target window row or its
