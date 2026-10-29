@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.5';
+addon.version   = '0.2.6';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -133,13 +133,13 @@ local function update(now)
     end
     st.mode = resolve_mode(now);
     st.me = party:GetMemberTargetIndex(0);
-    st.my_size = st.me ~= 0 and ent:GetModelSize(st.me) or 0;
+    st.my_size = st.me ~= 0 and ent:GetModelHitboxSize(st.me) or 0;
     -- the pet (none for DRG's wyvern, as in DistancePlus); pet commands change with it
     local pet = st.me ~= 0 and ent:GetPetTargetIndex(st.me) or 0;
     if (pet ~= 0 and GetEntity(pet) == nil) then pet = 0; end
     if (pet ~= st.pet_idx) then st.pet_idx = pet; st.scan_at = st.scan_at or now + 1; end
     st.pet_d = pet ~= 0 and job ~= 14 and math.sqrt(ent:GetDistance(pet)) or nil;
-    st.pet_size = pet ~= 0 and ent:GetModelSize(pet) or 0;
+    st.pet_size = pet ~= 0 and ent:GetModelHitboxSize(pet) or 0;
     if (st.scan_at ~= nil and now >= st.scan_at) then
         st.scan_at = nil;
         if (not pcall(scan_abilities)) then st.scan_at = now + 5; end   -- (failed: tried again a little later)
@@ -161,7 +161,7 @@ local function update(now)
     st.t = t;
     if (t == 0) then st.d, st.last_t = 0, 0; return; end
     st.d = math.sqrt(ent:GetDistance(t));
-    st.t_size = ent:GetModelSize(t);
+    st.t_size = ent:GetModelHitboxSize(t);
     st.t_name = ent:GetName(t);
     st.t_server = ent:GetServerId(t);
     -- the height: Ashita's Z runs down (the game's), so above you is less
@@ -255,7 +255,7 @@ local function log_hit(a)
     local _, item = equipped(2);
     local f = io.open(calib_file(), 'a');
     if (f == nil) then return; end
-    f:write(core.calib_line(kind, item, a.message, math.sqrt(ent:GetDistance(st.t)), st.my_size, ent:GetModelSize(st.t)), '\n');
+    f:write(core.calib_line(kind, item, a.message, math.sqrt(ent:GetDistance(st.t)), st.my_size, ent:GetModelHitboxSize(st.t)), '\n');
     f:close();
 end
 

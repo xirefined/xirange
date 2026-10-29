@@ -72,7 +72,7 @@ end })
 local game = { job = 17, sub = 13, level = 99, target = 0, pet = 0, dist = { [300] = 25.0, [1800] = 9.0 }, size = { [1] = 0.6, [300] = 1.0, [1800] = 1.7 },
                z = { [1] = 0, [300] = -9 }, has = { [0x200] = true, [0x220] = true }, sub_active = 0, hpp = { [300] = 100 }, zone = 102, sid = {} }
 local entity = {
-    GetModelSize = function (_, i) return game.size[i] or 0 end,
+    GetModelHitboxSize = function (_, i) return game.size[i] or 0 end,
     GetPetTargetIndex = function () return game.pet end,
     GetDistance = function (_, i) return game.dist[i] or 0 end,
     GetName = function () return 'Olden Treant' end,

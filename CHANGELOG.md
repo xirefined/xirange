@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.6
+
+- Sizes are read right: the entity's hitbox size (0.40 for a Mithra, 1.10 for a Wild Rabbit), not a field that
+  read -1.00 for everyone. Every range had come out 2 yalms short (magic: green only within 18 yalms, not 20 and
+  both sizes). Found on the test server.
+
 ## 0.2.5
 
 - After xihdui is reloaded, xirange asks its new copy within a quarter of a second. It had kept asking the old,

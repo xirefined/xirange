@@ -7,7 +7,7 @@ what it does and how to install it, see [README.md](README.md).
 
 - Each frame xirange reads your target (Ashita's target manager: the main target, index 1 while choosing a
   sub-target, else index 0), its distance (the entity's distance, squared, centre to centre: its square root is
-  shown), both model sizes (the entity's `ModelSize`), the height between you (the entities' Z), your job and pet.
+  shown), both model sizes (the entity's `ModelHitboxSize`), the height between you (the entities' Z), your job and pet.
 - The colour comes from the mode (see the rules below); the mode from your main job, checked again on every job change.
   A main job with no mode of its own takes its support job's (DistancePlus reads only the main job; this is xirange's own).
   RNG's mode is from the ranged slot: an archery weapon (skill 25) is a bow; a marksmanship one (26) a crossbow when
@@ -97,8 +97,9 @@ settings window (Ranged tab).
   positive height. Check with `/xr status` below a target that is clearly higher.
 - **Where the game drops a target by itself**: no public source found. Walk away from a target until the game lets
   it go, a few times; `/xr status` lists the distances (the largest first).
-- **Model size**: Ashita's entity `ModelSize` is used (DistancePlus uses Windower's `model_size`, which reads the
-  same field as far as known). `/xr status` shows both sizes.
+- **Model size**: Ashita's entity `ModelHitboxSize` is used, the size DistancePlus reads as Windower's `model_size`.
+  (Ashita's `ModelSize` was used before 0.2.6: on a test server it read -1.00 for every entity, while the hitbox
+  size read 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status` shows both sizes.
 - **Short and long bows**: one band for both, as in DistancePlus; the log will show whether they differ.
 
 ## Build, test, release
