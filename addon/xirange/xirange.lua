@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.2';
+addon.version   = '0.2.3';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -178,9 +178,14 @@ local function draw(now)
     if (k ~= nil) then k.argb, k.text = core.COLORS.white, core.text(k.dist, s.decimals); end
     share.write({ index = st.t, dist = st.d, argb = c, text = text }, k, s.by_xihdui and 1 or 0);
     st.xihdui = s.by_xihdui and hd.showing(now);
+    -- xihdui showing the distance at all ("Controlled by xihdui", and xihdui says it shows it): none of xirange's own,
+    -- ever, whatever window is on screen (an xihdui before 0.14.14 cannot say: then as below, by what it drew)
+    local ctl = s.by_xihdui and hd.controls(now);
+    st.ctl = ctl == true;
     -- (xihdui draws a new target's from the frame after: the overlay waits a moment before standing in)
     if (st.xihdui or st.t == 0) then st.undrawn = nil; elseif (st.undrawn == nil) then st.undrawn = now; end
-    local own = st.t ~= 0 and (not s.by_xihdui or #hd.names == 0 or (st.undrawn ~= nil and now - st.undrawn > 0.3));
+    local own = st.t ~= 0 and ctl ~= true and (not s.by_xihdui or #hd.names == 0 or ctl == false or
+                                               (st.undrawn ~= nil and now - st.undrawn > 0.3));
     ov.draw(own and text or '', c, s);
     st.overlay = own;
 end
@@ -277,6 +282,7 @@ end
 -- where the number shows now (/xr status, the Status tab)
 local function where()
     if (st.xihdui) then return 'In the Target window, drawn by xihdui.'; end
+    if (st.ctl) then return 'Shown by xihdui (its Target window or Network window: none of xirange\'s own).'; end
     return #hd.names > 0 and 'On screen (xihdui loaded, not showing it).' or 'On screen (xihdui not loaded).';
 end
 

@@ -46,8 +46,9 @@ local prims = {}
 package.loaded.primitives = { new = function (t) local p = { visible = false, texture = t.texture, destroy = function (self) self.destroyed = true end }; prims[#prims + 1] = p; return p end }
 local function prims_shown() local k = 0 for _, p in ipairs(prims) do if p.visible and not p.destroyed then k = k + 1 end end return k end
 -- xihdui: whether it is showing the distance in the Target window (its own setting)
-local xihdui_showing = true
-package.loaded.xr_hdui = { names = { 'xihdui-0.14.0.dll' }, showing = function () return xihdui_showing end }
+local xihdui_showing, xihdui_controls = true, nil   -- (controls: nil, an xihdui before 0.14.14, that cannot say)
+package.loaded.xr_hdui = { names = { 'xihdui-0.14.0.dll' }, showing = function () return xihdui_showing end,
+                           controls = function () return xihdui_controls end }
 -- the shared block: what was last written, and what ximap asks for
 local shared, track_req, share_closed = nil, 0, false
 package.loaded.xr_share = { write = function (t, k, flags) shared = { t = t, k = k, flags = flags } return true end,
@@ -148,6 +149,16 @@ if have_game then
 else
     check(font_obj.visible == true and font_obj.text == '5.00', 'overlay in the system font')
 end
+
+-- xihdui says it shows the distance (0.14.14+), its window not on screen (nothing drawn): none of xirange's own, ever
+xihdui_controls = true
+frame(); frame(1000)
+check(prims_shown() == 0 and font_obj.visible == false, 'xihdui shows it, no window up: no overlay, however long')
+-- xihdui says it does not (its settings off): the overlay at once
+xihdui_controls = false
+frame()
+check(prims_shown() > 0 or font_obj.visible == true, 'xihdui says it does not show it: the overlay at once')
+xihdui_controls = nil
 
 -- not controlled by xihdui: the overlay at once, whatever xihdui does; the system font when chosen
 xihdui_showing = true

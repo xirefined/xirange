@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- "Controlled by xihdui": while xihdui (0.14.14 and later) shows the distance at all, in its Target window row or its
+  Network window, xirange draws none of its own number, ever: with a target and no Target window on screen, its
+  overlay had stood in. It asks xihdui (`hdui_distance_on`); an xihdui that says it does not show it (its settings
+  off) gets the overlay at once. With an older xihdui, as before (by what it drew). Tested.
+
 ## 0.2.2
 
 - Auto mode uses your support job when your main job has no mode of its own: a mage support job gives magic, NIN
