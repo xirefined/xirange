@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.8
+
+- The calibration log keeps every ranged hit's message, not only the three `/xr learn` reads (a critical hit says
+  another), so no shot goes missing from it.
+
 ## 0.2.7
 
 - `/xr status` says "Controlled by xihdui" is off when it is, instead of "xihdui not loaded" (xihdui was not looked

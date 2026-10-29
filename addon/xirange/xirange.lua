@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.7';
+addon.version   = '0.2.8';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -246,7 +246,8 @@ local function calib_file()
     return calib_path;
 end
 local function log_hit(a)
-    if (not s.log_hits or core.MSG_CLASS[a.message] == nil) then return; end
+    -- (every message, not only the three the bands come from: a critical or a kill may say another; /xr learn reads the three)
+    if (not s.log_hits) then return; end
     local kind = core.RANGED[st.mode] and st.mode or nil;
     if (kind == nil) then return; end
     -- the target's distance now (the hit's target: the current target, as a rule)

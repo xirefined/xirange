@@ -100,6 +100,9 @@ settings window (Ranged tab).
 - **Model size**: Ashita's entity `ModelHitboxSize` is used, the size DistancePlus reads as Windower's `model_size`.
   (Ashita's `ModelSize` was used before 0.2.6: on a test server it read -1.00 for every entity, while the hitbox
   size read 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status` shows both sizes.
+- **Calibrating on a private server**: LandSandBoat decides True Shot and Square Shot by its own rules (a bow's shot
+  "hit squarely" at about 1.3 yalms there, inside DistancePlus's no-bonus range), so only retail hits say what the bands
+  are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.
 - **Short and long bows**: one band for both, as in DistancePlus; the log will show whether they differ.
 
 ## Build, test, release
