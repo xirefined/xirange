@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+
+- `/xr status` says "Controlled by xihdui" is off when it is, instead of "xihdui not loaded" (xihdui was not looked
+  for then).
+
 ## 0.2.6
 
 - Sizes are read right: the entity's hitbox size (0.40 for a Mithra, 1.10 for a Wild Rabbit), not a field that

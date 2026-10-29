@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.6';
+addon.version   = '0.2.7';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -283,6 +283,7 @@ end
 local function where()
     if (st.xihdui) then return 'In the Target window, drawn by xihdui.'; end
     if (st.ctl) then return 'Shown by xihdui (its Target window or Network window: none of xirange\'s own).'; end
+    if (not s.by_xihdui) then return 'On screen ("Controlled by xihdui" is off).'; end
     return #hd.names > 0 and 'On screen (xihdui loaded, not showing it).' or 'On screen (xihdui not loaded).';
 end
 
