@@ -36,7 +36,8 @@ package.loaded.chat = { header = function () return { append = function (_, m) r
 local real_print = print
 print = function (m) said[#said + 1] = tostring(m) end
 local saved = 0
-package.loaded.settings = { load = function (d) return d end, save = function () saved = saved + 1 end, register = function () end }
+local on_settings, loaded_s
+package.loaded.settings = { load = function (d) loaded_s = d return d end, save = function () saved = saved + 1 end, register = function (_, _, fn) on_settings = fn end }
 package.loaded.scaling = { scaled = { w = 3.8, h = 3.8 }, window = { w = 3840, h = 2160 } }
 local font_obj
 package.loaded.fonts = { new = function (t) font_obj = { visible = true, text = '', color = 0,
@@ -54,25 +55,28 @@ package.loaded.xr_share = { write = function (t, k, flags) shared = { t = t, k =
 local imgui_calls = 0
 ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav = 1, 2, 4, 8
 ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoSavedSettings = 16, 32, 64
-ImGuiCond_FirstUseEver, ImGuiCond_Always = 4, 1
+ImGuiCond_FirstUseEver, ImGuiCond_Always, ImGuiStyleVar_WindowMinSize = 4, 1, 5
+local style_pushed = 0
 package.loaded.imgui = setmetatable({}, { __index = function (_, k)
     return function (...)
         imgui_calls = imgui_calls + 1
         if k == 'Begin' or k == 'BeginTabBar' or k == 'BeginTabItem' then return true end
         if k == 'GetFontSize' then return 13 end
+        if k == 'PushStyleVar' then style_pushed = style_pushed + 1 elseif k == 'PopStyleVar' then style_pushed = style_pushed - 1 end
         return false
     end
 end })
 
 -- the game: you (index 1, size 0.6), a target (index 300), a pet (index 1800)
 local game = { job = 17, sub = 13, level = 99, target = 0, pet = 0, dist = { [300] = 25.0, [1800] = 9.0 }, size = { [1] = 0.6, [300] = 1.0, [1800] = 1.7 },
-               z = { [1] = 0, [300] = -9 }, has = { [0x200] = true, [0x220] = true }, sub_active = 0 }
+               z = { [1] = 0, [300] = -9 }, has = { [0x200] = true, [0x220] = true }, sub_active = 0, hpp = { [300] = 100 }, zone = 102, sid = {} }
 local entity = {
     GetModelSize = function (_, i) return game.size[i] or 0 end,
     GetPetTargetIndex = function () return game.pet end,
     GetDistance = function (_, i) return game.dist[i] or 0 end,
     GetName = function () return 'Olden Treant' end,
-    GetServerId = function (_, i) return i == 300 and 0x01000300 or 0 end,
+    GetServerId = function (_, i) return game.sid[i] or (i == 300 and 0x01000300 or 0) end,
+    GetHPPercent = function (_, i) return game.hpp[i] or 0 end,
     GetLocalPositionZ = function (_, i) return game.z[i] or 0 end,
 }
 function GetEntity(i) return (i == 1 or i == game.target or i == game.pet or i == 300 or i == 1800) and {} or nil end
@@ -84,7 +88,8 @@ local abilities = {
 AshitaCore = {
     GetInstallPath = function () return install .. '\\' end,
     GetMemoryManager = function () return {
-        GetParty = function () return { GetMemberTargetIndex = function () return 1 end, GetMemberServerId = function () return 0x0100ABCD end } end,
+        GetParty = function () return { GetMemberTargetIndex = function () return 1 end, GetMemberServerId = function () return 0x0100ABCD end,
+            GetMemberZone = function () return game.zone end } end,
         GetPlayer = function () return { GetMainJob = function () return game.job end, GetSubJob = function () return game.sub end,
             GetMainJobLevel = function () return game.level end, HasAbility = function (_, id) return game.has[id] == true end,
             HasPetCommand = function () return false end } end,
@@ -108,6 +113,14 @@ local function frame(dt) now_ms = now_ms + (dt or 16); events.d3d_present() end
 check(not have_game or #prims > 0, 'the game\'s letters read from the game\'s files: primitives made')
 local s = package.loaded.settings
 check(have_game or table.concat(said, '\n'):find('could not be read') ~= nil, 'no game files: said so, the system font stands in')
+check(s ~= nil and on_settings ~= nil, 'settings: a callback registered')
+-- (the overlay placed on first load; a new character's settings, at 0, 0, placed as well)
+local placed = {}
+for k, v in pairs(loaded_s) do placed[k] = v end
+placed.ov_x, placed.ov_y = 0, 0
+on_settings(placed)
+on_settings(loaded_s)
+check(placed.ov_x == math.floor(3840 * 0.62) and placed.ov_y == math.floor(2160 * 0.30), 'a character\'s new settings: the overlay placed (got ' .. placed.ov_x .. ', ' .. placed.ov_y .. ')')
 
 -- no target: nothing shared, nothing on screen
 frame()
@@ -149,6 +162,10 @@ package.loaded.xr_ui.draw = function (env) env_s = env.s; return real_draw(env) 
 local before = imgui_calls
 frame()
 check(env_s ~= nil and imgui_calls > before + 40, 'settings window: drawn (its tabs and settings)')
+check(style_pushed == 0, 'drag handle: its style pushed and popped')
+local saves = saved
+frame()
+check(saved == saves, 'settings window open, nothing changed: not saved each frame')
 env_s.by_xihdui = false
 frame()
 check((prims_shown() == 4 or font_obj.visible) and shared.flags == 0, 'not controlled by xihdui: the overlay at once, flags 0')
@@ -220,6 +237,17 @@ frame()
 said = {}
 events.command({ command = '/xr status', blocked = false })
 check(table.concat(said, '\n'):find('let go at %(largest first%): 5%.00') ~= nil, 'a target let go: its distance noted')
+-- not noted: one that died, one whose index went to another entity, one in a zone left behind
+local function let_go(change)
+    game.target = 300; frame(); change(); game.target = 0; frame()
+    game.hpp[300], game.sid[300], game.zone = 100, nil, 102
+    said = {}; events.command({ command = '/xr status', blocked = false })
+    return select(2, table.concat(said, '\n'):gsub('5%.00', ''))
+end
+check(let_go(function () game.hpp[300] = 0 end) == 1, 'a target that died: not noted')
+check(let_go(function () game.sid[300] = 0x01000999 end) == 1, 'an index taken by another: not noted')
+check(let_go(function () game.zone = 103 end) == 1, 'another zone: not noted')
+check(let_go(function () end) == 2, 'the same one, alive, here: noted again')
 
 events.unload()
 check(share_closed and font_obj.destroyed and (not have_game or prims[1].destroyed), 'unload: the block let go, the overlay destroyed')

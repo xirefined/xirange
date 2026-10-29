@@ -1,0 +1,62 @@
+-- xr_hdui.lua and xr_share.lua under LuaJIT, Windows stood in for (a module list, a block of memory): only xihdui's
+-- newest copy is asked; a block found mid-write (seq odd) is made whole again. Run: luajit test_share.lua (from tests\).
+package.path = '../addon/xirange/?.lua;' .. package.path
+local real = require 'ffi'
+local fails, n = 0, 0
+local function check(c, msg) n = n + 1; if not c then fails = fails + 1; print('FAIL  ' .. msg) end end
+local function stand_in(C) package.loaded.ffi = setmetatable({ C = C }, { __index = real }) end
+
+-- xihdui's versions, from its DLLs' names, compared number by number
+local mods = { { 'ashita.dll' }, { 'hdui-0.12.39.dll', 0 }, { 'xihdui-0.14.9.dll', 0 }, { 'XIHDUI-0.14.10.DLL', 500 } }
+local cbs = {}
+stand_in({
+    GetCurrentProcess = function () return nil end,
+    K32EnumProcessModules = function (_, m, _, need)
+        for i = 1, #mods do m[i - 1] = real.cast('void*', i) end
+        need[0] = #mods * real.sizeof('void*')
+        return 1
+    end,
+    K32GetModuleBaseNameA = function (_, m, name) local s = mods[tonumber(real.cast('intptr_t', m))][1]; real.copy(name, s); return #s end,
+    GetProcAddress = function (m, fn)
+        local i = tonumber(real.cast('intptr_t', m))
+        if real.string(fn) ~= 'hdui_targetrow' or mods[i][2] == nil then return nil end
+        cbs[i] = cbs[i] or real.cast('xr_targetrow_t', function () return mods[i][2] end)
+        return real.cast('void*', cbs[i])
+    end,
+})
+local hd = require 'xr_hdui'
+local v = hd.version('xihdui-0.14.2.dll')
+check(v ~= nil and #v == 3 and v[1] == 0 and v[2] == 14 and v[3] == 2, 'version: xihdui-0.14.2.dll is 0.14.2')
+check(hd.version('HDUI-0.12.39.DLL') ~= nil and hd.version('HDUI-0.12.39.DLL')[3] == 39, 'version: the old name, any case')
+check(hd.version('xihdui.dll') == nil and hd.version('ximap-0.3.0.dll') == nil, 'version: not xihdui\'s, nil')
+check(hd.newer({ 0, 14, 10 }, { 0, 14, 9 }), 'newer: 0.14.10 over 0.14.9 (numbers, not text)')
+check(hd.newer({ 0, 13, 0 }, { 0, 12, 39 }), 'newer: xihdui 0.13.0 over hdui 0.12.39')
+check(not hd.newer({ 0, 14 }, { 0, 14, 0 }) and not hd.newer({ 0, 14, 0 }, { 0, 14 }), 'newer: 0.14 and 0.14.0 the same')
+-- the older copies' frame counts frozen at 0 ("just now"), the newest's not drawing: not shown
+check(hd.showing(0) == false and #hd.names == 3, 'showing: only the newest copy asked, the old ones\' frozen counts not (got ' .. #hd.names .. ' names)')
+mods[4][2] = 2
+check(hd.showing(1) == true, 'showing: the newest copy drew it 2 frames ago')
+
+-- the shared block, found odd (a write cut short, the block kept by its readers): even again, then written whole
+local mem = real.new('uint8_t[4096]')
+local u = real.cast('uint32_t*', mem)
+u[2] = 7
+stand_in({
+    GetCurrentProcessId = function () return 1234 end,
+    CreateFileMappingA = function () return real.cast('void*', 1) end,
+    MapViewOfFile = function () return mem end,
+    UnmapViewOfFile = function () return 1 end,
+    CloseHandle = function () return 1 end,
+})
+local share = require 'xr_share'
+u[13] = 1800                                       -- (ximap asks for entity 1800: track_req at 52)
+check(share.track_request() == 1800, 'block: ximap\'s request read')
+check(u[0] == share.MAGIC and u[1] == share.VERSION and u[2] == 8, 'block: opened odd (7), made even (got ' .. u[2] .. ')')
+check(share.write({ index = 300, dist = 5, argb = 0xFF5AA0FF, text = '5.00' }, nil, 1), 'block: written')
+check(u[2] == 10 and u[3] == 1 and u[4] == 300 and real.string(mem + 28) == '5.00' and u[23] == 1, 'block: seq even, frame, target, text, flags')
+share.close()
+check(u[4] == 0 and u[2] % 2 == 0, 'block: closed with no target, seq even')
+package.loaded.ffi = real
+
+print(fails == 0 and ('test_share.lua: %d checks passed'):format(n) or ('test_share.lua: %d of %d FAILED'):format(fails, n))
+os.exit(fails == 0 and 0 or 1)

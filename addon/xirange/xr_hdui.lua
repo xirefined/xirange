@@ -8,7 +8,6 @@
 local ffi = require 'ffi';
 
 ffi.cdef[[
-    typedef unsigned (*xr_targettext_t)(const char *text, unsigned argb, float dx, float dy, float size);
     typedef unsigned (*xr_targetrow_t)(void);
     int __stdcall K32EnumProcessModules(void *process, void **modules, unsigned long cb, unsigned long *needed);
     unsigned long __stdcall K32GetModuleBaseNameA(void *process, void *module, char *name, unsigned long size);
@@ -16,36 +15,53 @@ ffi.cdef[[
     void * __stdcall GetProcAddress(void *module, const char *name);
 ]]
 
-local hd = { rows = {}, names = {}, next_scan = 0 };
-local cleared = {};                               -- (copies whose old title-row text was cleared)
+local hd = { row = nil, names = {}, next_scan = 0 };
 
--- the loaded xihdui DLLs, looked for again every few seconds (xihdui loads a new copy when reloaded)
+-- a DLL's version from its name (xihdui-0.14.2.dll: { 0, 14, 2 }), nil if it is not xihdui's
+function hd.version(name)
+    local s = name:lower();
+    local v = s:match('^xihdui%-([%d%.]+)%.dll$') or s:match('^hdui%-([%d%.]+)%.dll$');
+    if (v == nil) then return nil; end
+    local t = {};
+    for n in v:gmatch('%d+') do t[#t + 1] = tonumber(n); end
+    return t;
+end
+
+-- true if version a is newer than b, number by number (a missing number is 0)
+function hd.newer(a, b)
+    for i = 1, math.max(#a, #b) do
+        local x, y = a[i] or 0, b[i] or 0;
+        if (x ~= y) then return x > y; end
+    end
+    return false;
+end
+
+-- the loaded xihdui DLLs, looked for again every few seconds (xihdui loads a new copy when reloaded). Only the
+-- newest is asked: an older copy is switched off, its frame count stopped where it was (it could say "just now"
+-- for good).
 local function scan()
-    hd.rows, hd.names = {}, {};
+    hd.row, hd.names = nil, {};
     local proc, mods, need = ffi.C.GetCurrentProcess(), ffi.new('void*[1024]'), ffi.new('unsigned long[1]');
     if (ffi.C.K32EnumProcessModules(proc, mods, ffi.sizeof(mods), need) == 0) then return; end
-    local name = ffi.new('char[260]');
+    local name, best = ffi.new('char[260]'), nil;
     for i = 0, math.min(tonumber(need[0]) / ffi.sizeof('void*'), 1024) - 1 do
         local n = ffi.C.K32GetModuleBaseNameA(proc, mods[i], name, 260);
-        local s = n > 0 and ffi.string(name, n):lower() or '';
-        if (s:match('^xihdui%-[%d%.]+%.dll$') or s:match('^hdui%-[%d%.]+%.dll$')) then
-            hd.names[#hd.names + 1] = s;
-            -- (xirange before 0.2.0 drew right of the window's title through hdui_targettext: cleared once, retired)
-            local t = ffi.C.GetProcAddress(mods[i], 'hdui_targettext');
-            if (t ~= nil and not cleared[s]) then ffi.cast('xr_targettext_t', t)('', 0, 0, 0, 1); cleared[s] = true; end
-            local r = ffi.C.GetProcAddress(mods[i], 'hdui_targetrow');
-            if (r ~= nil) then hd.rows[#hd.rows + 1] = ffi.cast('xr_targetrow_t', r); end
+        local v = n > 0 and hd.version(ffi.string(name, n)) or nil;
+        if (v ~= nil) then
+            hd.names[#hd.names + 1] = ffi.string(name, n):lower();
+            if (best == nil or hd.newer(v, best)) then
+                best = v;
+                local r = ffi.C.GetProcAddress(mods[i], 'hdui_targetrow');
+                hd.row = r ~= nil and ffi.cast('xr_targetrow_t', r) or nil;
+            end
         end
     end
 end
 
--- true if xihdui drew the distance in the Target window in one of the last few frames
+-- true if xihdui (its newest copy) drew the distance in the Target window in one of the last few frames
 function hd.showing(now)
     if (now >= hd.next_scan) then scan(); hd.next_scan = now + (#hd.names > 0 and 10 or 3); end
-    for _, f in ipairs(hd.rows) do
-        if (f() <= 3) then return true; end
-    end
-    return false;
+    return hd.row ~= nil and hd.row() <= 3;
 end
 
 return hd;

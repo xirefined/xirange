@@ -36,6 +36,8 @@ local function block()
     if (v == nil) then ffi.C.CloseHandle(h); map = false; return nil; end
     map, blk = h, ffi.cast('xirange_block_t*', v);
     blk.magic, blk.version = share.MAGIC, share.VERSION;
+    -- (odd: a write cut short before a reload, the block kept by its readers; even again, or they never read it)
+    if (blk.seq % 2 == 1) then blk.seq = blk.seq + 1; end
     return blk;
 end
 

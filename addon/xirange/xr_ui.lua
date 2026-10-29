@@ -20,15 +20,20 @@ local function tip(t)
 end
 
 local HEAD = { 0.95, 0.80, 0.45, 1.0 };          -- (sections' titles: the game's gold)
-local W = 210;                                    -- (sliders' width)
+local W = 210;                                    -- (sliders' width, at ImGui's own font size)
+-- n pixels at ImGui's own font size (13), on ImGui's scale now (another addon may scale it all, imguiscale's 2.5 say)
+local function px(n) local fs = imgui.GetFontSize(); return n * (type(fs) == 'number' and fs > 0 and fs / 13 or 1); end
 local function head(name) imgui.Spacing(); imgui.TextColored(HEAD, name); imgui.Separator(); imgui.Spacing(); end
 local function note(t) imgui.PushTextWrapPos(0); imgui.TextDisabled(t); imgui.PopTextWrapPos(); end
 local function check(label, v, t) local c = { v == true }; local ch = imgui.Checkbox(label, c); tip(t); return ch, c[1]; end
+-- sliders: changed (applied at once), the value, and done (let go after a change: saved then, not each frame)
 local function fslider(label, v, lo, hi, fmt, t)
-    local c = { v }; imgui.PushItemWidth(W); local ch = imgui.SliderFloat(label, c, lo, hi, fmt or '%.2f'); imgui.PopItemWidth(); tip(t); return ch, c[1];
+    local c = { v }; imgui.PushItemWidth(px(W)); local ch = imgui.SliderFloat(label, c, lo, hi, fmt or '%.2f'); imgui.PopItemWidth();
+    local done = imgui.IsItemDeactivatedAfterEdit(); tip(t); return ch, c[1], done;
 end
 local function islider(label, v, lo, hi, t)
-    local c = { v }; imgui.PushItemWidth(W); local ch = imgui.SliderInt(label, c, lo, hi, '%d'); imgui.PopItemWidth(); tip(t); return ch, c[1];
+    local c = { v }; imgui.PushItemWidth(px(W)); local ch = imgui.SliderInt(label, c, lo, hi, '%d'); imgui.PopItemWidth();
+    local done = imgui.IsItemDeactivatedAfterEdit(); tip(t); return ch, c[1], done;
 end
 local MODE_TIPS = {
     auto = 'The mode your job uses. Mage jobs: Magic. COR: Gun. NIN: Ninjutsu. RNG: from the ranged weapon. Others: Plain.',
@@ -49,8 +54,9 @@ local function tab_distance(env, s)
     if (s.mode == 'auto') then note(('Now: %s.'):fmt(env.core.MODE_NAMES[env.st.mode] or env.st.mode)); end
 
     head('Digits');
-    local ch, v = islider('After the point##xr_dec', s.decimals, 0, 12, 'Digits after the point. 2 is a hundredth of a yalm. 12 is a test mode.');
-    if (ch) then s.decimals = v; env.save(); end
+    local ch, v, done = islider('After the point##xr_dec', s.decimals, 0, 12, 'Digits after the point. 2 is a hundredth of a yalm. 12 is a test mode.');
+    if (ch) then s.decimals = v; end
+    if (done) then env.save(); end
 
     head('Where');
     ch, v = check('Controlled by xihdui##xr_byx', s.by_xihdui, 'xihdui decides: with its "Distance in the Target window" on, it shows the number there and this overlay steps aside. Off: always this overlay.');
@@ -66,23 +72,28 @@ local function tab_distance(env, s)
     end
     if (env.ov.why ~= nil) then note(('The game\'s letters could not be read (%s): the system font stands in.'):fmt(env.ov.why)); end
     if (s.ov_font == 'game') then
-        ch, v = fslider('Size##xr_ovsize', s.ov_size, 0.5, 4, '%.2f', 'The letters\' size. 1 is the size of the names in the game\'s menus.');
-        if (ch) then s.ov_size = v; env.save(); end
+        ch, v, done = fslider('Size##xr_ovsize', s.ov_size, 0.5, 4, '%.2f', 'The letters\' size. 1 is the size of the names in the game\'s menus.');
+        if (ch) then s.ov_size = v; end
+        if (done) then env.save(); end
     else
         local buf = { s.font.font_family };
-        imgui.PushItemWidth(W);
-        if (imgui.InputText('Font##xr_family', buf, 64)) then s.font.font_family = buf[1]; env.save(); end
+        imgui.PushItemWidth(px(W));
+        if (imgui.InputText('Font##xr_family', buf, 64)) then s.font.font_family = buf[1]; end
+        if (imgui.IsItemDeactivatedAfterEdit()) then env.save(); end
         imgui.PopItemWidth();
         tip('A font installed in Windows, by its name (Arial, Segoe UI...).');
-        ch, v = islider('Font size##xr_font', s.font.font_height, 8, 96, 'The letters\' height, in screen pixels.');
-        if (ch) then s.font.font_height = v; env.save(); end
+        ch, v, done = islider('Font size##xr_font', s.font.font_height, 8, 96, 'The letters\' height, in screen pixels.');
+        if (ch) then s.font.font_height = v; end
+        if (done) then env.save(); end
         ch, v = check('Bold##xr_bold', s.font.bold, 'Bold letters.');
         if (ch) then s.font.bold = v; env.save(); end
     end
-    ch, v = islider('Right end##xr_ovx', s.ov_x, 0, 7680, 'Where the number ends, from the screen\'s left edge. In screen pixels.');
-    if (ch) then s.ov_x = v; env.save(); end
-    ch, v = islider('Top##xr_ovy', s.ov_y, 0, 4320, 'The number\'s top, from the screen\'s top edge. In screen pixels.');
-    if (ch) then s.ov_y = v; env.save(); end
+    ch, v, done = islider('Right end##xr_ovx', s.ov_x, 0, 7680, 'Where the number ends, from the screen\'s left edge. In screen pixels.');
+    if (ch) then s.ov_x = v; end
+    if (done) then env.save(); end
+    ch, v, done = islider('Top##xr_ovy', s.ov_y, 0, 4320, 'The number\'s top, from the screen\'s top edge. In screen pixels.');
+    if (ch) then s.ov_y = v; end
+    if (done) then env.save(); end
     note('Or drag it: while this window is open, it can be dragged (with a target).');
 end
 
@@ -108,9 +119,13 @@ local function tab_ranged(env, s)
     for _, kind in ipairs({ 'bow', 'xbow', 'gun' }) do
         head(core.MODE_NAMES[kind]);
         local b, d = core.bands(kind, s.bands), core.RANGED[kind];
+        -- (a band's start no farther than its end: each slider stops at the other, typed numbers too)
         local function band(key, label, t)
-            local ch, v = fslider(label .. '##xr_' .. kind .. key, b[key], 0, 25, '%.2f', t);
-            if (ch) then s.bands[kind] = s.bands[kind] or T{}; s.bands[kind][key] = v; env.save(); end
+            local pre = key:sub(1, -3);
+            local lo, hi = key:sub(-2) == 'lo' and 0 or b[pre .. 'lo'], key:sub(-2) == 'hi' and 25 or b[pre .. 'hi'];
+            local ch, v, done = fslider(label .. '##xr_' .. kind .. key, b[key], lo, hi, '%.2f', t);
+            if (ch) then s.bands[kind] = s.bands[kind] or T{}; s.bands[kind][key] = math.max(lo, math.min(hi, v)); end
+            if (done) then env.save(); end
         end
         band('true_lo', 'True Shot from', 'Nearer than this: Square Shot, not True Shot.');
         band('true_hi', 'True Shot to', 'Farther than this: Square Shot, not True Shot.');
@@ -140,13 +155,13 @@ local function tab_status(env)
     else
         imgui.TextDisabled('No target.');
     end
-    imgui.Text(st.xihdui and 'In the Target window, drawn by xihdui.' or (#env.hd_names > 0 and 'On screen (xihdui loaded, not showing it).' or 'On screen (xihdui not loaded).'));
+    imgui.Text(env.where());
     if (st.track ~= nil) then imgui.Text(('Tracked for ximap: %.2f'):fmt(st.track.dist)); end
     if (st.err) then note('Last error: ' .. tostring(st.err)); end
 end
 
 function ui.draw(env)
-    imgui.SetNextWindowSize({ 380, 520 }, ImGuiCond_FirstUseEver or 4);
+    imgui.SetNextWindowSize({ px(380), px(520) }, ImGuiCond_FirstUseEver or 4);
     if (imgui.Begin(('xirange %s###xr_settings'):fmt(env.version), ui.open, ImGuiWindowFlags_NoCollapse or 0)) then
         if (imgui.BeginTabBar('##xr_tabs')) then
             if (imgui.BeginTabItem('Distance')) then tab_distance(env, env.s); imgui.EndTabItem(); end

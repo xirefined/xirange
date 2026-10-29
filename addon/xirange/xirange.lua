@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.0';
+addon.version   = '0.2.1';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -64,6 +64,20 @@ local st = { mode = 'plain', job = 0, sub = 0, level = 0, xihdui = false, d = 0,
 local mm = function () return AshitaCore:GetMemoryManager(); end
 local function clock() return ashita.time.clock().ms / 1000; end   -- (seconds, the wall clock)
 
+-- the game's window, in screen pixels (Ashita's scaling library), 1920 by 1080 without it
+local function window_size()
+    local ok, scaling = pcall(require, 'scaling');
+    if (ok and type(scaling) == 'table' and scaling.window and scaling.window.w > 0) then return scaling.window.w, scaling.window.h; end
+    return 1920, 1080;
+end
+
+-- xirange's folder in Ashita's config folder (config\addons\xirange), made if not there
+local function config_dir()
+    local dir = ('%s\\config\\addons\\xirange'):fmt(AshitaCore:GetInstallPath():gsub('[\\/]+$', ''));
+    if (not ashita.fs.exists(dir)) then ashita.fs.create_directory(dir); end
+    return dir;
+end
+
 -- the ranged weapon's skill and the ammunition's name (for RNG's mode)
 local function equipped(slot)
     local inv = mm():GetInventory();
@@ -74,10 +88,15 @@ local function equipped(slot)
     return AshitaCore:GetResourceManager():GetItemById(it.Id), it.Id;
 end
 
-local function resolve_mode()
+-- the mode now: only RNG's goes by its gear, looked at twice a second
+local function resolve_mode(now)
     if (s.mode ~= 'auto') then return s.mode; end
-    local rw, ammo = equipped(2), equipped(3);
-    return core.auto_mode(st.job, rw and rw.Skill or 0, ammo and ammo.Name and ammo.Name[1] or nil);
+    if (st.job ~= 11) then return core.auto_mode(st.job, 0, nil); end
+    if (st.gear_at == nil or now >= st.gear_at) then
+        local rw, ammo = equipped(2), equipped(3);
+        st.rw_skill, st.ammo, st.gear_at = rw and rw.Skill or 0, ammo and ammo.Name and ammo.Name[1] or nil, now + 0.5;
+    end
+    return core.auto_mode(st.job, st.rw_skill, st.ammo);
 end
 
 -- Your abilities that act on a target (not on yourself alone): job abilities, pet commands, Blood Pacts, Steps.
@@ -89,7 +108,7 @@ local function scan_abilities()
         local a = res:GetAbilityById(id);
         if (a ~= nil and a.Name ~= nil and a.Name[1] ~= nil and a.Name[1] ~= '' and a.Targets ~= 0 and bit.band(a.Targets, 1) == 0 and
             (p:HasAbility(a.Id) or (p.HasPetCommand ~= nil and p:HasPetCommand(a.Id)))) then
-            list[#list + 1] = { name = a.Name[1], range = res:GetAbilityRange(a.Id, false), index = a.Range };
+            list[#list + 1] = { name = a.Name[1], range = res:GetAbilityRange(a.Id, false) };
         end
     end
     table.sort(list, function (x, y) return x.name < y.name; end);
@@ -110,8 +129,9 @@ local function update(now)
     if (job ~= st.job or sub ~= st.sub or lv ~= st.level) then
         st.job, st.sub, st.level = job, sub, lv;
         st.scan_at = now + 2;                   -- (the game sends the new job's abilities a little after the job)
+        st.gear_at = nil;
     end
-    st.mode = resolve_mode();
+    st.mode = resolve_mode(now);
     st.me = party:GetMemberTargetIndex(0);
     st.my_size = st.me ~= 0 and ent:GetModelSize(st.me) or 0;
     -- the pet (none for DRG's wyvern, as in DistancePlus); pet commands change with it
@@ -120,15 +140,21 @@ local function update(now)
     if (pet ~= st.pet_idx) then st.pet_idx = pet; st.scan_at = st.scan_at or now + 1; end
     st.pet_d = pet ~= 0 and job ~= 14 and math.sqrt(ent:GetDistance(pet)) or nil;
     st.pet_size = pet ~= 0 and ent:GetModelSize(pet) or 0;
-    if (st.scan_at ~= nil and now >= st.scan_at) then st.scan_at = nil; scan_abilities(); end
+    if (st.scan_at ~= nil and now >= st.scan_at) then
+        st.scan_at = nil;
+        if (not pcall(scan_abilities)) then st.scan_at = now + 5; end   -- (failed: tried again a little later)
+    end
     -- the entity ximap tracks (it asks through the shared block): its distance, white (no mode applies to it)
     local k = share.track_request();
     st.track = (k ~= 0 and k < 0x900 and GetEntity(k) ~= nil) and { index = k, dist = math.sqrt(ent:GetDistance(k)) } or nil;
     local t = target_index();
     if (t ~= 0 and GetEntity(t) == nil) then t = 0; end
     -- a target let go, still there: how far it was (the largest of these: one the game let go of itself, out of
-    -- reach; see /xr status)
-    if (t == 0 and st.last_t ~= 0 and GetEntity(st.last_t) ~= nil) then
+    -- reach; see /xr status). The same one (its index not taken by another), alive, in the same zone: not one that
+    -- died, despawned or was left behind.
+    local zone = party:GetMemberZone(0);
+    if (t == 0 and st.last_t ~= 0 and GetEntity(st.last_t) ~= nil and ent:GetServerId(st.last_t) == st.last_server and
+        ent:GetHPPercent(st.last_t) > 0 and zone == st.last_zone) then
         table.insert(st.drops, 1, st.last_d);
         if (#st.drops > 20) then table.remove(st.drops); end
     end
@@ -140,7 +166,7 @@ local function update(now)
     st.t_server = ent:GetServerId(t);
     -- the height: Ashita's Z runs down (the game's), so above you is less
     st.dh = st.me ~= 0 and (ent:GetLocalPositionZ(st.me) - ent:GetLocalPositionZ(t)) or 0;
-    st.last_t, st.last_d = t, st.d;
+    st.last_t, st.last_d, st.last_server, st.last_zone = t, st.d, st.t_server, zone;
 end
 
 -- this frame's numbers: shared with other addons; on screen unless xihdui shows them in the Target window
@@ -162,6 +188,8 @@ end
 -- while the settings window is open: a handle over the overlay to drag it by
 local function drag_handle()
     local w, h = math.max(ov.w, 40), math.max(ov.h, 20);
+    -- (ImGui's smallest window, on a scaled ImGui (imguiscale) larger than the number: none here)
+    imgui.PushStyleVar(ImGuiStyleVar_WindowMinSize, { 1, 1 });
     local flags = bit.bor(ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoNav,
                           ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoSavedSettings);
     if (not st.dragging) then imgui.SetNextWindowPos({ s.ov_x - w, s.ov_y }, ImGuiCond_Always); end
@@ -177,6 +205,7 @@ local function drag_handle()
         elseif (st.moved) then st.moved = false; save(); end
     end
     imgui.End();
+    imgui.PopStyleVar(1);
 end
 
 -- the small panel beside the screen's edge: pet, height, abilities (each when on)
@@ -196,7 +225,9 @@ local function panel()
     if (#lines == 0) then return; end
     imgui.SetNextWindowBgAlpha(0.35);
     local flags = bit.bor(ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav);
-    imgui.SetNextWindowPos({ 1600, 650 }, ImGuiCond_FirstUseEver);   -- (then where it is dragged; ImGui keeps it)
+    -- (first at 1600, 650, inside a smaller window; then where it is dragged: ImGui keeps it)
+    local sw, sh = window_size();
+    imgui.SetNextWindowPos({ math.max(0, math.min(1600, sw - 300)), math.max(0, math.min(650, sh - 200)) }, ImGuiCond_FirstUseEver);
     if (imgui.Begin('xirange##xirange_panel', nil, flags)) then
         for _, l in ipairs(lines) do imgui.TextColored(core.rgba(l[2]), l[1]); end
     end
@@ -206,11 +237,7 @@ end
 -- the calibration log: a line for each ranged hit of yours (packet 0x28, category 2: a ranged attack finished)
 local calib_path = nil;
 local function calib_file()
-    if (calib_path == nil) then
-        local dir = ('%s\\config\\addons\\xirange'):fmt(AshitaCore:GetInstallPath():gsub('[\\/]+$', ''));
-        if (not ashita.fs.exists(dir)) then ashita.fs.create_directory(dir); end
-        calib_path = dir .. '\\calib.csv';
-    end
+    if (calib_path == nil) then calib_path = config_dir() .. '\\calib.csv'; end
     return calib_path;
 end
 local function log_hit(a)
@@ -247,13 +274,18 @@ local function learn()
     end
 end
 
+-- where the number shows now (/xr status, the Status tab)
+local function where()
+    if (st.xihdui) then return 'In the Target window, drawn by xihdui.'; end
+    return #hd.names > 0 and 'On screen (xihdui loaded, not showing it).' or 'On screen (xihdui not loaded).';
+end
+
 local function status()
     say(('mode %s (%s), job %d/%d, your size %.2f.'):fmt(st.mode, s.mode, st.job, st.sub, st.my_size or 0));
     if (st.t ~= 0) then
         say(('target %s: %.4f yalms, size %.2f, height %+.2f, server id %d.'):fmt(st.t_name or '?', st.d, st.t_size or 0, st.dh or 0, st.t_server or 0));
     else say('no target.'); end
-    say(st.xihdui and 'in the Target window, drawn by xihdui.' or
-        (#hd.names > 0 and 'xihdui loaded, not showing it in the Target window: on screen.' or 'on screen (xihdui not loaded).'));
+    say(where());
     if (ov.why ~= nil) then say(('the game\'s letters could not be read (%s): the system font stands in.'):fmt(ov.why)); end
     if (st.track ~= nil) then say(('tracked for ximap: entity %d, %.2f yalms.'):fmt(st.track.index, st.track.dist)); end
     say(('%d abilities on the list.'):fmt(#st.abilities));
@@ -278,17 +310,18 @@ local function font_dat()
     return nil;
 end
 
+-- the overlay's first place, while the settings have none (0, 0: a first load, or a character's first login): right
+-- of the middle, a third of the way down
+local function place()
+    if (s.ov_x ~= 0 or s.ov_y ~= 0) then return; end
+    local w, h = window_size();
+    s.ov_x, s.ov_y = math.floor(w * 0.62), math.floor(h * 0.30);
+end
+
 ashita.events.register('load', 'xr_load', function ()
-    local dir = ('%s\\config\\addons\\xirange'):fmt(AshitaCore:GetInstallPath():gsub('[\\/]+$', ''));
-    if (not ashita.fs.exists(dir)) then ashita.fs.create_directory(dir); end
-    ov.init(gf, font_dat(), dir .. '\\gamefont.png', s.font, prims, fonts);
-    if (s.ov_x == 0 and s.ov_y == 0) then           -- (first load: right of the middle, a third of the way down)
-        local ok, scaling = pcall(require, 'scaling');
-        local w, h = 1920, 1080;
-        if (ok and scaling.window and scaling.window.w > 0) then w, h = scaling.window.w, scaling.window.h; end
-        s.ov_x, s.ov_y = math.floor(w * 0.62), math.floor(h * 0.30);
-    end
-    settings.register('settings', 'xr_settings_update', function (n) if (n ~= nil) then s = n; end end);
+    ov.init(gf, font_dat(), config_dir() .. '\\gamefont.png', s.font, prims, fonts);
+    place();
+    settings.register('settings', 'xr_settings_update', function (n) if (n ~= nil) then s = n; place(); end end);
     say(('xirange %s is on. Type /xr for its settings.'):fmt(addon.version));
     if (ov.why ~= nil) then warn(('The game\'s letters could not be read (%s): a system font shows the number.'):fmt(ov.why)); end
 end);
@@ -302,12 +335,15 @@ end);
 ashita.events.register('d3d_present', 'xr_present', function ()
     local now = clock();
     local ok, err = pcall(update, now);
-    if (not ok) then st.t, st.d, st.track = 0, 0, nil; st.err = err; end
-    draw(now);
+    if (not ok) then st.t, st.d, st.track = 0, 0, nil; end
+    local ok2, err2 = pcall(draw, now);
+    -- (the first error of a run of them, for the Status tab; gone once a frame goes through)
+    local e = (not ok and err) or (not ok2 and err2) or nil;
+    st.err = e ~= nil and (st.err or e) or nil;
     panel();
     if (ui.open[1]) then
         if (st.overlay) then drag_handle(); end
-        ui.draw({ s = s, st = st, save = save, version = addon.version, core = core, learn = learn, hd_names = hd.names, ov = ov });
+        ui.draw({ s = s, st = st, save = save, version = addon.version, core = core, learn = learn, where = where, ov = ov });
     end
 end);
 

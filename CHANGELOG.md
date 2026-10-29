@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.1
+
+- "Controlled by xihdui" asks only xihdui's newest loaded copy whether it shows the number. An older copy, switched
+  off, could answer "just drawn" for good and keep the overlay hidden.
+- The overlay is placed on screen for a character's first login too (it stayed at the screen's left edge until
+  dragged), and the small panel's first place is kept inside a smaller game window.
+- The shared block, found mid-write after a reload, is made whole again, so xihdui and ximap read it.
+- An error while drawing no longer stops the frame; the Status tab shows it until a frame goes through.
+- Lighter each frame: the gear is read only for RNG (twice a second), the settings saved when a slider or box is let
+  go rather than on every change, the on-screen number rewritten only when it changes.
+- Targets let go: one that died, despawned (its index taken by another) or was left in another zone is not noted.
+- The ability list is read again if reading it failed.
+- A ranged band's start can no longer be set past its end.
+- With ImGui scaled by another addon (imguiscale), the settings window's widths and first size scale with it, and the
+  drag handle over the number keeps the number's size.
+- Tidier: the retired title-row call is no longer looked for; comments and TECHNICAL.md brought up to date.
+
 ## 0.2.0
 
 - xirange measures; the other addons draw. Each frame it shares your target's distance and colour, and the distance

@@ -33,14 +33,24 @@ end
 
 function ov.destroy()
     for _, p in ipairs(prims) do p:destroy(); end
-    prims = {};
+    prims, shown, fset = {}, nil, {};
     if (font ~= nil) then font:destroy(); font = nil; end
 end
 
-local function hide_game() for _, p in ipairs(prims) do p.visible = false; end end
+-- what is on screen now: the game's letters (nil: hidden) and the system font's settings; the same again is not
+-- written again
+local shown, fset = nil, {};
+
+local function hide_game()
+    if (shown == nil) then return; end
+    for _, p in ipairs(prims) do p.visible = false; end
+    shown = nil;
+end
 
 -- the text in the game's letters, its right end at x, its top at y, size times the game's; returns its width, height
 local function draw_game(text, argb, x, y, size)
+    local o = shown;
+    if (o ~= nil and o.text == text and o.argb == argb and o.x == x and o.y == y and o.size == size) then return o.w, o.h; end
     local g, kd = ov.glyphs, ov.ui * 0.5 * size;   -- (a name cell's texel on screen)
     local list, w = {}, 0;
     for i = 1, math.min(#text, MAX) do
@@ -66,7 +76,8 @@ local function draw_game(text, argb, x, y, size)
             p.visible = true;
         end
     end
-    return w, d[4] * kd;
+    shown = { text = text, argb = argb, x = x, y = y, size = size, w = w, h = d[4] * kd };
+    return shown.w, shown.h;
 end
 
 --[[ Each frame: text ('' hides it) in colour argb, on the settings' kind ('game' or 'system'), right end ov_x, top
@@ -80,8 +91,13 @@ function ov.draw(text, argb, s)
     else
         hide_game();
         if (font) then
-            font.font_family, font.font_height, font.bold = s.font.font_family, s.font.font_height, s.font.bold;
-            font.text, font.color, font.visible = text, argb, true;
+            local f = s.font;
+            if (fset.family ~= f.font_family or fset.height ~= f.font_height or fset.bold ~= f.bold) then
+                font.font_family, font.font_height, font.bold = f.font_family, f.font_height, f.bold;
+                fset.family, fset.height, fset.bold = f.font_family, f.font_height, f.bold;
+            end
+            if (fset.text ~= text or fset.argb ~= argb) then font.text, font.color, fset.text, fset.argb = text, argb, text, argb; end
+            font.visible = true;
             -- (its right end at ov_x: placed by its measured width, last frame's for a new text)
             local w, h = font:get_text_size();
             ov.w, ov.h = w or 0, h or 0;

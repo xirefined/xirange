@@ -3,7 +3,7 @@
 * and the calibration log read back. No Ashita calls here (tests\test_core.lua runs it under plain LuaJIT).
 *
 * Every distance is the game's own (the entity's distance, centre to centre, in yalms). A range check adds both
-* model sizes to the range: you and the target (as DistancePlus does; see README.md, "Where the numbers come from").
+* model sizes to the range: you and the target (as DistancePlus does; see TECHNICAL.md, "Where the numbers come from").
 --]]
 
 local bit = require 'bit';
@@ -100,7 +100,7 @@ function core.ability_in_range(d, range, my_size, t_size)
     return d > 0 and d < range + my_size + t_size;
 end
 
--- the distance as text: 2 decimals, or 12 in the test mode
+-- the distance as text: 0 to 12 decimals (2 if not given; 12 is the test mode)
 function core.text(d, decimals) return ('%.' .. (decimals or 2) .. 'f'):format(d); end
 
 -- a colour as the numbers ImGui takes (r, g, b, a in 0..1)

@@ -10,17 +10,18 @@ what it does and how to install it, see [README.md](README.md).
   shown), both model sizes (the entity's `ModelSize`), the height between you (the entities' Z), your job and pet.
 - The colour comes from the mode (see the rules below); the mode from your job, checked again on every job change.
   RNG's mode is from the ranged slot: an archery weapon (skill 25) is a bow; a marksmanship one (26) a crossbow when
-  the ammunition's name has "Bolt" in it, else a gun.
+  the ammunition's name has "Bolt" in it, else a gun (the gear looked at twice a second, and only for RNG).
 - **xirange measures, others draw** (0.2.0): each frame it writes its numbers to a shared block (below). xihdui can
   draw your target's distance in the game's Target window from it (xihdui's own setting), ximap the distance to the
   entity it tracks (it writes the entity's index to the block, xirange answers in it).
 - **Controlled by xihdui** (the default): xirange asks xihdui whether it is drawing the distance in the Target window
   (`unsigned hdui_targetrow(void)`: frames since it last did), finding xihdui's DLL among the game's loaded modules
-  (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). While it
-  is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus off, an older xihdui), xirange's
-  overlay shows the number. Off: the overlay always. (Before 0.2.0 xirange had xihdui draw the number right of the
-  window's title, through `hdui_targettext` and `hdui_targetside`; it collided with the game's icons there and with
-  text on the left. xirange 0.2.0 clears that text once and no longer calls them.)
+  (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). Only the
+  newest copy is asked (the highest version in its name, number by number): an older one is switched off, its count
+  stopped where it was. While it is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus
+  off, an older xihdui), xirange's overlay shows the number. Off: the overlay always. (Before 0.2.0 xirange had xihdui
+  draw the number right of the window's title, through `hdui_targettext` and `hdui_targetside`; it collided with the
+  game's icons there and with text on the left. 0.2.0 cleared that text once; 0.2.1 no longer looks for them.)
 - **The overlay**: the number's right end and top where the user puts it (drag it while the settings window is
   open). In the game's letters: the sheet "font font" in `ROM\119\51.DAT` (a 256 by 256 DXT3 texture; the names'
   letter cells in its lower half, listed by its records in row order, digits first; the period the small font's,
@@ -29,10 +30,12 @@ what it does and how to install it, see [README.md](README.md).
   half its size times the game's interface scale (as the game draws names in its menus) times the size setting, a
   pixel over the one before; the period at full size; every glyph's ink bottom on the digits'. The game folder is
   found from Ashita's resource manager (`GetFilePath`). If it cannot be read, the system font stands in. In a system
-  font: Ashita's fonts, placed by their measured width.
+  font: Ashita's fonts, placed by their measured width. Either is written only when the text, colour, place or font
+  changes. First placed (when the settings have no place yet, a new character's too) right of the middle, a third of
+  the way down.
 - **Ability list**: abilities 0x200-0x5FF of Ashita's resources that you have (`HasAbility`, `HasPetCommand`) and
   that act on a target (not on yourself alone), read 2 s after a job change (the game sends the new job's abilities a
-  little after the job) and again when your pet comes or goes. Each one's range is `GetAbilityRange` (the game's own
+  little after the job) and again when your pet comes or goes (if reading fails, again 5 s later). Each one's range is `GetAbilityRange` (the game's own
   table); in reach when the distance is under that range plus both sizes.
 - **Calibration log**: action packets (0x28) of yours with category 2 (a ranged attack finished): the first target's
   first action's message (352 a hit, 576 "hits squarely", 577 "strikes true") is logged with the weapon kind, its item
@@ -44,12 +47,13 @@ what it does and how to install it, see [README.md](README.md).
 - **The shared block** `Local\xirange_<pid>` (a 4096-byte named file mapping, made by xirange; 96 bytes used,
   little-endian, no padding): magic 0x474E5258 ('XRNG') at 0, version 1 at 4, seq at 8 (a seqlock: odd while
   xirange writes; read it, copy, read it again: equal and even), frame at 12 (+1 each frame; unchanged for half a
-  second: xirange stopped); the target: index at 16 (0 none), distance at 20 (float, yalms, centre to centre),
+  second: xirange stopped; found odd when xirange opens it, a write cut short before a reload, it is made even);
+  the target: index at 16 (0 none), distance at 20 (float, yalms, centre to centre),
   colour at 24 (ARGB), text at 28 (24 bytes, NUL-terminated, as the user set the digits); ximap's request:
   track_req at 52 (written by ximap: an entity index, 0 none); the answer: track_index at 56, distance at 60, colour
   at 64 (white), text at 68; flags at 92 (bit 0: "Controlled by xihdui").
-- **Targets let go**: when your target goes to none while the entity is still there, its last distance is kept (the
-  last 20); `/xr status` lists the largest first.
+- **Targets let go**: when your target goes to none while the entity is still there (the same server id, HP above
+  0, you in the same zone), its last distance is kept (the last 20); `/xr status` lists the largest first.
 
 ## Where the numbers come from
 
@@ -110,12 +114,13 @@ runs the tests and packs `build/release/xirange-<version>.zip`, the file to atta
 - `addon/xirange/xr_hdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance.
 - `addon/xirange/xr_overlay.lua`, `addon/xirange/xr_gamefont.lua`: the on-screen number; the game's letters read
   from its files.
-- `tests/test_core.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from this PC's game files,
-  when there), and the addon under a stand-in Ashita.
+- `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from
+  this PC's game files, when there); xihdui's newest copy and the shared block, Windows stood in for; and the addon
+  under a stand-in Ashita.
 
 ## How AI was used
 
-- **Code: AI-written.** All of xirange's code, and its xihdui drawing call, was written by Claude (Anthropic's Claude
-  Code), directed, checked in game and approved by the project's author.
+- **Code: AI-written.** All of xirange's code was written by Claude (Anthropic's Claude Code), directed, checked in
+  game and approved by the project's author.
 - **Numbers: not AI-made.** Every range above is from the source named beside it, or from the game itself.
-- **No art.** xirange draws text only, in xihdui's letters or a system font.
+- **No art.** xirange draws text only, in the game's own letters (read from your game's files) or a system font.

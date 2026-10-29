@@ -7,7 +7,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 ver="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$root/addon/xirange/xirange.lua")"
 [ -n "$ver" ] || { echo "no addon.version in addon/xirange/xirange.lua"; exit 1; }
 for f in "$root"/addon/xirange/*.lua; do luajit -e "assert(loadfile([[$f]]))"; done
-(cd "$root/tests" && luajit test_core.lua && luajit test_addon.lua)
+(cd "$root/tests" && luajit test_core.lua && luajit test_share.lua && luajit test_addon.lua)
 mkdir -p "$root/build/release"
 python3 - "$root" "$ver" <<'EOF'
 import glob, os, sys, zipfile
