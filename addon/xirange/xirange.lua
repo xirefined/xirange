@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.8';
+addon.version   = '0.2.9';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -37,6 +37,7 @@ local hd       = require 'xr_hdui';
 local share    = require 'xr_share';
 local ov       = require 'xr_overlay';
 local gf       = require 'xr_gamefont';
+local xiupd    = require 'xiupdate';
 
 local defaults = T{
     mode = 'auto',              -- or a mode of core.MODES
@@ -327,6 +328,7 @@ local function place()
 end
 
 ashita.events.register('load', 'xr_load', function ()
+    xiupd.start('petreman/xirange');
     ov.init(gf, font_dat(), config_dir() .. '\\gamefont.png', s.font, prims, fonts);
     place();
     settings.register('settings', 'xr_settings_update', function (n) if (n ~= nil) then s = n; place(); end end);
@@ -343,6 +345,7 @@ ashita.events.register('unload', 'xr_unload', function ()
 end);
 
 ashita.events.register('d3d_present', 'xr_present', function ()
+    xiupd.step();
     local now = clock();
     local ok, err = pcall(update, now);
     if (not ok) then st.t, st.d, st.track = 0, 0, nil; end
@@ -373,6 +376,7 @@ ashita.events.register('command', 'xr_command', function (e)
     if (#args == 0 or (args[1] ~= '/xr' and args[1] ~= '/xirange')) then return; end
     e.blocked = true;
     local c, v = args[2] and args[2]:lower(), args[3] and args[3]:lower();
+    if (xiupd.command({ c, v }, say)) then return; end
     if (c == nil) then ui.open[1] = not ui.open[1];
     elseif (c == 'status') then status();
     elseif (c == 'mode' and v ~= nil and core.MODE_NAMES[v]) then s.mode = v; save(); say(('mode: %s.'):fmt(core.MODE_NAMES[v]));
@@ -384,6 +388,6 @@ ashita.events.register('command', 'xr_command', function (e)
     elseif (c == 'maxdecimal') then s.decimals = s.decimals == 12 and 2 or 12; save();
     elseif (c == 'learn') then learn();
     else
-        say('/xr | status | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn');
+        say('/xr | status | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | update [on|off|now]');
     end
 end);

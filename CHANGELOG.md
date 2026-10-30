@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.9 (2026-10-30)
+
+- Says in the chat when a newer xirange is out on GitHub (`/xr update [on|off|now]`): checked at most once a
+  day, before you are in game or behind a zone's loading screen (the secure connection takes about 0.2 s to set up),
+  with GitHub's certificate checked against Windows' trusted roots. It only reads the version number. The same
+  check (xiupdate.lua, copied unchanged from xihdui) is in every addon of the suite.
+
 ## 0.2.8
 
 - The calibration log keeps every ranged hit's message, not only the three `/xr learn` reads (a critical hit says

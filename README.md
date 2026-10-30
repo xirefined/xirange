@@ -33,6 +33,9 @@ you're in range.
 Extract the new zip over your `addons\xirange` folder, then `/addon reload xirange`. Your settings are kept (in
 `ashita\config\addons\xirange`, per character).
 
+xirange tells you in the chat when a newer release is out (it checks GitHub at most once a day and only reads
+the version number; nothing is downloaded). `/xr update off` turns the check off.
+
 ## Use
 
 | Command | What it does |

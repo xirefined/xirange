@@ -89,7 +89,7 @@ local abilities = {
 AshitaCore = {
     GetInstallPath = function () return install .. '\\' end,
     GetMemoryManager = function () return {
-        GetParty = function () return { GetMemberTargetIndex = function () return 1 end, GetMemberServerId = function () return 0x0100ABCD end,
+        GetParty = function () return { GetMemberTargetIndex = function () return 1 end, GetMemberServerId = function () return 0x0100ABCD end, GetMemberIsActive = function () return 1 end,
             GetMemberZone = function () return game.zone end } end,
         GetPlayer = function () return { GetMainJob = function () return game.job end, GetSubJob = function () return game.sub end,
             GetMainJobLevel = function () return game.level end, HasAbility = function (_, id) return game.has[id] == true end,
@@ -259,6 +259,12 @@ check(let_go(function () game.hpp[300] = 0 end) == 1, 'a target that died: not n
 check(let_go(function () game.sid[300] = 0x01000999 end) == 1, 'an index taken by another: not noted')
 check(let_go(function () game.zone = 103 end) == 1, 'another zone: not noted')
 check(let_go(function () end) == 2, 'the same one, alive, here: noted again')
+
+-- the update check (xiupdate): its command answered, the switch kept; no network in a test (it is off)
+said = {}
+events.command({ command = '/xr update off', blocked = false })
+check(table.concat(said, '\n'):find('Update check off') ~= nil, '/xr update off: answered by xiupdate')
+frame()
 
 events.unload()
 check(share_closed and font_obj.destroyed and (not have_game or prims[1].destroyed), 'unload: the block let go, the overlay destroyed')

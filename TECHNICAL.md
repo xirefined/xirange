@@ -124,6 +124,8 @@ runs the tests and packs `build/release/xirange-<version>.zip`, the file to atta
 - `addon/xirange/xr_hdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance.
 - `addon/xirange/xr_overlay.lua`, `addon/xirange/xr_gamefont.lua`: the on-screen number; the game's letters read
   from its files.
+- `addon/xirange/xiupdate.lua`: the suite's update check (the same file in every suite addon; copied unchanged
+  from xihdui, edit it there). Its state is kept in `config\addons\xirange\update.txt`, with `roots.pem` beside it.
 - `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from
   this PC's game files, when there); xihdui's newest copy and the shared block, Windows stood in for; and the addon
   under a stand-in Ashita.

@@ -16,6 +16,7 @@ Back to the [README](../README.md). `/xirange` works in place of `/xr`.
 | `/xr decimals <0..12>` | digits after the point |
 | `/xr maxdecimal` | switch between 12 digits and 2 |
 | `/xr learn` | where your ranged hits struck true or squarely so far |
+| `/xr update [on\|off\|now]` | the check for a newer xirange on GitHub (once a day; it only tells you): on, off, or check now |
 
 ## The colours
 
