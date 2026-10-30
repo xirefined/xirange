@@ -10,9 +10,9 @@ Back to the [README](../README.md). `/xirange` works in place of `/xr`.
 | `/xr status` | what xirange sees right now: mode, job, sizes, where the number shows, targets let go |
 | `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours |
 | `/xr auto`, `/xr bow`, `/xr xbow`, `/xr gun`, `/xr magic`, `/xr ninjutsu`, `/xr plain` | the same, shorter |
-| `/xr pet [on\|off]` | your pet's distance (no `on`/`off`: switch) |
-| `/xr height [on\|off]` | the height between you and the target |
-| `/xr abilities [on\|off]` (or `/xr ja`) | your abilities that reach the target |
+| `/xr pet [on\|off\|toggle]` | your pet's distance (alone: says whether it's shown) |
+| `/xr height [on\|off\|toggle]` | the height between you and the target |
+| `/xr abilities [on\|off\|toggle]` (or `/xr ja`) | your abilities that reach the target |
 | `/xr decimals <0..12>` | digits after the point |
 | `/xr maxdecimal` | switch between 12 digits and 2 |
 | `/xr learn` | where your ranged hits struck true or squarely so far |

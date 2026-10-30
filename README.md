@@ -44,7 +44,7 @@ the version number; nothing is downloaded). `/xr update off` turns the check off
 | `/xr status` | what xirange sees right now |
 | `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours (auto: from your job) |
 | `/xr decimals <0..12>` | digits after the point |
-| `/xr pet`, `/xr height`, `/xr abilities` | show or hide the extra lines |
+| `/xr pet`, `/xr height`, `/xr abilities` `[on\|off]` | show or hide the extra lines |
 
 `/xirange` works in place of `/xr`. Every command and setting: [docs/commands.md](docs/commands.md).
 

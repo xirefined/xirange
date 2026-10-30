@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11 (2026-10-30)
+
+- `/xr pet`, `/xr height` and `/xr abilities` alone say whether the line is shown, and change nothing (as `/xh` and
+  `/xm` do); `on`, `off` or `toggle` change it. Typing one to see the state had switched it.
+
 ## 0.2.10 (2026-10-30)
 
 - Every command says what it did: `/xr pet`, `/xr height` and `/xr abilities` say shown or hidden, `/xr decimals`

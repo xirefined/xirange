@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.10';
+addon.version   = '0.2.11';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -375,12 +375,14 @@ local function mode_now()
 end
 local function set_mode(m) s.mode = m; save(); st.mode = resolve_mode(clock()); say(('Colours: %s.'):fmt(mode_now())); end
 
--- a shown-or-hidden line: 'on', 'off', or nothing (switch); anything else is answered with what it takes
+-- a shown-or-hidden line: 'on', 'off' or 'toggle' set it; nothing shows it (as the rest of the suite does);
+-- anything else is answered with what it takes
 local function switch(key, name, v)
-    if (v ~= nil and v ~= 'on' and v ~= 'off') then
-        say(('%s takes on or off (now %s).'):fmt(name, s[key] and 'on' or 'off')); return;
+    if (v == nil) then say(('%s: %s.'):fmt(name, s[key] and 'shown' or 'hidden')); return; end
+    if (v ~= 'on' and v ~= 'off' and v ~= 'toggle') then
+        say(('%s takes on, off or toggle (now %s).'):fmt(name, s[key] and 'on' or 'off')); return;
     end
-    if (v == nil) then s[key] = not s[key]; else s[key] = (v == 'on'); end
+    if (v == 'toggle') then s[key] = not s[key]; else s[key] = (v == 'on'); end
     save();
     say(('%s: %s.'):fmt(name, s[key] and 'shown' or 'hidden'));
 end
