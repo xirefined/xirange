@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.10 (2026-10-30)
+
+- Every command says what it did: `/xr pet`, `/xr height` and `/xr abilities` say shown or hidden, `/xr decimals`
+  and `/xr maxdecimal` the digits now, a mode its name (From the job, with the mode in use now). A wrong value says
+  what the command takes and keeps the setting as it was (`/xr decimals -1` had set 0, `/xr height x` had switched
+  it); `/xr mode` alone says the colours in use. Found in the xihdui session's test of every command.
+
 ## 0.2.9 (2026-10-30)
 
 - Says in the chat when a newer xirange is out on GitHub (`/xr update [on|off|now]`): checked at most once a

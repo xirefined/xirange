@@ -21,7 +21,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.9';
+addon.version   = '0.2.10';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -369,7 +369,26 @@ ashita.events.register('packet_in', 'xr_packet_in', function (e)
     log_hit(a);
 end);
 
-local function on_off(v, cur) if (v == 'on') then return true; elseif (v == 'off') then return false; end return not cur; end
+local MODES = 'auto, bow, xbow, gun, magic, ninjutsu or plain';
+local function mode_now()
+    return s.mode == 'auto' and ('From the job (now %s)'):fmt(core.MODE_NAMES[st.mode] or core.MODE_NAMES.plain) or core.MODE_NAMES[s.mode];
+end
+local function set_mode(m) s.mode = m; save(); st.mode = resolve_mode(clock()); say(('Colours: %s.'):fmt(mode_now())); end
+
+-- a shown-or-hidden line: 'on', 'off', or nothing (switch); anything else is answered with what it takes
+local function switch(key, name, v)
+    if (v ~= nil and v ~= 'on' and v ~= 'off') then
+        say(('%s takes on or off (now %s).'):fmt(name, s[key] and 'on' or 'off')); return;
+    end
+    if (v == nil) then s[key] = not s[key]; else s[key] = (v == 'on'); end
+    save();
+    say(('%s: %s.'):fmt(name, s[key] and 'shown' or 'hidden'));
+end
+
+local function set_decimals(n)
+    s.decimals = n; save();
+    say(('Digits after the point: %d.'):fmt(n));
+end
 
 ashita.events.register('command', 'xr_command', function (e)
     local args = e.command:args();
@@ -379,13 +398,18 @@ ashita.events.register('command', 'xr_command', function (e)
     if (xiupd.command({ c, v }, say)) then return; end
     if (c == nil) then ui.open[1] = not ui.open[1];
     elseif (c == 'status') then status();
-    elseif (c == 'mode' and v ~= nil and core.MODE_NAMES[v]) then s.mode = v; save(); say(('mode: %s.'):fmt(core.MODE_NAMES[v]));
-    elseif (core.MODE_NAMES[c]) then s.mode = c; save(); say(('mode: %s.'):fmt(core.MODE_NAMES[c]));
-    elseif (c == 'pet') then s.show_pet = on_off(v, s.show_pet); save();
-    elseif (c == 'height') then s.show_height = on_off(v, s.show_height); save();
-    elseif (c == 'abilities' or c == 'ja') then s.show_abilities = on_off(v, s.show_abilities); save();
-    elseif (c == 'decimals' and tonumber(v)) then s.decimals = math.max(0, math.min(12, math.floor(tonumber(v)))); save();
-    elseif (c == 'maxdecimal') then s.decimals = s.decimals == 12 and 2 or 12; save();
+    elseif (c == 'mode') then
+        if (v ~= nil and core.MODE_NAMES[v]) then set_mode(v);
+        else say(('Colours: %s. /xr mode takes %s.'):fmt(mode_now(), MODES)); end
+    elseif (core.MODE_NAMES[c]) then set_mode(c);
+    elseif (c == 'pet') then switch('show_pet', "Pet's distance", v);
+    elseif (c == 'height') then switch('show_height', 'Height', v);
+    elseif (c == 'abilities' or c == 'ja') then switch('show_abilities', 'Abilities', v);
+    elseif (c == 'decimals') then
+        local n = tonumber(v);
+        if (n ~= nil and n == math.floor(n) and n >= 0 and n <= 12) then set_decimals(n);
+        else say(('Digits after the point: %d. /xr decimals takes a whole number from 0 to 12.'):fmt(s.decimals)); end
+    elseif (c == 'maxdecimal') then set_decimals(s.decimals == 12 and 2 or 12);
     elseif (c == 'learn') then learn();
     else
         say('/xr | status | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | update [on|off|now]');

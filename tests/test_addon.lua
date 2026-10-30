@@ -242,6 +242,23 @@ before = imgui_calls
 frame()
 check(imgui_calls > before, 'panel: drawn with height, abilities and a pet')
 
+-- every command says what it did, or what it takes
+local function reply(cmd) said = {}; events.command({ command = cmd, blocked = false }); return table.concat(said, '\n') end
+check(reply('/xr height off'):find('Height: hidden') ~= nil, '/xr height off: confirmed')
+check(reply('/xr height x'):find('takes on or off %(now off%)') ~= nil, '/xr height x: says what it takes, unchanged')
+check(reply('/xr pet'):find("Pet's distance: ") ~= nil, '/xr pet: says the new state')
+check(reply('/xr decimals 3'):find('Digits after the point: 3%.') ~= nil, '/xr decimals 3: confirmed')
+check(reply('/xr decimals -1'):find('Digits after the point: 3%. /xr decimals takes') ~= nil, '/xr decimals -1: refused, current shown')
+check(reply('/xr decimals x'):find('takes a whole number') ~= nil, '/xr decimals x: says what it takes')
+check(reply('/xr mode'):find('Colours: Magic%. /xr mode takes auto') ~= nil, '/xr mode: the current mode and the choices')
+check(reply('/xr auto'):find('Colours: From the job %(now ') ~= nil, '/xr auto: confirmed with the mode in use')
+check(reply('/xr mode x'):find('/xr mode takes') ~= nil, '/xr mode x: says what it takes')
+events.command({ command = '/xr magic', blocked = false })
+events.command({ command = '/xr decimals 12', blocked = false })
+events.command({ command = '/xr height on', blocked = false })
+events.command({ command = '/xr pet on', blocked = false })
+frame()
+
 -- a target let go, still there: noted for /xr status
 game.target = 0
 frame()
