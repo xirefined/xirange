@@ -2,6 +2,12 @@
 
 ## 0.2.11 (2026-10-30)
 
+- `/xr report`: what a bug report needs, copied to the clipboard and saved to report.txt: the versions (xirange,
+  Ashita, the game's build, Windows or Wine), the CPU, which Direct3D 8 the game runs on, the suite's DLLs loaded,
+  `/xr status` (without your target's name or id), the settings, xirange's last warnings and Ashita's last logged
+  errors. No paths and no names (xireport.lua, the same in every addon of the suite). GitHub issues open on a form
+  asking for it.
+
 - `/xr pet`, `/xr height` and `/xr abilities` alone say whether the line is shown, and change nothing (as `/xh` and
   `/xm` do); `on`, `off` or `toggle` change it. Typing one to see the state had switched it.
 

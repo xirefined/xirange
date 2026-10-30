@@ -11,7 +11,7 @@ try {
         wsl -e luajit -e "assert(loadfile([[../addon/xirange/$($f.Name)]]))"
         if ($LASTEXITCODE) { throw "syntax error in $($f.Name)" }
     }
-    foreach ($t in 'test_core.lua', 'test_share.lua', 'test_addon.lua') {
+    foreach ($t in 'test_core.lua', 'test_share.lua', 'test_addon.lua', 'test_xireport.lua') {
         wsl -e luajit $t
         if ($LASTEXITCODE) { throw "test failed (tests\$t)" }
     }

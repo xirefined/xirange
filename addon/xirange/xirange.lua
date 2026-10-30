@@ -9,6 +9,7 @@
 *
 *   /xr                         opens the settings window
 *   /xr status                  what xirange sees: the target, sizes, mode, where it draws
+*   /xr report                  what a bug report needs (no paths or names), on the clipboard and in report.txt
 *   /xr mode <auto | bow | xbow | gun | magic | ninjutsu | plain>   the colour mode (auto: from your job)
 *   /xr pet | height | abilities   the pet's distance, the height, the ability list on or off
 *   /xr decimals <0..12>        digits after the point (12: the test mode)
@@ -38,6 +39,7 @@ local share    = require 'xr_share';
 local ov       = require 'xr_overlay';
 local gf       = require 'xr_gamefont';
 local xiupd    = require 'xiupdate';
+local report   = require 'xireport';   -- (the suite's /xr report: what an issue needs, on the clipboard)
 
 local defaults = T{
     mode = 'auto',              -- or a mode of core.MODES
@@ -55,7 +57,7 @@ local defaults = T{
 
 local s = settings.load(defaults);
 local function say(msg) print(chat.header(addon.name):append(chat.message(msg))); end
-local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); end
+local function warn(msg) print(chat.header(addon.name):append(chat.error(msg))); report.note(msg); end
 local function save() settings.save(); end
 
 -- what is known of you and your target, kept each frame (also for the window and /xr status)
@@ -289,10 +291,13 @@ local function where()
     return #hd.names > 0 and 'On screen (xihdui loaded, not showing it).' or 'On screen (xihdui not loaded).';
 end
 
-local function status()
+-- (out: where each line goes, the chat by default; private: the target's name left out, for /xr report)
+local function status(out, private)
+    local say = out or say;
     say(('mode %s (%s), job %d/%d, your size %.2f.'):fmt(st.mode, s.mode, st.job, st.sub, st.my_size or 0));
     if (st.t ~= 0) then
-        say(('target %s: %.4f yalms, size %.2f, height %+.2f, server id %d.'):fmt(st.t_name or '?', st.d, st.t_size or 0, st.dh or 0, st.t_server or 0));
+        say(('target%s: %.4f yalms, size %.2f, height %+.2f%s.'):fmt(private and '' or (' ' .. (st.t_name or '?')), st.d, st.t_size or 0, st.dh or 0,
+            private and '' or (', server id %d'):fmt(st.t_server or 0)));
     else say('no target.'); end
     say(where());
     if (ov.why ~= nil) then say(('the game\'s letters could not be read (%s): the system font stands in.'):fmt(ov.why)); end
@@ -400,6 +405,11 @@ ashita.events.register('command', 'xr_command', function (e)
     if (xiupd.command({ c, v }, say)) then return; end
     if (c == nil) then ui.open[1] = not ui.open[1];
     elseif (c == 'status') then status();
+    elseif (c == 'report') then
+        local lines = {};
+        status(function (l) lines[#lines + 1] = l; end, true);
+        for _, l in ipairs(report.settings(s)) do lines[#lines + 1] = 'setting ' .. l; end
+        say(report.run({ name = 'xirange', version = addon.version, dir = addon.path, lines = lines }));
     elseif (c == 'mode') then
         if (v ~= nil and core.MODE_NAMES[v]) then set_mode(v);
         else say(('Colours: %s. /xr mode takes %s.'):fmt(mode_now(), MODES)); end
@@ -414,6 +424,6 @@ ashita.events.register('command', 'xr_command', function (e)
     elseif (c == 'maxdecimal') then set_decimals(s.decimals == 12 and 2 or 12);
     elseif (c == 'learn') then learn();
     else
-        say('/xr | status | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | update [on|off|now]');
+        say('/xr | status | report | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | update [on|off|now]');
     end
 end);

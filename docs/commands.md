@@ -8,6 +8,7 @@ Back to the [README](../README.md). `/xirange` works in place of `/xr`.
 |---|---|
 | `/xr` | open or close the settings window |
 | `/xr status` | what xirange sees right now: mode, job, sizes, where the number shows, targets let go |
+| `/xr report` | copy a bug report (versions, your graphics setup, xirange's state and settings; no paths or names, not your target's) to the clipboard and save it to report.txt |
 | `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours |
 | `/xr auto`, `/xr bow`, `/xr xbow`, `/xr gun`, `/xr magic`, `/xr ninjutsu`, `/xr plain` | the same, shorter |
 | `/xr pet [on\|off\|toggle]` | your pet's distance (alone: says whether it's shown) |

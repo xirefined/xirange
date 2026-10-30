@@ -279,6 +279,22 @@ check(let_go(function () game.sid[300] = 0x01000999 end) == 1, 'an index taken b
 check(let_go(function () game.zone = 103 end) == 1, 'another zone: not noted')
 check(let_go(function () end) == 2, 'the same one, alive, here: noted again')
 
+-- the suite's bug report (xireport): written beside the addon with the status and settings, the target's name left out
+game.target = 300; frame()
+said = {}
+events.command({ command = '/xr report', blocked = false })
+local rp = addon.path .. '\\report.txt'
+local rf = io.open(rp, 'r') or io.open(addon.path .. '/report.txt', 'r')   -- (WSL's view of the Windows folder)
+local rtext = rf and rf:read('*a') or ''
+if (rf) then rf:close() end
+os.remove(rp); os.remove(addon.path .. '/report.txt')
+check(rtext:find('^xirange ') ~= nil and table.concat(said, '\n'):find('issues', 1, true) ~= nil, '/xr report: written, and said where to paste it')
+check(rtext:find('target: ', 1, true) ~= nil and rtext:find('Treant', 1, true) == nil and rtext:find('server id', 1, true) == nil
+      and rtext:find('setting decimals = ', 1, true) ~= nil, '... the status and settings in it, not the target\'s name or id')
+said = {}; events.command({ command = '/xr status', blocked = false })
+check(table.concat(said, '\n'):find('Treant', 1, true) ~= nil, '/xr status still names the target')
+game.target = 0; frame()
+
 -- the update check (xiupdate): its command answered, the switch kept; no network in a test (it is off)
 said = {}
 events.command({ command = '/xr update off', blocked = false })

@@ -42,6 +42,7 @@ the version number; nothing is downloaded). `/xr update off` turns the check off
 |---|---|
 | `/xr` | open the settings window |
 | `/xr status` | what xirange sees right now |
+| `/xr report` | copy a bug report to the clipboard |
 | `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours (auto: from your job) |
 | `/xr decimals <0..12>` | digits after the point |
 | `/xr pet`, `/xr height`, `/xr abilities` `[on\|off]` | show or hide the extra lines |
@@ -56,8 +57,9 @@ the version number; nothing is downloaded). `/xr update off` turns the check off
   xirange's "Controlled by xihdui" ticked. Without them, xirange shows the number on screen itself.
 - **The number is in a plain font, not the game's letters:** xirange couldn't read them from your game's files;
   `/xr status` says why.
-- **A problem to report:** open an [issue](https://github.com/petreman/xirange/issues) with your xirange and Ashita
-  versions, your graphics setup (DXVK, dgVoodoo2, or the game's own) and the output of `/xr status`.
+- **A problem to report:** type `/xr report`, open a [new issue](https://github.com/petreman/xirange/issues/new/choose)
+  and paste it (it's on the clipboard, and in `addons\xirange\report.txt`). It holds the versions, your graphics setup
+  and xirange's state, and no paths or names (not even your target's).
 
 ## Uninstall
 

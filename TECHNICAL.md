@@ -126,6 +126,9 @@ runs the tests and packs `build/release/xirange-<version>.zip`, the file to atta
   from its files.
 - `addon/xirange/xiupdate.lua`: the suite's update check (the same file in every suite addon; copied unchanged
   from xihdui, edit it there). Its state is kept in `config\addons\xirange\update.txt`, with `roots.pem` beside it.
+- `addon/xirange/xireport.lua`: the suite's bug report, `/xr report` (the same file in every suite addon, with
+  `tests/test_xireport.lua`; copied unchanged from xihdui, edit it there). Paths, the Windows user name and your
+  character's name are taken out of every line; xirange leaves the target's name and id out itself.
 - `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from
   this PC's game files, when there); xihdui's newest copy and the shared block, Windows stood in for; and the addon
   under a stand-in Ashita.
