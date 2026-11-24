@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.14 (2026-11-24)
+
+- `/xr report` lists the addons loaded, and takes out names and folders with spaces whole.
+
 ## 0.2.13 (2026-11-23)
 
 - `/xr status` and `/xr report` say the entity numbers as Ashita gives them, and the last error.
