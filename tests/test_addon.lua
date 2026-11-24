@@ -301,6 +301,16 @@ events.command({ command = '/xr update off', blocked = false })
 check(table.concat(said, '\n'):find('Update check off') ~= nil, '/xr update off: answered by xiupdate')
 frame()
 
+-- an index outside the game's table (0x900 entities): never asked of Ashita, which would read past it
+do
+    local asked, pet, target, dist, req = 0, game.pet, game.target, entity.GetDistance, track_req
+    entity.GetDistance = function (e, k) if k >= 0x900 then asked = asked + 1 end return dist(e, k) end
+    game.pet, game.target, track_req = 0xFFFF, 0x10000, 0x900
+    frame()
+    check(asked == 0 and shared.t.index == 0 and shared.k == nil, 'a pet, target or tracked index past the table: none')
+    entity.GetDistance, game.pet, game.target, track_req = dist, pet, target, req
+end
+
 events.unload()
 check(share_closed and font_obj.destroyed and (not have_game or prims[1].destroyed), 'unload: the block let go, the overlay destroyed')
 

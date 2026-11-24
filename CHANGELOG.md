@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.12 (2026-11-23)
+
+- A pet's, target's or your own entity index outside the game's table (0x900 entities) counts as none. Ashita read
+  past the table for one, and xirange was stopped (access violation in d3d_present, in Ashita's GetDistance).
+
 ## 0.2.11 (2026-10-30)
 
 - `/xr report`: what a bug report needs, copied to the clipboard and saved to report.txt: the versions (xirange,

@@ -22,7 +22,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.11';
+addon.version   = '0.2.12';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -125,6 +125,10 @@ local function target_index()
     return t:GetTargetIndex(0);
 end
 
+-- an entity index the game's table has, with an entity there. The number is checked first: Ashita reads past the
+-- table for a larger one, a crash pcall does not catch (it stops the addon).
+local function here(i) return i > 0 and i < 0x900 and GetEntity(i) ~= nil; end
+
 -- each frame: what is known, refreshed
 local function update(now)
     local party, p, ent = mm():GetParty(), mm():GetPlayer(), mm():GetEntity();
@@ -136,10 +140,11 @@ local function update(now)
     end
     st.mode = resolve_mode(now);
     st.me = party:GetMemberTargetIndex(0);
+    if (st.me >= 0x900) then st.me = 0; end
     st.my_size = st.me ~= 0 and ent:GetModelHitboxSize(st.me) or 0;
     -- the pet (none for DRG's wyvern, as in DistancePlus); pet commands change with it
     local pet = st.me ~= 0 and ent:GetPetTargetIndex(st.me) or 0;
-    if (pet ~= 0 and GetEntity(pet) == nil) then pet = 0; end
+    if (not here(pet)) then pet = 0; end
     if (pet ~= st.pet_idx) then st.pet_idx = pet; st.scan_at = st.scan_at or now + 1; end
     st.pet_d = pet ~= 0 and job ~= 14 and math.sqrt(ent:GetDistance(pet)) or nil;
     st.pet_size = pet ~= 0 and ent:GetModelHitboxSize(pet) or 0;
@@ -149,9 +154,9 @@ local function update(now)
     end
     -- the entity ximap tracks (it asks through the shared block): its distance, white (no mode applies to it)
     local k = share.track_request();
-    st.track = (k ~= 0 and k < 0x900 and GetEntity(k) ~= nil) and { index = k, dist = math.sqrt(ent:GetDistance(k)) } or nil;
+    st.track = here(k) and { index = k, dist = math.sqrt(ent:GetDistance(k)) } or nil;
     local t = target_index();
-    if (t ~= 0 and GetEntity(t) == nil) then t = 0; end
+    if (not here(t)) then t = 0; end
     -- a target let go, still there: how far it was (the largest of these: one the game let go of itself, out of
     -- reach; see /xr status). The same one (its index not taken by another), alive, in the same zone: not one that
     -- died, despawned or was left behind.
