@@ -22,7 +22,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.12';
+addon.version   = '0.2.13';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -140,10 +140,12 @@ local function update(now)
     end
     st.mode = resolve_mode(now);
     st.me = party:GetMemberTargetIndex(0);
+    st.raw_me = st.me;
     if (st.me >= 0x900) then st.me = 0; end
     st.my_size = st.me ~= 0 and ent:GetModelHitboxSize(st.me) or 0;
     -- the pet (none for DRG's wyvern, as in DistancePlus); pet commands change with it
     local pet = st.me ~= 0 and ent:GetPetTargetIndex(st.me) or 0;
+    st.raw_pet = pet;
     if (not here(pet)) then pet = 0; end
     if (pet ~= st.pet_idx) then st.pet_idx = pet; st.scan_at = st.scan_at or now + 1; end
     st.pet_d = pet ~= 0 and job ~= 14 and math.sqrt(ent:GetDistance(pet)) or nil;
@@ -156,6 +158,8 @@ local function update(now)
     local k = share.track_request();
     st.track = here(k) and { index = k, dist = math.sqrt(ent:GetDistance(k)) } or nil;
     local t = target_index();
+    st.raw_t = t;
+    if (t >= 0x900) then st.bad_t = t; end
     if (not here(t)) then t = 0; end
     -- a target let go, still there: how far it was (the largest of these: one the game let go of itself, out of
     -- reach; see /xr status). The same one (its index not taken by another), alive, in the same zone: not one that
@@ -305,6 +309,14 @@ local function status(out, private)
             private and '' or (', server id %d'):fmt(st.t_server or 0)));
     else say('no target.'); end
     say(where());
+    -- (as Ashita gives them, before they are checked: what is wrong when a target is there and none is seen)
+    local ok, raw = pcall(function ()
+        local t = mm():GetTarget();
+        return ('sub-target %s, targets %s and %s'):fmt(tostring(t:GetIsSubTargetActive()), tostring(t:GetTargetIndex(0)), tostring(t:GetTargetIndex(1)));
+    end);
+    say(('indexes: you %s, pet %s, target %s; %s%s.'):fmt(tostring(st.raw_me), tostring(st.raw_pet), tostring(st.raw_t), tostring(raw),
+        st.bad_t ~= nil and ('; last outside the table: %s'):fmt(tostring(st.bad_t)) or ''));
+    if (st.err ~= nil) then say(('last error: %s'):fmt((tostring(st.err):gsub('^.*[\\/]', '')))); end
     if (ov.why ~= nil) then say(('the game\'s letters could not be read (%s): the system font stands in.'):fmt(ov.why)); end
     if (st.track ~= nil) then say(('tracked for ximap: entity %d, %.2f yalms.'):fmt(st.track.index, st.track.dist)); end
     say(('%d abilities on the list.'):fmt(#st.abilities));

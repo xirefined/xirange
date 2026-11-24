@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.13 (2026-11-23)
+
+- `/xr status` and `/xr report` say the entity numbers as Ashita gives them, and the last error.
+
 ## 0.2.12 (2026-11-23)
 
 - A pet's, target's or your own entity index outside the game's table (0x900 entities) counts as none. Ashita read
