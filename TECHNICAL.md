@@ -1,6 +1,6 @@
 # xirange: technical notes
 
-How xirange works, where its numbers come from, what is still to check, and how to build, test and release it. For
+How xirange works, where its numbers come from, open questions, and how to build, test and release it. For
 what it does and how to install it, see [README.md](README.md).
 
 ## How it works
@@ -9,10 +9,10 @@ what it does and how to install it, see [README.md](README.md).
   sub-target, else index 0), its distance (the entity's distance, squared, centre to centre: its square root is
   shown), both model sizes (the entity's `ModelHitboxSize`), the height between you (the entities' Z), your job and pet.
 - The colour comes from the mode (see the rules below); the mode from your main job, checked again on every job change.
-  A main job with no mode of its own takes its support job's (DistancePlus reads only the main job; this is xirange's own).
+  A main job with no mode of its own takes its support job's (DistancePlus reads only the main job).
   RNG's mode is from the ranged slot: an archery weapon (skill 25) is a bow; a marksmanship one (26) a crossbow when
   the ammunition's name has "Bolt" in it, else a gun (the gear looked at twice a second, and only for RNG).
-- **xirange measures, others draw** (0.2.0): each frame it writes its numbers to a shared block (below). xihdui can
+- **xirange measures, others draw**: each frame it writes its numbers to a shared block (below). xihdui can
   draw your target's distance in the game's Target window from it (xihdui's own setting), ximap the distance to the
   entity it tracks (it writes the entity's index to the block, xirange answers in it).
 - **Controlled by xihdui** (the default): xirange asks xihdui whether it is drawing the distance in the Target window
@@ -20,15 +20,13 @@ what it does and how to install it, see [README.md](README.md).
   (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). Every
   copy that can say is asked whether it shows the distance (`int hdui_distance_on(void)`, xihdui 0.14.14 and later: 0 from
   one switched off), and the one that does is asked when it last drew it: it is not always the newest (an older version put
-  back, the newer copy still loaded; only the newest was asked until 0.2.15, and the number came up on screen too). Of those
+  back, the newer copy still loaded). Of those
   that cannot say, the newest (the highest version in its name, number by number): an older one is switched off, its count
   stopped where it was. The modules are looked through every 10 s; while the copy asked says no, they are also
   counted 4 times a second, and looked through at once when there are more (a reload's new copy, asked at once
   rather than up to 10 s on, while the old one says off). While it is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus
-  off, an older xihdui), xirange's overlay shows the number. Off: the overlay always. (Before 0.2.0 xirange had xihdui
-  draw the number right of the window's title, through `hdui_targettext` and `hdui_targetside`; it collided with the
-  game's icons there and with text on the left. 0.2.0 cleared that text once; 0.2.1 no longer looks for them.)
-- **The overlay**: the number's right end and top where the user puts it (drag it while the settings window is
+  off, an older xihdui), xirange's overlay shows the number. Off: the overlay always.
+- **The overlay**: the number's right end and top where it is placed (drag it while the settings window is
   open). In the game's letters: the sheet "font font" in `ROM\119\51.DAT` (a 256 by 256 DXT3 texture; the names'
   letter cells in its lower half, listed by its records in row order, digits first; the period the small font's,
   4 by 11 at 23,13) is decoded when xirange loads and written as a PNG to `config\addons\xirange\gamefont.png`
@@ -55,7 +53,7 @@ what it does and how to install it, see [README.md](README.md).
   xirange writes; read it, copy, read it again: equal and even), frame at 12 (+1 each frame; unchanged for half a
   second: xirange stopped; found odd when xirange opens it, a write cut short before a reload, it is made even);
   the target: index at 16 (0 none), distance at 20 (float, yalms, centre to centre),
-  colour at 24 (ARGB), text at 28 (24 bytes, NUL-terminated, as the user set the digits); ximap's request:
+  colour at 24 (ARGB), text at 28 (24 bytes, NUL-terminated, with the digits set); ximap's request:
   track_req at 52 (written by ximap: an entity index, 0 none); the answer: track_index at 56, distance at 60, colour
   at 64 (white), text at 68; flags at 92 (bit 0: "Controlled by xihdui"); size at 96 (0.2.5 and later: the bytes laid out, 100;
   0 from an older xirange, read as 96). This is the layout's one reference (xihdui and ximap read it; the shared
@@ -90,7 +88,7 @@ Cross-checks, not used directly:
   says whether its distances include the sizes, so they cannot settle it; the game's own messages can.
 
 DistancePlus does not say where its numbers come from, and has one bow band for short and long bows alike. They are
-the defaults until checked in game: the plan is to shoot from a range of distances with each weapon, then
+the defaults. After shots from a range of distances with each weapon,
 `/xr learn` shows where each kind of hit was seen (less both sizes), and the bands can be set from that in the
 settings window (Ranged tab).
 
@@ -101,8 +99,7 @@ settings window (Ranged tab).
 - **Where the game drops a target by itself**: no public source found. Walk away from a target until the game lets
   it go, a few times; `/xr status` lists the distances (the largest first).
 - **Model size**: Ashita's entity `ModelHitboxSize` is used, the size DistancePlus reads as Windower's `model_size`.
-  (Ashita's `ModelSize` was used before 0.2.6: on a test server it read -1.00 for every entity, while the hitbox
-  size read 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status` shows both sizes.
+  (`ModelSize` can read -1.00 for every entity; the hitbox size reads 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status` shows both sizes.
 - **Calibrating on a private server**: LandSandBoat decides True Shot and Square Shot by its own rules (a bow's shot
   "hit squarely" at about 1.3 yalms there, inside DistancePlus's no-bonus range), so only retail hits say what the bands
   are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.
@@ -138,7 +135,7 @@ runs the tests and packs `build/release/xirange-<version>.zip`, the file to atta
 
 ## How AI was used
 
-- **Code: AI-written.** All of xirange's code was written by Claude (Anthropic's Claude Code), directed, checked in
-  game and approved by the project's author.
+- **Code: AI-written.** All of xirange's code was written by Claude (Anthropic's Claude Code), and tested in
+  game.
 - **Numbers: not AI-made.** Every range above is from the source named beside it, or from the game itself.
 - **No art.** xirange draws text only, in the game's own letters (read from your game's files) or a system font.

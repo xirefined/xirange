@@ -65,13 +65,13 @@ the version number; nothing is downloaded). `/xr update off` turns the check off
 
 `/addon unload xirange`, delete `addons\xirange`, and remove the line from your Ashita script.
 
-## Good to know
+## Notes
 
 - Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale, xikeys. To load them all,
   in this order:
   `/addon load imguiscale`, `/addon load xiperf`, `/addon load xihdui`, `/addon load xirange`, `/addon load ximap`, `/addon load xikeys`
 - Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
-- Linux/Wine: untested; reports welcome.
+- Linux/Wine: untested.
 
 ## Contributing
 
@@ -79,7 +79,6 @@ Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](ht
 
 ## Credits and licence
 
-MIT ([LICENSE](LICENSE)), by petreman. The code is written by Claude (Anthropic) and checked in game by the
-author. The ranges come from Sammeh's DistancePlus for Windower, under its BSD licence
+MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game. The ranges come from Sammeh's DistancePlus for Windower, under its BSD licence
 ([LICENSE-DistancePlus.txt](addon/xirange/LICENSE-DistancePlus.txt)); none of its code is used. How it works and
 how to build it: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).
