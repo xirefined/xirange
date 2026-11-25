@@ -22,7 +22,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.15';
+addon.version   = '0.2.16';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -416,7 +416,8 @@ end
 
 ashita.events.register('command', 'xr_command', function (e)
     local args = e.command:args();
-    if (#args == 0 or (args[1] ~= '/xr' and args[1] ~= '/xirange')) then return; end
+    local name = #args > 0 and args[1]:lower() or '';
+    if (name ~= '/xr' and name ~= '/xirange') then return; end
     e.blocked = true;
     local c, v = args[2] and args[2]:lower(), args[3] and args[3]:lower();
     if (xiupd.command({ c, v }, say)) then return; end

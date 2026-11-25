@@ -7,6 +7,7 @@
 
 local ov = { glyphs = nil, why = nil, w = 0, h = 0 };
 local prims, font = {}, nil;
+local shown, fset = nil, {};
 local MAX = 16;                                   -- (characters: 12 decimals and the number before them)
 
 -- screen pixels a game interface unit (the game's own scale: its window over its menu size), 1 without it
@@ -39,7 +40,6 @@ end
 
 -- what is on screen now: the game's letters (nil: hidden) and the system font's settings; the same again is not
 -- written again
-local shown, fset = nil, {};
 
 local function hide_game()
     if (shown == nil) then return; end
