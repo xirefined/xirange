@@ -50,6 +50,12 @@ mods[4][3], mods[5] = 0, { 'xihdui-0.14.11.dll', 1, 1 }
 check(hd.controls(2.1) == true and #hd.names == 4, 'controls: a reload\'s new copy asked at once (got ' .. #hd.names .. ' names)')
 mods[5][3] = 0
 check(hd.controls(2.2) == false and hd.controls(2.3) == false, 'controls: xihdui\'s setting off, the same copy, off')
+-- an older version put back, the newer copy still loaded, switched off: the one at work is the older
+mods[6] = { 'xihdui-0.16.97.dll', 0, 0 }
+mods[4][2], mods[4][3], hd.next_scan = 1, 1, 0
+check(hd.controls(3) == true and hd.showing(3) == true, 'controls: an older copy at work beside a newer one switched off')
+mods[4][2] = 500
+check(hd.controls(3.1) == true and hd.showing(3.1) == false, 'showing: the copy at work asked, not the newer one\'s frozen count')
 
 -- the shared block, found odd (a write cut short, the block kept by its readers): even again, then written whole
 local mem, unmapped = real.new('uint8_t[4096]'), nil

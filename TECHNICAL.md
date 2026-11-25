@@ -17,8 +17,11 @@ what it does and how to install it, see [README.md](README.md).
   entity it tracks (it writes the entity's index to the block, xirange answers in it).
 - **Controlled by xihdui** (the default): xirange asks xihdui whether it is drawing the distance in the Target window
   (`unsigned hdui_targetrow(void)`: frames since it last did), finding xihdui's DLL among the game's loaded modules
-  (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). Only the
-  newest copy is asked (the highest version in its name, number by number): an older one is switched off, its count
+  (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). Every
+  copy that can say is asked whether it shows the distance (`int hdui_distance_on(void)`, xihdui 0.14.14 and later: 0 from
+  one switched off), and the one that does is asked when it last drew it: it is not always the newest (an older version put
+  back, the newer copy still loaded; only the newest was asked until 0.2.15, and the number came up on screen too). Of those
+  that cannot say, the newest (the highest version in its name, number by number): an older one is switched off, its count
   stopped where it was. The modules are looked through every 10 s; while the copy asked says no, they are also
   counted 4 times a second, and looked through at once when there are more (a reload's new copy, asked at once
   rather than up to 10 s on, while the old one says off). While it is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus

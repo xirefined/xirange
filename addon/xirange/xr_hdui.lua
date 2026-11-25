@@ -16,7 +16,7 @@ ffi.cdef[[
     void * __stdcall GetProcAddress(void *module, const char *name);
 ]]
 
-local hd = { row = nil, on = nil, names = {}, count = nil, next_scan = 0, next_count = 0 };
+local hd = { row = nil, on = nil, copies = {}, names = {}, count = nil, next_scan = 0, next_count = 0 };
 
 -- a DLL's version from its name (xihdui-0.14.2.dll: { 0, 14, 2 }), nil if it is not xihdui's
 function hd.version(name)
@@ -37,9 +37,10 @@ function hd.newer(a, b)
     return false;
 end
 
--- the loaded xihdui DLLs, looked for again every few seconds (xihdui loads a new copy when reloaded). Only the
--- newest is asked: an older copy is switched off, its frame count stopped where it was (it could say "just now"
--- for good).
+-- the loaded xihdui DLLs, looked for again every few seconds (xihdui loads a new copy when reloaded). A copy that can say
+-- whether it is at work (0.14.14 and later) is asked that, every one of them: the one at work is not always the newest (an
+-- older version put back, the newer copy still loaded, switched off). Of those that cannot say, the newest: an older one's
+-- frame count stopped where it was (it could say "just now" for good).
 local MODS, NEED = ffi.new('void*[1024]'), ffi.new('unsigned long[1]');
 
 -- how many modules the game has loaded (the list in MODS), nil if Windows says no
@@ -49,7 +50,7 @@ local function modules()
 end
 
 local function scan()
-    hd.row, hd.on, hd.names = nil, nil, {};
+    hd.row, hd.on, hd.copies, hd.names = nil, nil, {}, {};
     hd.count = modules();
     if (hd.count == nil) then return; end
     local proc, name, best = ffi.C.GetCurrentProcess(), ffi.new('char[260]'), nil;
@@ -58,18 +59,17 @@ local function scan()
         local v = n > 0 and hd.version(ffi.string(name, n)) or nil;
         if (v ~= nil) then
             hd.names[#hd.names + 1] = ffi.string(name, n):lower();
-            if (best == nil or hd.newer(v, best)) then
-                best = v;
-                local r = ffi.C.GetProcAddress(MODS[i], 'hdui_targetrow');
-                hd.row = r ~= nil and ffi.cast('xr_targetrow_t', r) or nil;
-                local o = ffi.C.GetProcAddress(MODS[i], 'hdui_distance_on');   -- (xihdui 0.14.14 and later)
-                hd.on = o ~= nil and ffi.cast('xr_distance_on_t', o) or nil;
-            end
+            local r = ffi.C.GetProcAddress(MODS[i], 'hdui_targetrow');
+            r = r ~= nil and ffi.cast('xr_targetrow_t', r) or nil;
+            local o = ffi.C.GetProcAddress(MODS[i], 'hdui_distance_on');   -- (xihdui 0.14.14 and later)
+            o = o ~= nil and ffi.cast('xr_distance_on_t', o) or nil;
+            if (o ~= nil) then hd.copies[#hd.copies + 1] = { row = r, on = o }; end
+            if (best == nil or hd.newer(v, best)) then best, hd.row, hd.on = v, r, o; end
         end
     end
 end
 
---[[ The newest copy's answer (f: true if it shows the distance). A "no" may come from a copy just switched off by a
+--[[ The answer (f: true if it shows the distance). A "no" may come from a copy just switched off by a
 * reload, the new one loaded beside it: while the answer is no, the modules are counted (4 times a second) and, if
 * there are more, looked through again at once rather than on the next scan. --]]
 local function ask(now, f)
@@ -82,15 +82,24 @@ local function ask(now, f)
     return yes;
 end
 
-local function drawn() return hd.row ~= nil and hd.row() <= 3; end
-local function on() return hd.on ~= nil and hd.on() == 1; end
+-- the copy at work (it shows the distance), nil if none says so
+local function working()
+    for _, c in ipairs(hd.copies) do if (c.on() == 1) then return c; end end
+    return nil;
+end
+local function on() return working() ~= nil; end
+local function drawn()
+    local c = working();
+    local row = c ~= nil and c.row or hd.row;
+    return row ~= nil and row() <= 3;
+end
 
--- true if xihdui (its newest copy) drew the distance in the Target window in one of the last few frames
+-- true if xihdui (the copy at work, or else its newest) drew the distance in the Target window in one of the last few frames
 function hd.showing(now)
     return ask(now, drawn);
 end
 
--- true while xihdui (its newest copy) shows the distance at all: loaded, on, its Target window row or its Network
+-- true while xihdui (any copy of it) shows the distance at all: loaded, on, its Target window row or its Network
 -- window's Distance on. A window that shows it may be off screen (no Target window up, the Network window faded):
 -- xirange still draws none of its own. nil when xihdui cannot say (before 0.14.14): then only hd.showing tells.
 function hd.controls(now)
