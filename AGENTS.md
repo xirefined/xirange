@@ -5,13 +5,13 @@ For any coding assistant (Claude, Codex, Copilot, ...) and the person using it. 
 ## What it is
 
 An [Ashita v4](https://www.ashitaxi.com/) addon: the distance to your target for FINAL FANTASY XI, coloured by range, shown on its own or in the Target window through xihdui. Lua only: no DLL, nothing built. **No game file is ever changed.** How it works in detail:
-[TECHNICAL.md](TECHNICAL.md). One of a suite of five that work alone or together: xihdui, ximap, xirange, xiperf, imguiscale.
+[TECHNICAL.md](TECHNICAL.md). One of a suite of six that work alone or together: xihdui, ximap, xirange, xiperf, imguiscale, xikeys.
 
 | Folder | What |
 |---|---|
 | `addon/xirange/` | Lua (LuaJIT): `xr_core.lua` the rules, `xirange.lua` the addon, `xr_ui.lua` settings, `xr_overlay.lua` drawing, `xr_hdui.lua` and `xr_share.lua` the link to xihdui, `xr_gamefont.lua` the game's letters |
 | `tests/`, `tools/` | tests, installing, the release zip |
-| `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua` | shared by the five, the same file in each: changed in xihdui first, then copied to all (`python tools/suite.py sync` there). Don't change them only here |
+| `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua` | shared by the six, the same file in each: changed in xihdui first, then copied to all (`python tools/suite.py sync` there). Don't change them only here |
 
 ## Making a change
 
