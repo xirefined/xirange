@@ -121,9 +121,11 @@ settings window (Ranged tab).
   "hit squarely" at about 1.3 yalms there, inside DistancePlus's no-bonus range), so only retail hits say what the bands
   are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.
 - **Short and long bows**: one band for both, as in DistancePlus; the log will show whether they differ.
-- **Windower, in game**: the Windower build is tested under a stand-in Windower (`tests/test_windower.lua`), not yet
-  in the game: where `windower.ffxi_path` points, the ability ranges against Ashita's, the spawn kinds, the panel's
-  dragging.
+- **Windower, in game**: checked on the private test server (2026-11-28): the game's letters read through
+  `windower.ffxi_path`, the number and the panel drawn and dragged, the distance and both sizes the same as Ashita's
+  for the same target, a monster seen as one. Still to compare: the ability ranges (DistancePlus's table) against
+  Ashita's, other spawn kinds (players, pets, NPCs). Windower places what addons draw in its interface's units (the
+  window over its UI scale), not screen pixels: xr_draw_windower.lua turns the settings' pixels into those.
 
 ## Build, test, release
 
