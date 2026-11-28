@@ -55,6 +55,8 @@ end
 
 local function why_line(out)
     if (draw.why ~= nil) then out(('the game\'s letters could not be read (%s): the system font stands in.'):format(draw.why)); end
+    local ok, d = pcall(draw.describe);
+    out(ok and d or ('drawn: (could not say: %s)'):format(tostring(d)));
 end
 
 -- a setting changed by a command: the panel goes where it says

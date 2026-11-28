@@ -3,6 +3,9 @@
 * image of its own, drawn with Windower's images library: it draws whole images, not parts of one) or a system font
 * (its texts library); the pet, height and ability lines as a text block that can be dragged. Sized as on Ashita:
 * size 1 is the game's names in its menus (their cells drawn at half size, on the game's interface scale).
+* Windower places and sizes what addons draw in its interface's units (the window over Windower's UI scale: at scale
+* 2 a 2560-wide window is 1280 units), not screen pixels; the settings keep screen pixels, as on Ashita, and are
+* turned into units here (D.ui: screen pixels a unit).
 --]]
 
 local images = require('images');
@@ -44,7 +47,7 @@ function D.init(gf, dat, dir, s)
     font = texts.new('', { bg = { visible = false }, flags = { draggable = false },
                            text = { stroke = { width = 2, alpha = 255 } } });
     font:hide();
-    panel = texts.new('', { pos = { x = s.panel_x, y = s.panel_y }, bg = { visible = true, alpha = 90 }, flags = { draggable = true },
+    panel = texts.new('', { pos = { x = math.floor(s.panel_x / D.ui), y = math.floor(s.panel_y / D.ui) }, bg = { visible = true, alpha = 90 }, flags = { draggable = true },
                             text = { font = 'Arial', size = 11, stroke = { width = 1, alpha = 200 } }, padding = 4 });
     panel:hide();
 end
@@ -62,11 +65,13 @@ local function hide_game()
     shown = nil;
 end
 
--- the text in the game's letters, its right end at x, its top at y, size times the game's; returns its width, height
-local function draw_game(text, c, x, y, size)
+-- the text in the game's letters, its right end at x, its top at y (screen pixels), size times the game's; returns its
+-- width, height (screen pixels)
+local function draw_game(text, c, sx, sy, size)
     local o = shown;
-    if (o ~= nil and o.text == text and o.c == c and o.x == x and o.y == y and o.size == size) then return o.w, o.h; end
-    local g, kd = D.glyphs, D.ui * 0.5 * size;   -- (a name cell's texel on screen)
+    if (o ~= nil and o.text == text and o.c == c and o.x == sx and o.y == sy and o.size == size) then return o.w, o.h; end
+    local x, y = sx / D.ui, sy / D.ui;            -- (in Windower's units from here)
+    local g, kd = D.glyphs, 0.5 * size;           -- (a name cell's texel, in units: the game's interface's own)
     local list, w = {}, 0;
     for i = 1, math.min(#text, MAX) do
         local gl = g[text:sub(i, i)];
@@ -92,7 +97,7 @@ local function draw_game(text, c, x, y, size)
             im:show();
         end
     end
-    shown = { text = text, c = c, x = x, y = y, size = size, w = w, h = d[4] * kd };
+    shown = { text = text, c = c, x = sx, y = sy, size = size, w = w * D.ui, h = d[4] * kd * D.ui };
     return shown.w, shown.h;
 end
 
@@ -108,7 +113,8 @@ function D.draw(text, c, s)
         hide_game();
         local f = s.font;
         if (fshown.family ~= f.font_family or fshown.height ~= f.font_height or fshown.bold ~= f.bold) then
-            font:font(f.font_family); font:size(f.font_height); font:bold(f.bold);
+            -- (its height in screen pixels, as on Ashita: Windower's size is in points, on its units)
+            font:font(f.font_family); font:size(math.max(4, math.floor(f.font_height * 0.75 / D.ui + 0.5))); font:bold(f.bold);
             fshown.family, fshown.height, fshown.bold = f.font_family, f.font_height, f.bold;
         end
         if (fshown.text ~= text or fshown.c ~= c) then
@@ -119,8 +125,8 @@ function D.draw(text, c, s)
         font:show();
         -- (its right end at ov_x: placed by its measured width, last frame's for a new text)
         local w, h = font:extents();
-        D.w, D.h = w or 0, h or 0;
-        font:pos(math.floor(s.ov_x - D.w), s.ov_y);
+        D.w, D.h = (w or 0) * D.ui, (h or 0) * D.ui;
+        font:pos(math.floor((s.ov_x - D.w) / D.ui), math.floor(s.ov_y / D.ui));
     end
 end
 
@@ -137,12 +143,36 @@ function D.panel(lines, s)
     local t = table.concat(parts, '\n');
     if (t ~= pshown) then panel:text(t); pshown = t; end
     panel:show();
+    -- (where it is, in screen pixels: dragged, when that is not where the settings put it)
     local x, y = panel:pos();
-    if (x ~= nil and (x ~= s.panel_x or y ~= s.panel_y)) then return x, y; end
+    if (x == nil) then return nil; end
+    if (math.floor(x) ~= math.floor(s.panel_x / D.ui) or math.floor(y) ~= math.floor(s.panel_y / D.ui)) then
+        return math.floor(x * D.ui + 0.5), math.floor(y * D.ui + 0.5);
+    end
     return nil;
 end
 
+-- what is drawn now, for //xr status and the report: the letters' images (each one's file, place and size) or the font
+function D.describe()
+    if (shown ~= nil) then
+        local parts = {};
+        for i, im in ipairs(imgs) do
+            if (im:visible()) then
+                local x, y = im:pos();
+                local w, h = im:size();
+                parts[#parts + 1] = ('%s at %d,%d %dx%d'):format(tostring(im:path()):match('[^\\/]+$') or '?', x or -1, y or -1, w or -1, h or -1);
+            end
+        end
+        return ('drawn: "%s" in the game\'s letters (in Windower\'s units, %.2f pixels each): %s'):format(shown.text, D.ui, table.concat(parts, '; '));
+    end
+    if (font ~= nil and fshown.text ~= nil and font:visible()) then
+        local x, y = font:pos();
+        return ('drawn: "%s" in %s at %d,%d (Windower\'s units, %.2f pixels each)'):format(fshown.text, tostring(fshown.family), x or -1, y or -1, D.ui);
+    end
+    return ('drawn: nothing (interface scale %.2f, %d images)'):format(D.ui, #imgs);
+end
+
 -- the block placed where the settings say (after /xr set panel_x or a reload)
-function D.panel_at(x, y) if (panel ~= nil) then panel:pos(x, y); end end
+function D.panel_at(x, y) if (panel ~= nil) then panel:pos(math.floor(x / D.ui), math.floor(y / D.ui)); end end
 
 return D;

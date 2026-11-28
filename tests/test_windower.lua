@@ -120,6 +120,13 @@ game.target = 300
 frame(); frame()
 if have_game then
     check(shown_imgs() == 4, 'target: "5.00" in four letters (got ' .. shown_imgs() .. ')')
+    for _, im in ipairs(made.images) do
+        if im.shown then
+            check(im.x >= 0 and im.x + im.w <= 1280 and im.y >= 0 and im.y + im.h <= 720,
+                  ('a letter inside Windower\'s 1280 by 720 units (at %d,%d %dx%d)'):format(im.x, im.y, im.w, im.h))
+        end
+    end
+    check(made.images[1].h == math.floor(made.images[1].file and 23 * 0.75 + 0.5 or 0), 'a digit at size 1.5: 23 texels at 0.75 units each')
     local i = made.images[1]
     check(i.rgb and i.rgb[1] == 0x5A and i.rgb[2] == 0xA0 and i.rgb[3] == 0xFF and i.a == 255, 'COR at 3.40 past the sizes: True Shot blue')
     check(i.file and i.file:find('5.png', 1, true), 'the first letter is 5.png')
@@ -138,7 +145,9 @@ cmd('set', 'ov_font', 'system')
 frame()
 check(font.shown and font.t == '5.00' and shown_imgs() == 0, 'ov_font system: the number in the system font')
 check(font.rgb and font.rgb[1] == 0x5A, 'and still True Shot blue')
-check(font.x == math.floor(3840 * 0.62) - 40, 'its right end at ov_x (got ' .. font.x .. ')')
+-- (Windower's units: the 3840-wide window is 1280 of them, 3 pixels each; the text 40 units wide)
+check(font.x == math.floor((math.floor(3840 * 0.62) - 120) / 3), 'its right end at ov_x, in Windower\'s units (got ' .. font.x .. ')')
+check(font.fsize == math.floor(32 * 0.75 / 3 + 0.5), 'the font\'s height, 32 pixels, in points on Windower\'s units (got ' .. tostring(font.fsize) .. ')')
 cmd('set', 'font', 'Segoe', 'UI')
 frame()
 check(font.family == 'Segoe UI', 'a font name with a space (got ' .. tostring(font.family) .. ')')
@@ -178,14 +187,14 @@ check(panel.t:find('Provoke', 1, true) ~= nil and panel.t:find('Berserk', 1, tru
 -- (Provoke: range step 9, 9 x 1.377778 = 12.4 yalms, plus both sizes: in reach at 5)
 check(panel.t:find('\\cs(80,224,80)Provoke', 1, true) ~= nil, 'Provoke in reach: green')
 -- dragged elsewhere: kept once it stays a second
-panel.x, panel.y = 1000, 400
+panel.x, panel.y = 333, 133                      -- (in Windower's units)
 frame(); local before = saved
 frame(1.5)
 check(saved > before, 'the panel dragged: saved')
 cmd('get', 'panel_x')
-check(said_has('panel_x: 1000'), 'panel_x is where it was dragged (' .. tostring(said[1]) .. ')')
+check(said_has('panel_x: 999'), 'panel_x is where it was dragged, in screen pixels (' .. tostring(said[1]) .. ')')
 cmd('set', 'panel_y', '500')
-check(panel.y == 500, 'panel_y set by command: the panel goes there')
+check(panel.y == 166, 'panel_y 500 set by command: the panel goes there (166 units)')
 cmd('pet', 'off'); cmd('height', 'off'); cmd('abilities', 'off')
 frame()
 check(not panel.shown, 'all three off: no panel')
