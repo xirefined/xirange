@@ -21,7 +21,7 @@ window, no report on the clipboard and no update check: see below).
 | `/xr list [group]` | every setting and its value (groups: distance, overlay, more, ranged) |
 | `/xr get <name>` | what a setting does, what it takes and its default |
 | `/xr set <name> <value>` | set one (`/xr set ov_size 2`, `/xr set font Segoe UI`, `/xr set gun.sq_hi 7`) |
-| `/xr reset <name>` | put one back to its default |
+| `/xr reset <name>` | put one back to its default (`/xr reset all`: every one) |
 | `/xr update [on\|off\|now]` | the check for a newer xirange on GitHub (once a day; it only tells you): on, off, or check now |
 
 ## The colours

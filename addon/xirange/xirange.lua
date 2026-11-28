@@ -14,7 +14,7 @@
 *   /xr pet | height | abilities   the pet's distance, the height, the ability list on or off
 *   /xr decimals <0..12>        digits after the point (12: the test mode)
 *   /xr learn                   what your ranged hits said at which distances (the calibration log)
-*   /xr list [group] | get <name> | set <name> <value> | reset <name>   every setting, by name
+*   /xr list [group] | get <name> | set <name> <value> | reset <name|all>   every setting, by name
 *
 * This file is Ashita's: its events, the settings window, drawing. The addon itself is xr_app.lua (the same on
 * Windower), reading the game through xr_host_ashita.lua; its settings are listed in xr_settings.lua. Also
@@ -169,6 +169,6 @@ ashita.events.register('command', 'xr_command', function (e)
         for _, l in ipairs(report.settings(s)) do lines[#lines + 1] = 'setting ' .. l; end
         say(report.run({ name = 'xirange', version = addon.version, dir = addon.path, lines = lines }));
     elseif (not A.command(c, v, e.command:match('^%S+%s+%S+%s*(.-)%s*$'))) then
-        say('/xr | status | report | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | list | get <name> | set <name> <value> | reset <name> | update [on|off|now]');
+        say('/xr | status | report | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | list | get <name> | set <name> <value> | reset <name|all> | update [on|off|now]');
     end
 end);

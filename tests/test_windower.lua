@@ -304,6 +304,15 @@ events.unload()
 check(font.destroyed and panel.destroyed, 'unload: the texts destroyed')
 check(not have_game or made.images[1].destroyed, 'unload: the images destroyed')
 
+-- every setting back to its default at once
+cmd('set', 'decimals', '5'); cmd('set', 'ov_bg', 'off'); cmd('set', 'bow.sq_hi', '13')
+cmd('reset', 'all')
+check(said_has('Every setting is back to its default'), 'reset all: said so')
+cmd('report')
+local rf2 = real_open(addon_path .. 'data/report.txt', 'r'); local r2 = rf2:read('*a'); rf2:close()
+check(r2:find('setting decimals = 2', 1, true) and r2:find('setting ov_bg = on', 1, true) and r2:find('setting bow.sq_hi = 14.52', 1, true)
+      and r2:find('setting ov_x = ' .. (1280 - 178) * 3, 1, true), 'reset all: the defaults, the number placed where DistancePlus puts it')
+
 -- (docs/commands.md lists every setting by its name)
 local S = require('xr_settings')
 local df = real_open('../docs/commands.md', 'rb'); local doc = df:read('*a'); df:close()

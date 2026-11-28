@@ -273,6 +273,14 @@ function app.new(host, s)
             say('/xr set <name> <value> sets one; /xr get <name> says what it does and takes.');
             return;
         end
+        if (c == 'reset' and key == 'all') then        -- (every setting back to its default)
+            for _, e in ipairs(S.entries(host.name)) do S.reset(A.s, e); end
+            host.save();
+            st.mode = resolve_mode(host.clock());
+            if (A.changed) then for _, e in ipairs(S.entries(host.name)) do A.changed(e); end end
+            say('Every setting is back to its default.');
+            return;
+        end
         local e = S.find(key, host.name);
         if (e == nil) then
             say(key == nil and ('/xr %s takes a setting\'s name (/xr list shows them).'):format(c)

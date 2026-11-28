@@ -7,7 +7,7 @@
 *
 *   //xr                        what it takes
 *   //xr status                 what xirange sees: the target, sizes, mode, where it draws
-*   //xr list [group] | get <name> | set <name> <value> | reset <name>   every setting, by name
+*   //xr list [group] | get <name> | set <name> <value> | reset <name|all>   every setting, by name
 *   //xr mode <auto | bow | xbow | gun | magic | ninjutsu | plain>   the colour mode (auto: from your job)
 *   //xr pet | height | abilities   the pet's distance, the height, the ability list on or off
 *   //xr decimals <0..12>       digits after the point (12: the test mode)
@@ -114,7 +114,7 @@ windower.register_event('addon command', function (...)
     local c, v = args[1] and args[1]:lower(), args[2] and args[2]:lower();
     local rest = table.concat(args, ' ', 2);
     if (c == nil or c == 'help') then
-        say('//xr status | list [group] | get <name> | set <name> <value> | reset <name> | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | report');
+        say('//xr status | list [group] | get <name> | set <name> <value> | reset <name|all> | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | report');
     elseif (c == 'status') then A.status(nil, false, why_line);
     elseif (c == 'report') then
         local f = io.open(host.config_dir() .. '/report.txt', 'w');

@@ -7,7 +7,7 @@
   system font. Commands are `//xr`. Windower has no settings window: every setting has a command instead. The
   distance in the Target window (xihdui) and ximap's tracked distance are Ashita's only, as xihdui and ximap are.
 - **Every setting by name**, on Ashita too: `/xr list [group]` shows them all, `/xr get <name>` says what one does
-  and takes, `/xr set <name> <value>` sets it, `/xr reset <name>` puts it back. Settings that only the window had
+  and takes, `/xr set <name> <value>` sets it, `/xr reset <name>` puts it back (`/xr reset all`: every one). Settings that only the window had
   (the overlay's font, size and place, the ranged bands, the calibration log) can now be set by command.
 - Underneath: the addon is the same code on both loaders (xr_app.lua), reading the game through one small file for
   each (xr_host_ashita.lua, xr_host_windower.lua); its settings are listed once (xr_settings.lua), for the window,
