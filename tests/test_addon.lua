@@ -44,7 +44,8 @@ package.loaded.fonts = { new = function (t) font_obj = { visible = true, text = 
     get_text_size = function (self) return #self.text * 10, 20 end, destroy = function () font_obj.destroyed = true end }; return font_obj end }
 local prims = {}
 package.loaded.primitives = { new = function (t) local p = { visible = false, texture = t.texture, destroy = function (self) self.destroyed = true end }; prims[#prims + 1] = p; return p end }
-local function prims_shown() local k = 0 for _, p in ipairs(prims) do if p.visible and not p.destroyed then k = k + 1 end end return k end
+local function prims_shown() local k = 0 for _, p in ipairs(prims) do if p.visible and not p.destroyed and p.texture then k = k + 1 end end return k end
+local function bg_prim() for _, p in ipairs(prims) do if not p.texture then return p end end end
 -- xihdui: whether it is showing the distance in the Target window (its own setting)
 local xihdui_showing, xihdui_controls = true, nil   -- (controls: nil, an xihdui before 0.14.14, that cannot say)
 package.loaded.xr_hdui = { names = { 'xihdui-0.14.0.dll' }, showing = function () return xihdui_showing end,
@@ -147,7 +148,7 @@ frame(400)
 if have_game then
     check(prims_shown() == 4 and font_obj.visible == false, 'overlay in the game\'s letters: 4 characters (got ' .. prims_shown() .. ')')
     local right = 0
-    for _, p in ipairs(prims) do if p.visible then right = math.max(right, p.position_x + p.width * p.scale_x) end end
+    for _, p in ipairs(prims) do if p.visible and p.texture then right = math.max(right, p.position_x + p.width * p.scale_x) end end
     check(math.abs(right - 2380.8) < 12, 'overlay: its right end where set (got ' .. right .. ')')
 else
     check(font_obj.visible == true and font_obj.text == '5.00', 'overlay in the system font')
@@ -379,8 +380,21 @@ for key in uitext:gmatch('s%.font%.([%a_]+)%s*=[^=]') do
 end
 check(seen >= 10, 'the window\'s settings found to compare (' .. seen .. ')')
 
+-- the black box behind the on-screen number (on by default; not when xihdui shows it)
+if have_game then
+    events.command({ command = '/xr set by_xihdui off', blocked = false }); frame()
+    local b = bg_prim()
+    check(b ~= nil and b.visible and b.color == math.floor(255 * 0.7 + 0.5) * 0x1000000, 'the box behind the number: shown, black at 0.7 (got ' .. tostring(b and b.color) .. ')')
+    check(b.width > 0 and b.height > 0 and b.position_x < loaded_s.ov_x, 'the box: round the number, its right end at ov_x')
+    events.command({ command = '/xr set ov_bg off', blocked = false }); frame()
+    check(not b.visible, 'ov_bg off: no box')
+    events.command({ command = '/xr set ov_bg on', blocked = false })
+    events.command({ command = '/xr set by_xihdui on', blocked = false }); frame()
+    check(not b.visible, 'xihdui showing it in the Target window: no box')
+end
+
 events.unload()
-check(share_closed and font_obj.destroyed and (not have_game or prims[1].destroyed), 'unload: the block let go, the overlay destroyed')
+check(share_closed and font_obj.destroyed and (not have_game or (prims[1].destroyed and prims[2].destroyed)), 'unload: the block let go, the overlay destroyed')
 
 print = real_print
 print(fails == 0 and ('test_addon.lua: %d checks passed%s'):format(n, have_game and '' or ' (no game files: the game\'s letters not tested)')

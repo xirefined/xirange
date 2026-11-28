@@ -6,8 +6,9 @@
 --]]
 
 local ov = { glyphs = nil, why = nil, w = 0, h = 0 };
-local prims, font = {}, nil;
+local prims, font, bg = {}, nil, nil;            -- (bg: the box behind the game's letters)
 local shown, fset = nil, {};
+local BG_PAD = 2;                                -- (the box's margin round the number, in interface units)
 local MAX = 16;                                   -- (characters: 12 decimals and the number before them)
 
 -- screen pixels a game interface unit (the game's own scale: its window over its menu size), 1 without it
@@ -26,6 +27,8 @@ function ov.init(gf, dat, png, fs, primitives, fonts)
     if (dat ~= nil) then g, why = gf.load(dat, png); end
     ov.glyphs, ov.why = g, g == nil and why or nil;
     if (g ~= nil) then
+        -- (a plain quad, made before the letters: drawn under them)
+        bg = primitives.new({ visible = false, can_focus = false, locked = true, color = 0x00000000 });
         for i = 1, MAX do prims[i] = primitives.new({ texture = png, visible = false, can_focus = false, locked = true }); end
     end
     font = fonts.new(fs);
@@ -34,6 +37,7 @@ end
 
 function ov.destroy()
     for _, p in ipairs(prims) do p:destroy(); end
+    if (bg ~= nil) then bg:destroy(); bg = nil; end
     prims, shown, fset = {}, nil, {};
     if (font ~= nil) then font:destroy(); font = nil; end
 end
@@ -44,13 +48,14 @@ end
 local function hide_game()
     if (shown == nil) then return; end
     for _, p in ipairs(prims) do p.visible = false; end
+    if (bg ~= nil) then bg.visible = false; end
     shown = nil;
 end
 
 -- the text in the game's letters, its right end at x, its top at y, size times the game's; returns its width, height
-local function draw_game(text, argb, x, y, size)
+local function draw_game(text, argb, x, y, size, bga)
     local o = shown;
-    if (o ~= nil and o.text == text and o.argb == argb and o.x == x and o.y == y and o.size == size) then return o.w, o.h; end
+    if (o ~= nil and o.text == text and o.argb == argb and o.x == x and o.y == y and o.size == size and o.bga == bga) then return o.w, o.h; end
     local g, kd = ov.glyphs, ov.ui * 0.5 * size;   -- (a name cell's texel on screen)
     local list, w = {}, 0;
     for i = 1, math.min(#text, MAX) do
@@ -76,7 +81,17 @@ local function draw_game(text, argb, x, y, size)
             p.visible = true;
         end
     end
-    shown = { text = text, argb = argb, x = x, y = y, size = size, w = w, h = d[4] * kd };
+    -- the box behind (bga: its alpha, 0 none), round the letters' cells
+    if (bg ~= nil) then
+        local pad = BG_PAD * ov.ui;
+        bg.visible = bga > 0 and #list > 0;
+        if (bg.visible) then
+            bg.position_x, bg.position_y = math.floor(x - w - pad + 0.5), math.floor(y - pad + 0.5);
+            bg.width, bg.height = math.floor(w + 2 * pad + 0.5), math.floor(d[4] * kd + 2 * pad + 0.5);
+            bg.color = bga * 0x1000000;
+        end
+    end
+    shown = { text = text, argb = argb, x = x, y = y, size = size, bga = bga, w = w, h = d[4] * kd };
     return shown.w, shown.h;
 end
 
@@ -84,10 +99,11 @@ end
 * ov_y, size ov_size (game) or font_height (system). --]]
 function ov.draw(text, argb, s)
     local game = s.ov_font == 'game' and ov.glyphs ~= nil;
+    local bga = s.ov_bg ~= false and math.floor(255 * (s.ov_bg_opacity or 0.7) + 0.5) or 0;   -- (the box behind it)
     if (text == '') then hide_game(); if (font) then font.visible = false; end ov.w, ov.h = 0, 0; return; end
     if (game) then
         if (font) then font.visible = false; end
-        ov.w, ov.h = draw_game(text, argb, s.ov_x, s.ov_y, s.ov_size);
+        ov.w, ov.h = draw_game(text, argb, s.ov_x, s.ov_y, s.ov_size, bga);
     else
         hide_game();
         if (font) then
@@ -95,6 +111,10 @@ function ov.draw(text, argb, s)
             if (fset.family ~= f.font_family or fset.height ~= f.font_height or fset.bold ~= f.bold) then
                 font.font_family, font.font_height, font.bold = f.font_family, f.font_height, f.bold;
                 fset.family, fset.height, fset.bold = f.font_family, f.font_height, f.bold;
+            end
+            if (fset.bga ~= bga and font.background ~= nil) then
+                font.background.visible, font.background.color = bga > 0, bga * 0x1000000;
+                fset.bga = bga;
             end
             if (fset.text ~= text or fset.argb ~= argb) then font.text, font.color, fset.text, fset.argb = text, argb, text, argb; end
             font.visible = true;

@@ -91,6 +91,13 @@ local function tab_distance(env, s)
         ch, v = check('Bold##xr_bold', s.font.bold, 'Bold letters.');
         if (ch) then s.font.bold = v; env.save(); end
     end
+    ch, v = check('Black box behind it##xr_ovbg', s.ov_bg ~= false, 'A black box behind the number, to read it over bright ground (as DistancePlus has). Not in the Target window.');
+    if (ch) then s.ov_bg = v; env.save(); end
+    if (s.ov_bg ~= false) then
+        ch, v, done = fslider('Box\'s darkness##xr_ovbga', s.ov_bg_opacity or 0.7, 0, 1, '%.2f', '1 is solid black.');
+        if (ch) then s.ov_bg_opacity = v; end
+        if (done) then env.save(); end
+    end
     ch, v, done = islider('Right end##xr_ovx', s.ov_x, 0, 7680, 'Where the number ends, from the screen\'s left edge. In screen pixels.');
     if (ch) then s.ov_x = v; end
     if (done) then env.save(); end

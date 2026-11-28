@@ -40,6 +40,10 @@ local function obj(kind)
     function o:font(f) self.family = f end
     function o:bold(b) self.isbold = b end
     function o:extents() return #(self.t or '') * 10, 20 end
+    function o:bg_visible(v) self.bg = v end
+    function o:bg_color() end
+    function o:bg_alpha(a) self.bga = a end
+    function o:pad() end
     made[kind][#made[kind] + 1] = o
     return o
 end
@@ -62,7 +66,7 @@ local game = { logged_in = true, job = 17, sub = 13, level = 99, target = 0, sub
                         [300] = { index = 300, id = 0x01000300, name = 'Olden Treant', distance = 25.0, model_size = 1.0, z = 9, hpp = 100, is_npc = true, spawn_type = 16, claim_id = 0 },
                         [1800] = { index = 1800, id = 0x01000700, name = 'Pet', distance = 9.0, model_size = 1.7, z = 0, hpp = 100, is_npc = true, spawn_type = 16 } },
                equip = {}, bags = {}, abilities = { 35, 36, 60 } }
-local events, said, chat_colours = {}, {}, {}
+local events, said, chat_colours, prims = {}, {}, {}, {}
 _addon = {}
 windower = {
     addon_path = addon_path,
@@ -72,6 +76,11 @@ windower = {
     dir_exists = function () return false end,
     create_dir = function (d) os.execute('mkdir -p "' .. (d:gsub('\\', '/')) .. '"') return true end,
     get_windower_settings = function () return { x_res = 3840, y_res = 2160, ui_x_res = 1280, ui_y_res = 720 } end,
+    prim = { create = function (n) prims[n] = { shown = false } end, delete = function (n) prims[n].deleted = true end,
+             set_color = function (n, a, r, g, b) prims[n].a, prims[n].rgb = a, { r, g, b } end,
+             set_visibility = function (n, v) prims[n].shown = v end,
+             set_position = function (n, x, y) prims[n].x, prims[n].y = x, y end,
+             set_size = function (n, w, h) prims[n].w, prims[n].h = w, h end },
     ffxi = {
         get_info = function () return { logged_in = game.logged_in, zone = 102 } end,
         get_player = function () return game.logged_in and { index = 1, id = 0x0100ABCD, name = 'Me', main_job_id = game.job, sub_job_id = game.sub, main_job_level = game.level } or nil end,
@@ -108,8 +117,11 @@ check(not have_game or #made.images == 16, 'the game\'s letters read from the ga
 check(have_game or said_has('could not be read'), 'no game files: said so, the system font stands in')
 local s = package.loaded.config and nil
 -- (the overlay placed: right of the middle, a third down)
+-- (placed where DistancePlus puts its number: its right end 178 units from the right edge, 21 down; 3 pixels a unit)
 cmd('get', 'ov_x')
-check(said_has('ov_x: ' .. math.floor(3840 * 0.62)), 'the overlay placed on first load (' .. tostring(said[1]) .. ')')
+check(said_has('ov_x: ' .. (1280 - 178) * 3), 'the number placed where DistancePlus puts it (' .. tostring(said[1]) .. ')')
+cmd('get', 'ov_y')
+check(said_has('ov_y: 63'), 'and 21 units down (' .. tostring(said[1]) .. ')')
 
 -- no target: nothing on screen
 frame()
@@ -130,6 +142,21 @@ if have_game then
     local i = made.images[1]
     check(i.rgb and i.rgb[1] == 0x5A and i.rgb[2] == 0xA0 and i.rgb[3] == 0xFF and i.a == 255, 'COR at 3.40 past the sizes: True Shot blue')
     check(i.file and i.file:find('5.png', 1, true), 'the first letter is 5.png')
+    local b = prims.xirange_number_bg
+    check(b and b.shown and b.a == math.floor(255 * 0.7 + 0.5) and b.rgb[1] == 0, 'the box behind the number: black at 0.7')
+    check(b.x < i.x and b.x + b.w > made.images[4].x, 'the box round the four letters')
+    -- dragging the number: pressed on it, moved 50 units left and 10 down, let go: kept, in screen pixels
+    local mx, my = made.images[2].x + 2, made.images[2].y + 2
+    local before = saved
+    check(events.mouse(1, mx, my) == true, 'pressed on the number: the mouse is the number\'s')
+    events.mouse(0, mx - 50, my + 10)
+    events.mouse(2, mx - 50, my + 10)
+    check(saved > before, 'let go: saved')
+    cmd('get', 'ov_x')
+    check(said_has('ov_x: ' .. (1280 - 178 - 50) * 3), 'dragged 50 units left (' .. tostring(said[1]) .. ')')
+    check(events.mouse(1, 5, 5) == false, 'pressed elsewhere: the game\'s')
+    cmd('reset', 'ov_x'); cmd('set', 'ov_x', tostring((1280 - 178) * 3))
+    frame()
     local d = made.images[2]
     check(d.file and d.file:find('dot.png', 1, true), 'then the period, dot.png')
     -- (the files there, as the images library loads them)
@@ -144,9 +171,14 @@ end
 cmd('set', 'ov_font', 'system')
 frame()
 check(font.shown and font.t == '5.00' and shown_imgs() == 0, 'ov_font system: the number in the system font')
+check(font.bg == true and font.bga == math.floor(255 * 0.7 + 0.5), 'the system font: its own black background')
+check(not have_game or not prims.xirange_number_bg.shown, 'the letters\' box hidden with them')
+cmd('set', 'ov_bg', 'off'); frame()
+check(font.bg == false, 'ov_bg off: no background')
+cmd('set', 'ov_bg', 'on'); frame()
 check(font.rgb and font.rgb[1] == 0x5A, 'and still True Shot blue')
 -- (Windower's units: the 3840-wide window is 1280 of them, 3 pixels each; the text 40 units wide)
-check(font.x == math.floor((math.floor(3840 * 0.62) - 120) / 3), 'its right end at ov_x, in Windower\'s units (got ' .. font.x .. ')')
+check(font.x == math.floor(((1280 - 178) * 3 - 120) / 3), 'its right end at ov_x, in Windower\'s units (got ' .. font.x .. ')')
 check(font.fsize == math.floor(32 * 0.75 / 3 + 0.5), 'the font\'s height, 32 pixels, in points on Windower\'s units (got ' .. tostring(font.fsize) .. ')')
 cmd('set', 'font', 'Segoe', 'UI')
 frame()

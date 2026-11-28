@@ -14,6 +14,8 @@ local texts  = require('texts');
 local D = { glyphs = nil, why = nil, w = 0, h = 0, ui = 1 };
 local MAX = 16;                                   -- (characters: 12 decimals and the number before them)
 local imgs, font, panel = {}, nil, nil;
+local BG = 'xirange_number_bg';                  -- (the box behind the game's letters: a plain quad, made before them)
+local BG_PAD = 2;                                 -- (its margin round the number, in Windower's units)
 local shown, fshown, pshown = nil, {}, nil;
 
 local function argb(c)
@@ -40,6 +42,9 @@ function D.init(gf, dat, dir, s)
     if (dat ~= nil) then g, why = gf.load(dat, dir .. '/gamefont.png', dir); end
     D.glyphs, D.why = g, g == nil and why or nil;
     if (g ~= nil) then
+        windower.prim.create(BG);                 -- (drawn in the order made: under the letters)
+        windower.prim.set_color(BG, 0, 0, 0, 0);
+        windower.prim.set_visibility(BG, false);
         for i = 1, MAX do
             imgs[i] = images.new({ texture = { path = g['0'].file, fit = false }, draggable = false, visible = false });
         end
@@ -53,6 +58,7 @@ function D.init(gf, dat, dir, s)
 end
 
 function D.destroy()
+    if (#imgs > 0) then windower.prim.delete(BG); end
     for _, i in ipairs(imgs) do i:destroy(); end
     imgs, shown, fshown, pshown = {}, nil, {}, nil;
     if (font ~= nil) then font:destroy(); font = nil; end
@@ -62,14 +68,15 @@ end
 local function hide_game()
     if (shown == nil) then return; end
     for _, i in ipairs(imgs) do i:hide(); end
+    windower.prim.set_visibility(BG, false);
     shown = nil;
 end
 
 -- the text in the game's letters, its right end at x, its top at y (screen pixels), size times the game's; returns its
 -- width, height (screen pixels)
-local function draw_game(text, c, sx, sy, size)
+local function draw_game(text, c, sx, sy, size, bga)
     local o = shown;
-    if (o ~= nil and o.text == text and o.c == c and o.x == sx and o.y == sy and o.size == size) then return o.w, o.h; end
+    if (o ~= nil and o.text == text and o.c == c and o.x == sx and o.y == sy and o.size == size and o.bga == bga) then return o.w, o.h; end
     local x, y = sx / D.ui, sy / D.ui;            -- (in Windower's units from here)
     local g, kd = D.glyphs, 0.5 * size;           -- (a name cell's texel, in units: the game's interface's own)
     local list, w = {}, 0;
@@ -97,7 +104,16 @@ local function draw_game(text, c, sx, sy, size)
             im:show();
         end
     end
-    shown = { text = text, c = c, x = sx, y = sy, size = size, w = w * D.ui, h = d[4] * kd * D.ui };
+    -- the box behind (bga: its alpha, 0 none), round the letters' cells
+    if (bga > 0 and #list > 0) then
+        windower.prim.set_position(BG, math.floor(x - w - BG_PAD + 0.5), math.floor(y - BG_PAD + 0.5));
+        windower.prim.set_size(BG, math.floor(w + 2 * BG_PAD + 0.5), math.floor(d[4] * kd + 2 * BG_PAD + 0.5));
+        windower.prim.set_color(BG, bga, 0, 0, 0);
+        windower.prim.set_visibility(BG, true);
+    else
+        windower.prim.set_visibility(BG, false);
+    end
+    shown = { text = text, c = c, x = sx, y = sy, size = size, bga = bga, w = w * D.ui, h = d[4] * kd * D.ui };
     return shown.w, shown.h;
 end
 
@@ -105,10 +121,11 @@ end
 * top ov_y, size ov_size (game) or the font's height (system). --]]
 function D.draw(text, c, s)
     local game = s.ov_font == 'game' and D.glyphs ~= nil;
+    local bga = s.ov_bg ~= false and math.floor(255 * (s.ov_bg_opacity or 0.7) + 0.5) or 0;   -- (the box behind it)
     if (text == '') then hide_game(); if (font) then font:hide(); end D.w, D.h = 0, 0; return; end
     if (game) then
         if (font) then font:hide(); end
-        D.w, D.h = draw_game(text, c, s.ov_x, s.ov_y, s.ov_size);
+        D.w, D.h = draw_game(text, c, s.ov_x, s.ov_y, s.ov_size, bga);
     elseif (font) then
         hide_game();
         local f = s.font;
@@ -116,6 +133,10 @@ function D.draw(text, c, s)
             -- (its height in screen pixels, as on Ashita: Windower's size is in points, on its units)
             font:font(f.font_family); font:size(math.max(4, math.floor(f.font_height * 0.75 / D.ui + 0.5))); font:bold(f.bold);
             fshown.family, fshown.height, fshown.bold = f.font_family, f.font_height, f.bold;
+        end
+        if (fshown.bga ~= bga) then
+            font:bg_visible(bga > 0); font:bg_color(0, 0, 0); font:bg_alpha(bga); font:pad(BG_PAD);
+            fshown.bga = bga;
         end
         if (fshown.text ~= text or fshown.c ~= c) then
             local a, r, g, b = argb(c);
@@ -170,6 +191,33 @@ function D.describe()
         return ('drawn: "%s" in %s at %d,%d (Windower\'s units, %.2f pixels each)'):format(fshown.text, tostring(fshown.family), x or -1, y or -1, D.ui);
     end
     return ('drawn: nothing (interface scale %.2f, %d images)'):format(D.ui, #imgs);
+end
+
+--[[ Dragging the number, as Windower's own text boxes are dragged (its mouse event, in its units): pressed on it,
+* it follows the mouse; let go, `done` is called with its new right end and top in screen pixels. Returns true for a
+* mouse event that was the number's (the game then does not get it). --]]
+local drag = nil;
+function D.mouse(kind, x, y, s, moved, done)
+    if (kind == 1 and D.w > 0) then
+        local r, t = s.ov_x / D.ui, s.ov_y / D.ui;
+        local w, h = D.w / D.ui, math.max(D.h / D.ui, 8);
+        if (x >= r - w and x <= r and y >= t and y <= t + h) then drag = { dx = r - x, dy = t - y }; return true; end
+    elseif (kind == 0 and drag ~= nil) then
+        moved(math.floor((x + drag.dx) * D.ui + 0.5), math.floor((y + drag.dy) * D.ui + 0.5));
+        return true;
+    elseif (kind == 2 and drag ~= nil) then
+        drag = nil; done();
+        return true;
+    end
+    return false;
+end
+
+-- where DistancePlus puts its number (its default: the right end 178 units from the window's right edge, the top
+-- 21 units down), in screen pixels
+function D.distanceplus_place()
+    local w = windower.get_windower_settings();
+    local ux = (w and w.ui_x_res and w.ui_x_res > 0) and w.ui_x_res or 1920 / D.ui;
+    return math.floor((ux - 178) * D.ui + 0.5), math.floor(21 * D.ui + 0.5);
 end
 
 -- the block placed where the settings say (after /xr set panel_x or a reload)

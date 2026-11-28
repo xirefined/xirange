@@ -44,14 +44,22 @@ host.say, host.save = say, save;
 local A = xapp.new(host, s);
 local st = A.st;
 
--- the overlay's and the panel's first places, while the settings have none (0, 0): the number right of the middle,
--- a third of the way down; the panel toward the right edge
+-- the number's and the panel's first places, while the settings have none (0, 0): the number where DistancePlus puts
+-- its own (players moving from it find it where they had it); the panel just under it, as DistancePlus's pet and
+-- ability lines are
 local function place()
-    local w, h = draw.window_size();
-    if (s.ov_x == 0 and s.ov_y == 0) then s.ov_x, s.ov_y = math.floor(w * 0.62), math.floor(h * 0.30); end
-    if (s.panel_x == 0 and s.panel_y == 0) then s.panel_x, s.panel_y = math.max(0, math.min(1600, w - 300)), math.max(0, math.min(650, h - 200)); end
+    local x, y = draw.distanceplus_place();
+    if (s.ov_x == 0 and s.ov_y == 0) then s.ov_x, s.ov_y = x, y; end
+    -- (its left edge 150 units left of the number's right end, its top 45 units down: DistancePlus's pet line's)
+    if (s.panel_x == 0 and s.panel_y == 0) then s.panel_x, s.panel_y = math.max(0, x - math.floor(150 * draw.ui)), math.floor(45 * draw.ui + 0.5); end
     draw.panel_at(s.panel_x, s.panel_y);
 end
+
+-- the number dragged with the mouse (as Windower's text boxes are): kept when let go
+windower.register_event('mouse', function (kind, x, y, delta, blocked)
+    if (blocked) then return; end
+    return draw.mouse(kind, x, y, s, function (nx, ny) s.ov_x, s.ov_y = nx, ny; end, save);
+end);
 
 local function why_line(out)
     if (draw.why ~= nil) then out(('the game\'s letters could not be read (%s): the system font stands in.'):format(draw.why)); end
@@ -60,7 +68,10 @@ local function why_line(out)
 end
 
 -- a setting changed by a command: the panel goes where it says
-A.changed = function (e) if (e.key == 'panel_x' or e.key == 'panel_y') then draw.panel_at(s.panel_x, s.panel_y); end end;
+-- (and both of a place at 0, as //xr reset leaves them: placed again, DistancePlus's spot)
+A.changed = function (e)
+    if (e.key == 'ov_x' or e.key == 'ov_y' or e.key == 'panel_x' or e.key == 'panel_y') then place(); end
+end;
 
 windower.register_event('load', function ()
     draw.init(gf, host.font_dat(), host.config_dir(), s);

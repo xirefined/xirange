@@ -51,6 +51,8 @@ What `/xr list`, `/xr get` and `/xr set` take. On/off settings also take `toggle
 | `ov_size` | a number from 0.5 to 4 | 1.5 | The game's letters' size: 1 is the size of the names in the game's menus. |
 | `ov_x` | a whole number from 0 to 7680 | 0 | Where the number ends, from the screen's left edge, in screen pixels (0 with ov_y 0: placed for you). |
 | `ov_y` | a whole number from 0 to 4320 | 0 | The number's top, from the screen's top edge, in screen pixels. |
+| `ov_bg` | on or off | on | A black box behind the on-screen number, to read it over bright ground (as DistancePlus has). Not in the Target window. |
+| `ov_bg_opacity` | a number from 0 to 1 | 0.7 | How dark the box behind the number is: 1 solid black, 0 none. |
 | `font` | a name | Arial | The system font's name (Arial, Segoe UI...), for ov_font system. |
 | `font_size` | a whole number from 8 to 96 | 32 | The system font's height, in screen pixels. |
 | `bold` | on or off | on | The system font in bold. |
@@ -94,8 +96,8 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
 
 - Commands are `//xr` (`//xirange` too). There is no settings window: every setting above has its name, and
   `//xr set` changes it. Settings are kept per character in `Windower\addons\xirange\data\settings.xml`.
-- The number goes where `ov_x` and `ov_y` say (it can't be dragged); the pet, height and ability lines can be
-  dragged, and stay where they're left (`panel_x`, `panel_y`).
+- The number starts where DistancePlus puts its own (top right). Drag it with the mouse, or set `ov_x` and `ov_y`;
+  the pet, height and ability lines can be dragged too, and stay where they're left (`panel_x`, `panel_y`).
 - `//xr report` saves what a bug report needs to `data\report.txt` (no names in it); there is no clipboard copy and no
   update check.
 - Without xihdui and ximap (Ashita's), the number is always on screen and nothing is shared with other addons.
