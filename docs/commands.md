@@ -27,8 +27,10 @@ Back to the [README](../README.md). `/xirange` works in place of `/xr`.
 - **Bow, crossbow, gun**: blue for True Shot, green for Square Shot, yellow in reach, white out of reach.
 - **Magic**: green within 20 yalms and both sizes. **Ninjutsu**: green within 16.1 yalms and both sizes.
 - **Plain**: white.
-- With "Only for what you can act on" (on unless you turn it off): ranged and ninjutsu colours only on monsters, magic
-  colours on monsters and players (party members and trusts too). Other targets, such as NPCs and doors, are white.
+- With "Only for what you can act on" (on unless you turn it off): ranged and ninjutsu colours only on monsters you
+  can fight (alive, and not claimed by another party). Magic colours on those and on players, party members, trusts
+  and pets, and on a dead player (Raise). The Abilities list shows an ability green only on a target it can be used
+  on. Other targets, such as NPCs and doors, are white.
 
 ## The settings window
 

@@ -22,7 +22,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.17';
+addon.version   = '0.2.18';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -112,7 +112,7 @@ local function scan_abilities()
         local a = res:GetAbilityById(id);
         if (a ~= nil and a.Name ~= nil and a.Name[1] ~= nil and a.Name[1] ~= '' and a.Targets ~= 0 and bit.band(a.Targets, 1) == 0 and
             (p:HasAbility(a.Id) or (p.HasPetCommand ~= nil and p:HasPetCommand(a.Id)))) then
-            list[#list + 1] = { name = a.Name[1], range = res:GetAbilityRange(a.Id, false) };
+            list[#list + 1] = { name = a.Name[1], range = res:GetAbilityRange(a.Id, false), targets = a.Targets };
         end
     end
     table.sort(list, function (x, y) return x.name < y.name; end);
@@ -172,16 +172,22 @@ local function update(now)
         if (#st.drops > 20) then table.remove(st.drops); end
     end
     st.t = t;
-    if (t == 0) then st.d, st.last_t = 0, 0; return; end
+    if (t == 0) then st.d, st.last_t, st.target = 0, 0, nil; return; end
     st.d = math.sqrt(ent:GetDistance(t));
     st.t_size = ent:GetModelHitboxSize(t);
     st.t_name = ent:GetName(t);
     st.t_server = ent:GetServerId(t);
-    local in_party = false;
+    local in_party, ids = false, {};
     for i = 0, 17 do
-        if (party:GetMemberIsActive(i) == 1 and party:GetMemberTargetIndex(i) == t) then in_party = true; end
+        if (party:GetMemberIsActive(i) == 1) then
+            if (party:GetMemberTargetIndex(i) == t) then in_party = true; end
+            ids[#ids + 1] = party:GetMemberServerId(i);
+        end
     end
-    st.t_kind = core.kind(ent:GetSpawnFlags(t), in_party);
+    local kind = core.kind(ent:GetSpawnFlags(t), in_party, t);
+    st.target = { kind = kind, dead = ent:GetHPPercent(t) == 0,
+                  foreign = kind == 'mob' and core.foreign_claim(ent:GetClaimStatus(t), ids) };
+    st.t_kind = kind;
     -- the height: Ashita's Z runs down (the game's), so above you is less
     st.dh = st.me ~= 0 and (ent:GetLocalPositionZ(st.me) - ent:GetLocalPositionZ(t)) or 0;
     st.last_t, st.last_d, st.last_server, st.last_zone = t, st.d, st.t_server, zone;
@@ -189,7 +195,7 @@ end
 
 -- this frame's numbers: shared with other addons; on screen unless xihdui shows them in the Target window
 local function draw(now)
-    local c = (not s.by_kind or core.applies(st.mode, st.t_kind)) and core.color(st.mode, st.d, st.my_size or 0, st.t_size or 0, s.bands)
+    local c = (not s.by_kind or (st.target ~= nil and core.applies(st.mode, st.target))) and core.color(st.mode, st.d, st.my_size or 0, st.t_size or 0, s.bands)
         or core.COLORS.white;
     st.color = c;
     local text = st.t ~= 0 and core.text(st.d, s.decimals) or '';
@@ -242,7 +248,8 @@ local function panel()
     if (s.show_height and st.t ~= 0) then lines[#lines + 1] = { ('Height  %+.2f'):fmt(st.dh), core.height_color(st.dh) }; end
     if (s.show_abilities and st.t ~= 0) then
         for _, a in ipairs(st.abilities) do
-            local in_range = core.ability_in_range(st.d, a.range, st.my_size, st.t_size);
+            local in_range = core.ability_in_range(st.d, a.range, st.my_size, st.t_size) and
+                             (not s.by_kind or st.target == nil or core.ability_applies(a.targets or 0, st.target));
             lines[#lines + 1] = { a.name, in_range and core.COLORS.green or core.COLORS.white };
         end
     end

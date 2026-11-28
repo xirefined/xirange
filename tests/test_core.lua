@@ -114,10 +114,17 @@ if fdat then
 end
 
 -- which targets a mode colours
-check(core.kind(0x10, false) == 'mob' and core.kind(0x01, false) == 'pc' and core.kind(0x0D, false) == 'pc', 'kind: monster, player, you')
-check(core.kind(0x02, true) == 'pc' and core.kind(0x02, false) == 'other' and core.kind(nil, false) == 'other', 'kind: a trust in the party, an NPC')
-check(core.applies('gun', 'mob') and not core.applies('gun', 'pc') and not core.applies('ninjutsu', 'pc'), 'applies: ranged and ninjutsu on monsters only')
-check(core.applies('magic', 'pc') and not core.applies('magic', 'other') and not core.applies('bow', 'other'), 'applies: magic on players too; NPCs never')
+check(core.kind(0x10, false, 5) == 'mob' and core.kind(0x01, false, 0x400) == 'pc' and core.kind(0x0D, false, 0x400) == 'pc', 'kind: monster, player, you')
+check(core.kind(0x02, true, 0x700) == 'pc' and core.kind(0x02, false, 9) == 'other' and core.kind(nil, false, nil) == 'other', 'kind: a trust in the party, an NPC')
+check(core.kind(0, false, 0x710) == 'pet' and core.kind(0x10, false, 0x710) == 'mob', "kind: a player's pet; a monster's pet is a monster")
+local mob, pc, pet, npc = { kind = 'mob' }, { kind = 'pc' }, { kind = 'pet' }, { kind = 'other' }
+check(core.applies('gun', mob) and not core.applies('gun', pc) and not core.applies('ninjutsu', pet), 'applies: ranged and ninjutsu on monsters only')
+check(core.applies('magic', pc) and core.applies('magic', pet) and not core.applies('magic', npc) and not core.applies('bow', npc), 'applies: magic on players and pets too; NPCs never')
+check(not core.applies('bow', { kind = 'mob', dead = true }) and not core.applies('magic', { kind = 'mob', foreign = true }), 'applies: not a dead or foreign-claimed monster')
+check(core.applies('magic', { kind = 'pc', dead = true }) and not core.applies('magic', { kind = 'pet', dead = true }), 'applies: a dead player for Raise, not a dead pet')
+check(core.ability_applies(0x20, mob) and not core.ability_applies(0x20, npc) and core.ability_applies(0x04, pc), 'ability: by its targets')
+check(not core.ability_applies(0x20, { kind = 'mob', foreign = true }) and not core.ability_applies(0x04, { kind = 'pc', dead = true }), 'ability: not foreign, not the dead')
+check(not core.foreign_claim(0, { 7 }) and core.foreign_claim(0x01000999, { 0x0100ABCD }) and not core.foreign_claim(0xABCD, { 0x0100ABCD }), 'claim: none, foreign, ours by its low 16 bits')
 
 print(fails == 0 and ('test_core.lua: %d checks passed'):format(n) or ('test_core.lua: %d of %d FAILED'):format(fails, n))
 os.exit(fails == 0 and 0 or 1)

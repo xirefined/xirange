@@ -69,13 +69,14 @@ package.loaded.imgui = setmetatable({}, { __index = function (_, k)
 end })
 
 -- the game: you (index 1, size 0.6), a target (index 300), a pet (index 1800)
-local game = { flags = {}, job = 17, sub = 13, level = 99, target = 0, pet = 0, dist = { [300] = 25.0, [1800] = 9.0 }, size = { [1] = 0.6, [300] = 1.0, [1800] = 1.7 },
+local game = { flags = {}, claim = {}, job = 17, sub = 13, level = 99, target = 0, pet = 0, dist = { [300] = 25.0, [1800] = 9.0 }, size = { [1] = 0.6, [300] = 1.0, [1800] = 1.7 },
                z = { [1] = 0, [300] = -9 }, has = { [0x200] = true, [0x220] = true }, sub_active = 0, hpp = { [300] = 100 }, zone = 102, sid = {} }
 local entity = {
     GetModelHitboxSize = function (_, i) return game.size[i] or 0 end,
     GetPetTargetIndex = function () return game.pet end,
     GetDistance = function (_, i) return game.dist[i] or 0 end,
     GetName = function () return 'Olden Treant' end,
+    GetClaimStatus = function (_, i) return game.claim[i] or 0 end,
     GetSpawnFlags = function (_, i) return game.flags[i] or 0x10 end,
     GetServerId = function (_, i) return game.sid[i] or (i == 300 and 0x01000300 or 0) end,
     GetHPPercent = function (_, i) return game.hpp[i] or 0 end,
@@ -329,7 +330,17 @@ do
     check(shared.t.argb == 0xFFFFFFFF, 'magic at an NPC: white')
     loaded_s.by_kind = false; frame()
     check(shared.t.argb == 0xFF50E050, 'setting off: an NPC coloured too')
-    loaded_s.by_kind = true; game.flags[300] = nil
+    loaded_s.by_kind = true; game.flags[300] = nil; frame()
+    check(shared.t.argb == 0xFF50E050, 'magic at a monster: coloured')
+    game.claim[300] = 0x01009999; frame()
+    check(shared.t.argb == 0xFFFFFFFF, "another party's claimed monster: white")
+    game.claim[300] = 0x0100ABCD; frame()
+    check(shared.t.argb == 0xFF50E050, 'claimed by you: coloured')
+    game.hpp[300] = 0; frame()
+    check(shared.t.argb == 0xFFFFFFFF, 'a dead monster: white')
+    game.flags[300] = 0x01; frame()
+    check(shared.t.argb == 0xFF50E050, 'magic at a dead player: coloured (Raise)')
+    game.flags[300], game.claim[300], game.hpp[300] = nil, nil, 100
 end
 
 events.unload()

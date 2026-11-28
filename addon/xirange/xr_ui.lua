@@ -58,7 +58,7 @@ local function tab_distance(env, s)
     if (ch) then s.decimals = v; end
     if (done) then env.save(); end
 
-    ch, v = check('Only for what you can act on##xr_kind', s.by_kind ~= false, 'Ranged and ninjutsu colours show only on monsters.\nMagic colours show on monsters and players, party members and trusts too.\nNPCs, doors and the like stay white.\nOff: every target is coloured, as in DistancePlus.');
+    ch, v = check('Only for what you can act on##xr_kind', s.by_kind ~= false, 'Ranged and ninjutsu colours show only on monsters you can fight: not dead ones, not ones another party has claimed.\nMagic colours also show on players, party members, trusts and pets, and on a dead player for Raise.\nAbilities are green only on targets they can be used on.\nNPCs, doors and the like stay white.\nOff: every target is coloured, as in DistancePlus.');
     if (ch) then s.by_kind = v; env.save(); end
 
     head('Where');

@@ -70,19 +70,43 @@ function core.color(mode, d, my_size, t_size, own)
     return C.white;
 end
 
--- whether a mode's colours apply to a target of this kind ('mob' a monster, 'pc' a player or a party member, trusts
--- too, 'other' an NPC, a door, a ??? spot): ranged attacks and ninjutsu act on monsters; magic on monsters and on
--- players (a cure); nothing on the rest
-function core.applies(mode, kind)
-    if (kind == 'mob') then return true; end
-    return kind == 'pc' and mode == 'magic';
-end
-
--- an entity's kind from its spawn flags (0x10 a monster, 0x01 a player) and whether it is in your party
-function core.kind(flags, in_party)
+--[[ What is targeted, for the colours: o.kind is 'mob' (a monster, a monster's pet too), 'pc' (a player or a party
+* member, trusts too), 'pet' (a player's pet: entities 0x700 and up, not a monster) or 'other' (an NPC, a door, a ???
+* spot); o.dead (at 0 HP); o.foreign (a monster another party or alliance has claimed: you cannot act on it). --]]
+function core.kind(flags, in_party, index)
     if (bit.band(flags or 0, 0x10) ~= 0) then return 'mob'; end
     if (in_party or bit.band(flags or 0, 0x01) ~= 0) then return 'pc'; end
+    if ((index or 0) >= 0x700) then return 'pet'; end
     return 'other';
+end
+
+-- whether a mode's colours apply: ranged attacks and ninjutsu act on monsters, magic on monsters, players and pets (a
+-- cure; Raise on a dead player); none on a dead monster or another party's claimed one
+function core.applies(mode, o)
+    if (o.kind == 'mob') then return not o.dead and not o.foreign; end
+    if (mode ~= 'magic') then return false; end
+    return o.kind == 'pc' or (o.kind == 'pet' and not o.dead);
+end
+
+-- whether an ability (its valid targets, the game's bits: 0x02 player, 0x04 party, 0x08 alliance, 0x10 NPC, 0x20
+-- enemy, 0x80 the dead) can be used on the target
+function core.ability_applies(targets, o)
+    if (o.foreign) then return false; end
+    if (o.dead and bit.band(targets, 0x80) == 0) then return false; end
+    if (o.kind == 'mob') then return bit.band(targets, 0x20) ~= 0; end
+    if (o.kind == 'pc') then return bit.band(targets, 0x0E) ~= 0; end
+    if (o.kind == 'other') then return bit.band(targets, 0x10) ~= 0; end
+    return false;
+end
+
+-- whether a claim (an entity's claim status, the claimer's server id) is another party's: ids, your party's and
+-- alliance's server ids (the claim's low 16 bits matched too: the game keeps only those in some cases)
+function core.foreign_claim(claim, ids)
+    if (claim == nil or claim == 0) then return false; end
+    for _, id in ipairs(ids) do
+        if (claim == id or bit.band(claim, 0xFFFF) == bit.band(id, 0xFFFF)) then return false; end
+    end
+    return true;
 end
 
 -- the mode for the ranged weapon (skill 25 archery: bow; 26 marksmanship: crossbow with bolts, else gun), nil for none

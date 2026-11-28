@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.18 (2026-11-28)
+
+- "Only for what you can act on" goes further: no colours on a dead monster or one another party has claimed; magic
+  colours on pets (yours and other players') and on a dead player (Raise); the Abilities list shows an ability green
+  only on a target it can be used on (Provoke on a monster, not on an NPC).
+
 ## 0.2.17 (2026-11-28)
 
 - Colours only for what you can act on (a setting in the Distance tab, on): ranged and ninjutsu colours on monsters,
