@@ -19,7 +19,14 @@ what it does and how to install it, see [README.md](README.md).
   (`windower/MANIFEST`) are checked for those (`tests/lua51_check.lua`). What needs ffi (the shared block with xihdui
   and ximap, the suite's update check and clipboard report) is Ashita's only.
 - **Windower's drawing**: its images library draws whole images, not parts of one, so the game's letters are written
-  one image each (`data\0.png` to `9.png`, `dot.png`) from the same sheet, each load.
+  one image each (`data\0.png` to `9.png`, `dot.png`) from the same sheet, each load. Windower places and sizes what
+  addons draw in its interface's units (the window over its UI scale), not screen pixels: the settings keep screen
+  pixels, as on Ashita, and `xr_draw_windower.lua` turns them into units. The number is dragged through Windower's
+  mouse event, as its text boxes are; it starts where DistancePlus puts its own (its right end 178 units from the
+  right edge, 21 down).
+- **The box behind the number** (`ov_bg`): a plain quad drawn under the game's letters (made before them, so drawn
+  first), 2 interface units round their cells, black at `ov_bg_opacity`; for the system font, the font's own
+  background. Only behind xirange's own number: xihdui's Target window has its own.
 
 - Each frame xirange reads your target (Ashita's target manager: the main target, index 1 while choosing a
   sub-target, else index 0), its distance (the entity's distance, squared, centre to centre: its square root is

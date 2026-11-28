@@ -75,8 +75,8 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
 - Controlled by xihdui: on, xihdui decides. With its "Distance in the Target window" on, it shows the number there
   and xirange's own number steps aside. Off: xirange always shows its own.
 - Overlay: xirange's own number, in the game's letters (Size 1 is the size of the names in the game's menus) or a
-  system font (its name, size and bold). Right end and Top place it; or drag it while the settings window is open
-  and you have a target.
+  system font (its name, size and bold). Black box behind it: on by default, with its darkness. Right end and Top
+  place it; or drag it while the settings window is open and you have a target.
 
 **More**
 - Pet's distance, Height and Abilities on or off. They show in a small window you can drag. With Abilities on, the

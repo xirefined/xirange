@@ -9,6 +9,10 @@
 - **Every setting by name**, on Ashita too: `/xr list [group]` shows them all, `/xr get <name>` says what one does
   and takes, `/xr set <name> <value>` sets it, `/xr reset <name>` puts it back (`/xr reset all`: every one). Settings that only the window had
   (the overlay's font, size and place, the ranged bands, the calibration log) can now be set by command.
+- **A black box behind the number** (on; `ov_bg`, `ov_bg_opacity`), as DistancePlus has, to read it over bright
+  ground: behind xirange's own number only, never in the Target window.
+- On Windower the number starts where DistancePlus puts its own (top right) and can be dragged with the mouse; the
+  pet, height and ability lines sit just under it, and can be dragged too.
 - Underneath: the addon is the same code on both loaders (xr_app.lua), reading the game through one small file for
   each (xr_host_ashita.lua, xr_host_windower.lua); its settings are listed once (xr_settings.lua), for the window,
   the commands and both settings files.

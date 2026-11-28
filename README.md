@@ -12,7 +12,8 @@ you're in range.
 - The right colours for your job on their own, from your support job too (WAR/NIN gets ninjutsu), or pick one.
 - Which of your abilities reach the target, your pet's distance, and whether you're high or low enough to dodge a
   ground attack.
-- The number wherever you put it, in the game's own letters or a font you choose.
+- The number wherever you put it, in the game's own letters or a font you choose, on a black box so it reads over
+  bright ground (it can be turned off).
 - With xihdui loaded (Ashita), the distance sits in the game's Target window, under the target's name.
 - With ximap loaded (Ashita), the map shows how far away the thing you're tracking is.
 
@@ -60,7 +61,8 @@ the version number; nothing is downloaded). `/xr update off` turns the check off
 
 ### On Windower
 
-Type `//xr` in place of `/xr`. There is no settings window: `//xr list` shows every setting and its value, and
+Type `//xr` in place of `/xr`. The number starts where DistancePlus puts its own, top right; drag it anywhere. There
+is no settings window: `//xr list` shows every setting and its value, and
 `//xr set <name> <value>` changes one (`//xr set ov_size 2`, `//xr set font Segoe UI`). Settings are kept per
 character in `Windower\addons\xirange\data\settings.xml`. The distance in the Target window and ximap's
 tracked distance need xihdui and ximap, which are for Ashita, so on Windower the number is always on screen. There is
