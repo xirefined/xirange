@@ -53,7 +53,7 @@ package.loaded.xr_hdui = { names = { 'xihdui-0.14.0.dll' }, showing = function (
 local shared, track_req, share_closed = nil, 0, false
 package.loaded.xr_share = { write = function (t, k, flags) shared = { t = t, k = k, flags = flags } return true end,
     track_request = function () return track_req end, close = function () share_closed = true end }
-local imgui_calls = 0
+local imgui_calls, texts = 0, {}
 ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav = 1, 2, 4, 8
 ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoSavedSettings = 16, 32, 64
 ImGuiCond_FirstUseEver, ImGuiCond_Always, ImGuiStyleVar_WindowMinSize = 4, 1, 5
@@ -61,6 +61,7 @@ local style_pushed = 0
 package.loaded.imgui = setmetatable({}, { __index = function (_, k)
     return function (...)
         imgui_calls = imgui_calls + 1
+        if k == 'TextColored' then local a = { ... }; texts[a[2]] = a[1] end
         if k == 'Begin' or k == 'BeginTabBar' or k == 'BeginTabItem' then return true end
         if k == 'GetFontSize' then return 13 end
         if k == 'PushStyleVar' then style_pushed = style_pushed + 1 elseif k == 'PopStyleVar' then style_pushed = style_pushed - 1 end
@@ -341,6 +342,13 @@ do
     game.flags[300] = 0x01; frame()
     check(shared.t.argb == 0xFF50E050, 'magic at a dead player: coloured (Raise)')
     game.flags[300], game.claim[300], game.hpp[300] = nil, nil, 100
+    -- the Abilities list: Provoke (an enemy's) green on a monster in reach, white on an NPC
+    events.command({ command = '/xr abilities on', blocked = false })
+    texts = {}; frame()
+    check(texts.Provoke ~= nil and texts.Provoke[2] > 0.8 and texts.Provoke[1] < 0.5, 'Provoke on a monster in reach: green')
+    game.flags[300] = 0x02; texts = {}; frame()
+    check(texts.Provoke ~= nil and texts.Provoke[1] > 0.9 and texts.Provoke[2] > 0.9 and texts.Provoke[3] > 0.9, 'Provoke on an NPC: white')
+    game.flags[300] = nil
 end
 
 events.unload()

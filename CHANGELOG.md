@@ -5,6 +5,8 @@
 - "Only for what you can act on" goes further: no colours on a dead monster or one another party has claimed; magic
   colours on pets (yours and other players') and on a dead player (Raise); the Abilities list shows an ability green
   only on a target it can be used on (Provoke on a monster, not on an NPC).
+- `/xr status` says what the target is (monster, player, pet, other), whether it is dead or claimed by another party,
+  and its claim.
 
 ## 0.2.17 (2026-11-28)
 

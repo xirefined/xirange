@@ -323,6 +323,10 @@ local function status(out, private)
             private and '' or (', server id %d'):fmt(st.t_server or 0)));
     else say('no target.'); end
     say(where());
+    if (st.target ~= nil) then
+        say(('the target is %s%s%s, claim %s.'):fmt(st.target.kind, st.target.dead and ', dead' or '', st.target.foreign and ', claimed by another party' or '',
+            ('0x%08X'):fmt(st.t ~= 0 and mm():GetEntity():GetClaimStatus(st.t) or 0)));
+    end
     -- (as Ashita gives them, before they are checked: what is wrong when a target is there and none is seen)
     local ok, raw = pcall(function ()
         local t = mm():GetTarget();
