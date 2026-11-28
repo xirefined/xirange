@@ -371,7 +371,10 @@ local uf = real_open('../addon/xirange/xr_ui.lua', 'rb'); local uitext = uf:read
 local seen = 0
 for key in uitext:gmatch('[^%w_]s%.([%a_]+)%s*=[^=]') do
     seen = seen + 1
-    check(S.find(key, 'ashita') ~= nil, 'the window\'s setting ' .. key .. ' is on the list')
+    -- (by where it is kept: a setting's name and its place can differ, outline and ov_outline)
+    local found = false
+    for _, e in ipairs(S.entries('ashita')) do if #e.path == 1 and e.path[1] == key then found = true end end
+    check(found, 'the window\'s setting ' .. key .. ' is on the list')
 end
 for key in uitext:gmatch('s%.font%.([%a_]+)%s*=[^=]') do
     local found = false

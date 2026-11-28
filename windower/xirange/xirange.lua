@@ -21,7 +21,7 @@
 
 _addon.name     = 'xirange';
 _addon.author   = 'petreman';
-_addon.version  = '0.3.0';
+_addon.version  = '0.3.1';
 _addon.commands = { 'xirange', 'xr' };
 
 -- (the files beside this one first: xr_core.lua and the rest)
@@ -48,6 +48,9 @@ local st = A.st;
 -- its own (players moving from it find it where they had it); the panel just under it, as DistancePlus's pet and
 -- ability lines are
 local function place()
+    -- (Windower's config reads the settings again as the addon loads, before its load event: nothing placed until the
+    -- drawing is made, which knows Windower's UI scale; it placed DistancePlus's spot in units, not pixels)
+    if (not draw.ready) then return; end
     local x, y = draw.distanceplus_place();
     if (s.ov_x == 0 and s.ov_y == 0) then s.ov_x, s.ov_y = x, y; end
     -- (its left edge 150 units left of the number's right end, its top 45 units down: DistancePlus's pet line's)

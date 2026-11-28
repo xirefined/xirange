@@ -5,7 +5,7 @@
 *
 * A setting's key is what the commands take ("ov_size", "bow.true_lo"); where it is kept in the settings table is
 * its path ({ 'font', 'font_height' }; a band's is { 'bands', 'bow', 'true_lo' }, kept only when it is not the
-* default). Kinds: choice (one of a list), int and float (a range), bool (on or off), text.
+* default). Kinds: choice (one of a list), int and float (a range), bool (on or off), text, color (RRGGBB).
 --]]
 
 local core = require 'xr_core';
@@ -32,13 +32,23 @@ local list = {
     { key = 'ov_bg', kind = 'bool', default = true, group = 'overlay',
       help = 'A black box behind the on-screen number, to read it over bright ground (as DistancePlus has). Not in the Target window.' },
     { key = 'ov_bg_opacity', kind = 'float', lo = 0, hi = 1, default = 0.7, group = 'overlay',
-      help = 'How dark the box behind the number is: 1 solid black, 0 none.' },
+      help = 'How solid the box behind the number is: 1 solid, 0 none.' },
+    { key = 'ov_bg_color', kind = 'color', default = '000000', group = 'overlay',
+      help = 'The box\'s colour, as RRGGBB (000000 black, 202040 a dark blue).' },
+    { key = 'ov_bg_pad', kind = 'int', lo = 0, hi = 12, default = 2, group = 'overlay',
+      help = 'The box\'s margin round the number, in the game\'s interface units.' },
     { key = 'font', path = { 'font', 'font_family' }, kind = 'text', default = 'Arial', group = 'overlay',
       help = 'The system font\'s name (Arial, Segoe UI...), for ov_font system.' },
     { key = 'font_size', path = { 'font', 'font_height' }, kind = 'int', lo = 8, hi = 96, default = 32, group = 'overlay',
       help = 'The system font\'s height, in screen pixels.' },
     { key = 'bold', path = { 'font', 'bold' }, kind = 'bool', default = true, group = 'overlay',
       help = 'The system font in bold.' },
+    { key = 'italic', path = { 'font', 'italic' }, kind = 'bool', default = false, group = 'overlay',
+      help = 'The system font in italics.' },
+    { key = 'outline', path = { 'ov_outline' }, kind = 'int', lo = 0, hi = 6, default = 2, group = 'overlay',
+      help = 'An outline round the system font\'s letters, this wide (0: none). On Ashita its width is Ashita\'s own: any number above 0 is on.' },
+    { key = 'outline_color', path = { 'ov_outline_color' }, kind = 'color', default = '000000', group = 'overlay',
+      help = 'The outline\'s colour, as RRGGBB.' },
     { key = 'show_pet', kind = 'bool', default = true, group = 'more',
       help = 'Your pet\'s distance. Green within a command\'s reach (BST, SMN). Not for DRG\'s wyvern.' },
     { key = 'show_height', kind = 'bool', default = false, group = 'more',
@@ -134,6 +144,7 @@ function S.takes(e)
     if (e.kind == 'choice') then return table.concat(e.choices, ', '); end
     if (e.kind == 'int') then return ('a whole number from %d to %d'):format(e.lo, e.hi); end
     if (e.kind == 'float') then return ('a number from %s to %s'):format(S.show(e, e.lo), S.show(e, e.hi)); end
+    if (e.kind == 'color') then return 'a colour as RRGGBB (six hex digits: 000000 black, FFFFFF white)'; end
     return 'a name';
 end
 
@@ -159,6 +170,9 @@ function S.set(s, e, text)
             local pre, lohi = e.band[2]:sub(1, -3), e.band[2]:sub(-2);
             if (lohi == 'lo') then v = math.min(v, b[pre .. 'hi']); else v = math.max(v, b[pre .. 'lo']); end
         end
+    elseif (e.kind == 'color') then
+        v = t:gsub('^#', ''):gsub('^0x', ''):upper();
+        if (not v:match('^%x%x%x%x%x%x$')) then return nil, S.takes(e); end
     else
         v = tostring(text);
         if (#v > 64) then return nil, 'a name of 64 letters at most'; end
@@ -168,6 +182,12 @@ function S.set(s, e, text)
 end
 
 -- back to the default
+-- a colour setting as numbers: red, green, blue (0..255)
+function S.rgb(v)
+    local n = tonumber(v or '000000', 16) or 0;
+    return math.floor(n / 65536) % 256, math.floor(n / 256) % 256, n % 256;
+end
+
 function S.reset(s, e)
     if (e.band ~= nil) then put(s, e, e.default); return e.default; end
     put(s, e, e.default);

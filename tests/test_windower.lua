@@ -41,7 +41,11 @@ local function obj(kind)
     function o:bold(b) self.isbold = b end
     function o:extents() return #(self.t or '') * 10, 20 end
     function o:bg_visible(v) self.bg = v end
-    function o:bg_color() end
+    function o:italic(v) self.isitalic = v end
+    function o:stroke_width(w) self.stroke = w end
+    function o:stroke_color(r, g, b) self.stroke_rgb = { r, g, b } end
+    function o:stroke_alpha() end
+    function o:bg_color(r, g, b) self.bgc = { r, g, b } end
     function o:bg_alpha(a) self.bga = a end
     function o:pad() end
     made[kind][#made[kind] + 1] = o
@@ -102,6 +106,8 @@ local now = 100
 os.clock = function () return now end
 
 dofile('../windower/xirange/xirange.lua')
+-- (Windower's config calls its refresh before the addon's load event: nothing placed yet)
+for _, fn in ipairs(conf_fns) do fn() end
 check(_addon.name == 'xirange' and _addon.commands[2] == 'xr', 'loads: name and the //xr command')
 -- (one version: the Windower file says the Ashita file's)
 local af = real_open('../addon/xirange/xirange.lua', 'rb'); local atext = af:read('*a'); af:close()
@@ -145,6 +151,10 @@ if have_game then
     local b = prims.xirange_number_bg
     check(b and b.shown and b.a == math.floor(255 * 0.7 + 0.5) and b.rgb[1] == 0, 'the box behind the number: black at 0.7')
     check(b.x < i.x and b.x + b.w > made.images[4].x, 'the box round the four letters')
+    local bx = b.x
+    cmd('set', 'ov_bg_pad', '6'); cmd('set', 'ov_bg_color', '202040'); frame()
+    check(b.x == bx - 4 and b.rgb[1] == 0x20 and b.rgb[3] == 0x40, 'ov_bg_pad 6 and ov_bg_color 202040: the box wider, blue')
+    cmd('reset', 'ov_bg_pad'); cmd('reset', 'ov_bg_color'); frame()
     -- dragging the number: pressed on it, moved 50 units left and 10 down, let go: kept, in screen pixels
     local mx, my = made.images[2].x + 2, made.images[2].y + 2
     local before = saved
@@ -176,6 +186,15 @@ check(not have_game or not prims.xirange_number_bg.shown, 'the letters\' box hid
 cmd('set', 'ov_bg', 'off'); frame()
 check(font.bg == false, 'ov_bg off: no background')
 cmd('set', 'ov_bg', 'on'); frame()
+-- DistancePlus's font settings: italics, the outline and its colour, the box's colour and margin
+check(font.stroke == 2 and font.stroke_rgb[1] == 0, 'the outline: 2 wide, black, by default')
+cmd('set', 'italic', 'on'); cmd('set', 'outline', '4'); cmd('set', 'outline_color', '#ff8000'); frame()
+check(font.isitalic == true and font.stroke == 4 and font.stroke_rgb[1] == 255 and font.stroke_rgb[2] == 128, 'italic, outline 4, outline_color FF8000')
+cmd('set', 'outline_color', 'orange')
+check(said_has('takes a colour as RRGGBB'), 'a colour not in RRGGBB: refused, with what it takes')
+cmd('set', 'ov_bg_color', '202040'); frame()
+check(font.bgc and font.bgc[1] == 0x20 and font.bgc[3] == 0x40, 'ov_bg_color 202040: the font\'s background')
+cmd('reset', 'italic'); cmd('reset', 'outline'); cmd('reset', 'outline_color'); frame()
 check(font.rgb and font.rgb[1] == 0x5A, 'and still True Shot blue')
 -- (Windower's units: the 3840-wide window is 1280 of them, 3 pixels each; the text 40 units wide)
 check(font.x == math.floor(((1280 - 178) * 3 - 120) / 3), 'its right end at ov_x, in Windower\'s units (got ' .. font.x .. ')')

@@ -30,6 +30,7 @@ end
 
 local function bad(path, what) fails = fails + 1; io.write(('FAIL  %s: %s\n'):format(path, what)) end
 for path in io.lines('../windower/MANIFEST') do
+    path = path:gsub('%s+$', '')   -- (a checkout's CRLF)
     if path:match('%.lua$') then
         files = files + 1
         local f = assert(io.open('../' .. path, 'rb')); local src = f:read('*a'); f:close()

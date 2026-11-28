@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2026-11-28)
+
+- DistancePlus's font settings, for the system font, on Ashita and Windower: `italic`, `outline` (its width on
+  Windower; on Ashita on or off, at Ashita's own width) and `outline_color`; and the box behind the number's
+  `ov_bg_color` and `ov_bg_pad` (its margin). In the settings window too (Distance tab, Overlay).
+
 ## 0.3.0 (2026-11-28)
 
 - **Windower 4**: xirange runs on Windower too, from its own zip (`xirange-<version>-windower.zip`): the same

@@ -52,10 +52,15 @@ What `/xr list`, `/xr get` and `/xr set` take. On/off settings also take `toggle
 | `ov_x` | a whole number from 0 to 7680 | 0 | Where the number ends, from the screen's left edge, in screen pixels (0 with ov_y 0: placed for you). |
 | `ov_y` | a whole number from 0 to 4320 | 0 | The number's top, from the screen's top edge, in screen pixels. |
 | `ov_bg` | on or off | on | A black box behind the on-screen number, to read it over bright ground (as DistancePlus has). Not in the Target window. |
-| `ov_bg_opacity` | a number from 0 to 1 | 0.7 | How dark the box behind the number is: 1 solid black, 0 none. |
+| `ov_bg_opacity` | a number from 0 to 1 | 0.7 | How solid the box behind the number is: 1 solid, 0 none. |
+| `ov_bg_color` | a colour as RRGGBB (six hex digits: 000000 black, FFFFFF white) | 000000 | The box's colour, as RRGGBB (000000 black, 202040 a dark blue). |
+| `ov_bg_pad` | a whole number from 0 to 12 | 2 | The box's margin round the number, in the game's interface units. |
 | `font` | a name | Arial | The system font's name (Arial, Segoe UI...), for ov_font system. |
 | `font_size` | a whole number from 8 to 96 | 32 | The system font's height, in screen pixels. |
 | `bold` | on or off | on | The system font in bold. |
+| `italic` | on or off | off | The system font in italics. |
+| `outline` | a whole number from 0 to 6 | 2 | An outline round the system font's letters, this wide (0: none). On Ashita its width is Ashita's own: any number above 0 is on. |
+| `outline_color` | a colour as RRGGBB (six hex digits: 000000 black, FFFFFF white) | 000000 | The outline's colour, as RRGGBB. |
 | `show_pet` | on or off | on | Your pet's distance. Green within a command's reach (BST, SMN). Not for DRG's wyvern. |
 | `show_height` | on or off | off | How far the target is above you. Green when far enough to avoid a ground area; red when not. |
 | `show_abilities` | on or off | off | Your abilities that act on a target, green when it is in reach. |
@@ -75,7 +80,8 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
 - Controlled by xihdui: on, xihdui decides. With its "Distance in the Target window" on, it shows the number there
   and xirange's own number steps aside. Off: xirange always shows its own.
 - Overlay: xirange's own number, in the game's letters (Size 1 is the size of the names in the game's menus) or a
-  system font (its name, size and bold). Black box behind it: on by default, with its darkness. Right end and Top
+  system font (its name, size, bold, italics and outline). Black box behind it: on by default, with its colour, how
+  solid it is and its margin. Right end and Top
   place it; or drag it while the settings window is open and you have a target.
 
 **More**

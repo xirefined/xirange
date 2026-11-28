@@ -5,10 +5,11 @@
 * the game's interface scale); the period is the small font's, drawn at full size.
 --]]
 
+local S = require 'xr_settings';
+
 local ov = { glyphs = nil, why = nil, w = 0, h = 0 };
 local prims, font, bg = {}, nil, nil;            -- (bg: the box behind the game's letters)
 local shown, fset = nil, {};
-local BG_PAD = 2;                                -- (the box's margin round the number, in interface units)
 local MAX = 16;                                   -- (characters: 12 decimals and the number before them)
 
 -- screen pixels a game interface unit (the game's own scale: its window over its menu size), 1 without it
@@ -53,9 +54,9 @@ local function hide_game()
 end
 
 -- the text in the game's letters, its right end at x, its top at y, size times the game's; returns its width, height
-local function draw_game(text, argb, x, y, size, bga)
+local function draw_game(text, argb, x, y, size, bga, bgs)
     local o = shown;
-    if (o ~= nil and o.text == text and o.argb == argb and o.x == x and o.y == y and o.size == size and o.bga == bga) then return o.w, o.h; end
+    if (o ~= nil and o.text == text and o.argb == argb and o.x == x and o.y == y and o.size == size and o.bga == bga and o.bgk == bgs.key) then return o.w, o.h; end
     local g, kd = ov.glyphs, ov.ui * 0.5 * size;   -- (a name cell's texel on screen)
     local list, w = {}, 0;
     for i = 1, math.min(#text, MAX) do
@@ -83,15 +84,15 @@ local function draw_game(text, argb, x, y, size, bga)
     end
     -- the box behind (bga: its alpha, 0 none), round the letters' cells
     if (bg ~= nil) then
-        local pad = BG_PAD * ov.ui;
+        local pad = bgs.pad * ov.ui;
         bg.visible = bga > 0 and #list > 0;
         if (bg.visible) then
             bg.position_x, bg.position_y = math.floor(x - w - pad + 0.5), math.floor(y - pad + 0.5);
             bg.width, bg.height = math.floor(w + 2 * pad + 0.5), math.floor(d[4] * kd + 2 * pad + 0.5);
-            bg.color = bga * 0x1000000;
+            bg.color = bga * 0x1000000 + tonumber(bgs.color, 16);
         end
     end
-    shown = { text = text, argb = argb, x = x, y = y, size = size, bga = bga, w = w, h = d[4] * kd };
+    shown = { text = text, argb = argb, x = x, y = y, size = size, bga = bga, bgk = bgs.key, w = w, h = d[4] * kd };
     return shown.w, shown.h;
 end
 
@@ -100,10 +101,12 @@ end
 function ov.draw(text, argb, s)
     local game = s.ov_font == 'game' and ov.glyphs ~= nil;
     local bga = s.ov_bg ~= false and math.floor(255 * (s.ov_bg_opacity or 0.7) + 0.5) or 0;   -- (the box behind it)
+    local bgs = { color = s.ov_bg_color or '000000', pad = s.ov_bg_pad or 2 };
+    bgs.key = bgs.color .. '/' .. bgs.pad;
     if (text == '') then hide_game(); if (font) then font.visible = false; end ov.w, ov.h = 0, 0; return; end
     if (game) then
         if (font) then font.visible = false; end
-        ov.w, ov.h = draw_game(text, argb, s.ov_x, s.ov_y, s.ov_size, bga);
+        ov.w, ov.h = draw_game(text, argb, s.ov_x, s.ov_y, s.ov_size, bga, bgs);
     else
         hide_game();
         if (font) then
@@ -112,8 +115,17 @@ function ov.draw(text, argb, s)
                 font.font_family, font.font_height, font.bold = f.font_family, f.font_height, f.bold;
                 fset.family, fset.height, fset.bold = f.font_family, f.font_height, f.bold;
             end
+            -- (italics; the outline: Ashita's own width, on above 0; its colour)
+            local look = ('%s/%s/%s/%s'):format(tostring(f.italic), tostring(s.ov_outline), tostring(s.ov_outline_color), bgs.key);
+            if (fset.look ~= look) then
+                font.italic = f.italic == true;
+                font.draw_flags = (s.ov_outline or 2) > 0 and 0x10 or 0;
+                font.color_outline = 0xFF000000 + tonumber(s.ov_outline_color or '000000', 16);
+                fset.look, fset.bga = look, nil;
+            end
             if (fset.bga ~= bga and font.background ~= nil) then
-                font.background.visible, font.background.color = bga > 0, bga * 0x1000000;
+                font.background.visible, font.background.color = bga > 0, bga * 0x1000000 + tonumber(bgs.color, 16);
+                font.padding = bgs.pad;
                 fset.bga = bga;
             end
             if (fset.text ~= text or fset.argb ~= argb) then font.text, font.color, fset.text, fset.argb = text, argb, text, argb; end

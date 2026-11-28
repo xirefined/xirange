@@ -9,13 +9,13 @@
 --]]
 
 local images = require('images');
+local S      = require('xr_settings');
 local texts  = require('texts');
 
 local D = { glyphs = nil, why = nil, w = 0, h = 0, ui = 1 };
 local MAX = 16;                                   -- (characters: 12 decimals and the number before them)
 local imgs, font, panel = {}, nil, nil;
 local BG = 'xirange_number_bg';                  -- (the box behind the game's letters: a plain quad, made before them)
-local BG_PAD = 2;                                 -- (its margin round the number, in Windower's units)
 local shown, fshown, pshown = nil, {}, nil;
 
 local function argb(c)
@@ -38,6 +38,7 @@ end
 * panel. If the game's letters cannot be read, D.why says why and the system font stands in. --]]
 function D.init(gf, dat, dir, s)
     D.ui = ui_scale();
+    D.ready = true;
     local g, why = nil, 'Windower does not say where the game is';
     if (dat ~= nil) then g, why = gf.load(dat, dir .. '/gamefont.png', dir); end
     D.glyphs, D.why = g, g == nil and why or nil;
@@ -74,9 +75,9 @@ end
 
 -- the text in the game's letters, its right end at x, its top at y (screen pixels), size times the game's; returns its
 -- width, height (screen pixels)
-local function draw_game(text, c, sx, sy, size, bga)
+local function draw_game(text, c, sx, sy, size, bga, bgs)
     local o = shown;
-    if (o ~= nil and o.text == text and o.c == c and o.x == sx and o.y == sy and o.size == size and o.bga == bga) then return o.w, o.h; end
+    if (o ~= nil and o.text == text and o.c == c and o.x == sx and o.y == sy and o.size == size and o.bga == bga and o.bgk == bgs.key) then return o.w, o.h; end
     local x, y = sx / D.ui, sy / D.ui;            -- (in Windower's units from here)
     local g, kd = D.glyphs, 0.5 * size;           -- (a name cell's texel, in units: the game's interface's own)
     local list, w = {}, 0;
@@ -106,14 +107,15 @@ local function draw_game(text, c, sx, sy, size, bga)
     end
     -- the box behind (bga: its alpha, 0 none), round the letters' cells
     if (bga > 0 and #list > 0) then
-        windower.prim.set_position(BG, math.floor(x - w - BG_PAD + 0.5), math.floor(y - BG_PAD + 0.5));
-        windower.prim.set_size(BG, math.floor(w + 2 * BG_PAD + 0.5), math.floor(d[4] * kd + 2 * BG_PAD + 0.5));
-        windower.prim.set_color(BG, bga, 0, 0, 0);
+        local pad, br, bgg, bb = bgs.pad, S.rgb(bgs.color);
+        windower.prim.set_position(BG, math.floor(x - w - pad + 0.5), math.floor(y - pad + 0.5));
+        windower.prim.set_size(BG, math.floor(w + 2 * pad + 0.5), math.floor(d[4] * kd + 2 * pad + 0.5));
+        windower.prim.set_color(BG, bga, br, bgg, bb);
         windower.prim.set_visibility(BG, true);
     else
         windower.prim.set_visibility(BG, false);
     end
-    shown = { text = text, c = c, x = sx, y = sy, size = size, bga = bga, w = w * D.ui, h = d[4] * kd * D.ui };
+    shown = { text = text, c = c, x = sx, y = sy, size = size, bga = bga, bgk = bgs.key, w = w * D.ui, h = d[4] * kd * D.ui };
     return shown.w, shown.h;
 end
 
@@ -122,20 +124,30 @@ end
 function D.draw(text, c, s)
     local game = s.ov_font == 'game' and D.glyphs ~= nil;
     local bga = s.ov_bg ~= false and math.floor(255 * (s.ov_bg_opacity or 0.7) + 0.5) or 0;   -- (the box behind it)
+    local bgs = { color = s.ov_bg_color or '000000', pad = s.ov_bg_pad or 2 };
+    bgs.key = bgs.color .. '/' .. bgs.pad;
     if (text == '') then hide_game(); if (font) then font:hide(); end D.w, D.h = 0, 0; return; end
     if (game) then
         if (font) then font:hide(); end
-        D.w, D.h = draw_game(text, c, s.ov_x, s.ov_y, s.ov_size, bga);
+        D.w, D.h = draw_game(text, c, s.ov_x, s.ov_y, s.ov_size, bga, bgs);
     elseif (font) then
         hide_game();
         local f = s.font;
+        local look = ('%s/%s/%s/%s'):format(tostring(f.italic), tostring(s.ov_outline), tostring(s.ov_outline_color), bgs.key);
+        if (fshown.look ~= look) then
+            font:italic(f.italic == true);
+            local orr, og, ob = S.rgb(s.ov_outline_color);
+            font:stroke_width(s.ov_outline or 2); font:stroke_color(orr, og, ob); font:stroke_alpha(255);
+            fshown.look, fshown.bga = look, nil;   -- (the box again too: its colour or margin)
+        end
         if (fshown.family ~= f.font_family or fshown.height ~= f.font_height or fshown.bold ~= f.bold) then
             -- (its height in screen pixels, as on Ashita: Windower's size is in points, on its units)
             font:font(f.font_family); font:size(math.max(4, math.floor(f.font_height * 0.75 / D.ui + 0.5))); font:bold(f.bold);
             fshown.family, fshown.height, fshown.bold = f.font_family, f.font_height, f.bold;
         end
         if (fshown.bga ~= bga) then
-            font:bg_visible(bga > 0); font:bg_color(0, 0, 0); font:bg_alpha(bga); font:pad(BG_PAD);
+            local br, bgg, bb = S.rgb(bgs.color);
+            font:bg_visible(bga > 0); font:bg_color(br, bgg, bb); font:bg_alpha(bga); font:pad(bgs.pad);
             fshown.bga = bga;
         end
         if (fshown.text ~= text or fshown.c ~= c) then
@@ -215,9 +227,10 @@ end
 -- where DistancePlus puts its number (its default: the right end 178 units from the window's right edge, the top
 -- 21 units down), in screen pixels
 function D.distanceplus_place()
+    local k = ui_scale();                         -- (read now: this can be asked before D.init)
     local w = windower.get_windower_settings();
-    local ux = (w and w.ui_x_res and w.ui_x_res > 0) and w.ui_x_res or 1920 / D.ui;
-    return math.floor((ux - 178) * D.ui + 0.5), math.floor(21 * D.ui + 0.5);
+    local ux = (w and w.ui_x_res and w.ui_x_res > 0) and w.ui_x_res or 1920 / k;
+    return math.floor((ux - 178) * k + 0.5), math.floor(21 * k + 0.5);
 end
 
 -- the block placed where the settings say (after /xr set panel_x or a reload)

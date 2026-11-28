@@ -5,6 +5,7 @@
 
 require 'common';
 local imgui = require 'imgui';
+local S     = require 'xr_settings';
 
 local ui = T{ open = { false } };
 
@@ -34,6 +35,16 @@ end
 local function islider(label, v, lo, hi, t)
     local c = { v }; imgui.PushItemWidth(px(W)); local ch = imgui.SliderInt(label, c, lo, hi, '%d'); imgui.PopItemWidth();
     local done = imgui.IsItemDeactivatedAfterEdit(); tip(t); return ch, c[1], done;
+end
+-- a colour setting (xr_settings.lua's), typed as RRGGBB: kept when it is one, on leaving the field
+local function hex(label, key, s, env, t)
+    local e = S.find(key, 'ashita');
+    local buf = { S.get(s, e) };
+    imgui.PushItemWidth(px(80));
+    imgui.InputText(label, buf, 8);
+    if (imgui.IsItemDeactivatedAfterEdit() and S.set(s, e, buf[1]) ~= nil) then env.save(); end
+    imgui.PopItemWidth();
+    tip(t);
 end
 local MODE_TIPS = {
     auto = 'The mode your job uses. Mage jobs: Magic. COR: Gun. NIN: Ninjutsu. RNG: from the ranged weapon. Other jobs go by their support job the same way. Otherwise: Plain.',
@@ -90,12 +101,23 @@ local function tab_distance(env, s)
         if (done) then env.save(); end
         ch, v = check('Bold##xr_bold', s.font.bold, 'Bold letters.');
         if (ch) then s.font.bold = v; env.save(); end
+        imgui.SameLine();
+        ch, v = check('Italic##xr_italic', s.font.italic == true, 'Letters in italics.');
+        if (ch) then s.font.italic = v; env.save(); end
+        ch, v, done = islider('Outline##xr_outline', s.ov_outline or 2, 0, 6, 'An outline round the letters (0: none). Ashita draws it at its own width: any number above 0 is on.');
+        if (ch) then s.ov_outline = v; end
+        if (done) then env.save(); end
+        hex('Outline colour##xr_outc', 'outline_color', s, env, 'The outline\'s colour, as RRGGBB (000000 black).');
     end
     ch, v = check('Black box behind it##xr_ovbg', s.ov_bg ~= false, 'A black box behind the number, to read it over bright ground (as DistancePlus has). Not in the Target window.');
     if (ch) then s.ov_bg = v; env.save(); end
     if (s.ov_bg ~= false) then
-        ch, v, done = fslider('Box\'s darkness##xr_ovbga', s.ov_bg_opacity or 0.7, 0, 1, '%.2f', '1 is solid black.');
+        ch, v, done = fslider('Box\'s opacity##xr_ovbga', s.ov_bg_opacity or 0.7, 0, 1, '%.2f', '1 is solid, 0 none.');
         if (ch) then s.ov_bg_opacity = v; end
+        if (done) then env.save(); end
+        hex('Box\'s colour##xr_bgc', 'ov_bg_color', s, env, 'The box\'s colour, as RRGGBB (000000 black).');
+        ch, v, done = islider('Box\'s margin##xr_bgpad', s.ov_bg_pad or 2, 0, 12, 'Its margin round the number, in the game\'s interface units.');
+        if (ch) then s.ov_bg_pad = v; end
         if (done) then env.save(); end
     end
     ch, v, done = islider('Right end##xr_ovx', s.ov_x, 0, 7680, 'Where the number ends, from the screen\'s left edge. In screen pixels.');
