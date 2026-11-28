@@ -22,7 +22,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.2.16';
+addon.version   = '0.2.17';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -44,6 +44,7 @@ local report   = require 'xireport';   -- (the suite's /xr report: what an issue
 local defaults = T{
     mode = 'auto',              -- or a mode of core.MODES
     decimals = 2,
+    by_kind = true,             -- colours only for what the mode acts on (a monster; a player too for magic)
     by_xihdui = true,           -- "Controlled by xihdui": while xihdui shows it in the Target window, no overlay
     ov_font = 'game',           -- the overlay's letters: 'game' (the game's own) or 'system' (font below)
     ov_x = 0, ov_y = 0,         -- the overlay's right end and top, in screen pixels (0: placed on first load)
@@ -176,6 +177,11 @@ local function update(now)
     st.t_size = ent:GetModelHitboxSize(t);
     st.t_name = ent:GetName(t);
     st.t_server = ent:GetServerId(t);
+    local in_party = false;
+    for i = 0, 17 do
+        if (party:GetMemberIsActive(i) == 1 and party:GetMemberTargetIndex(i) == t) then in_party = true; end
+    end
+    st.t_kind = core.kind(ent:GetSpawnFlags(t), in_party);
     -- the height: Ashita's Z runs down (the game's), so above you is less
     st.dh = st.me ~= 0 and (ent:GetLocalPositionZ(st.me) - ent:GetLocalPositionZ(t)) or 0;
     st.last_t, st.last_d, st.last_server, st.last_zone = t, st.d, st.t_server, zone;
@@ -183,7 +189,8 @@ end
 
 -- this frame's numbers: shared with other addons; on screen unless xihdui shows them in the Target window
 local function draw(now)
-    local c = core.color(st.mode, st.d, st.my_size or 0, st.t_size or 0, s.bands);
+    local c = (not s.by_kind or core.applies(st.mode, st.t_kind)) and core.color(st.mode, st.d, st.my_size or 0, st.t_size or 0, s.bands)
+        or core.COLORS.white;
     st.color = c;
     local text = st.t ~= 0 and core.text(st.d, s.decimals) or '';
     local k = st.track;

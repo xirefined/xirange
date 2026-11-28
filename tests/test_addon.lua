@@ -69,13 +69,14 @@ package.loaded.imgui = setmetatable({}, { __index = function (_, k)
 end })
 
 -- the game: you (index 1, size 0.6), a target (index 300), a pet (index 1800)
-local game = { job = 17, sub = 13, level = 99, target = 0, pet = 0, dist = { [300] = 25.0, [1800] = 9.0 }, size = { [1] = 0.6, [300] = 1.0, [1800] = 1.7 },
+local game = { flags = {}, job = 17, sub = 13, level = 99, target = 0, pet = 0, dist = { [300] = 25.0, [1800] = 9.0 }, size = { [1] = 0.6, [300] = 1.0, [1800] = 1.7 },
                z = { [1] = 0, [300] = -9 }, has = { [0x200] = true, [0x220] = true }, sub_active = 0, hpp = { [300] = 100 }, zone = 102, sid = {} }
 local entity = {
     GetModelHitboxSize = function (_, i) return game.size[i] or 0 end,
     GetPetTargetIndex = function () return game.pet end,
     GetDistance = function (_, i) return game.dist[i] or 0 end,
     GetName = function () return 'Olden Treant' end,
+    GetSpawnFlags = function (_, i) return game.flags[i] or 0x10 end,
     GetServerId = function (_, i) return game.sid[i] or (i == 300 and 0x01000300 or 0) end,
     GetHPPercent = function (_, i) return game.hpp[i] or 0 end,
     GetLocalPositionZ = function (_, i) return game.z[i] or 0 end,
@@ -309,6 +310,26 @@ do
     frame()
     check(asked == 0 and shared.t.index == 0 and shared.k == nil, 'a pet, target or tracked index past the table: none')
     entity.GetDistance, game.pet, game.target, track_req = dist, pet, target, req
+end
+
+-- colours only for what the mode acts on: gun at a monster coloured, at an NPC or a player white; magic at a player
+-- coloured; the setting off, every target coloured
+do
+    events.command({ command = '/xr gun', blocked = false })
+    game.target = 300; game.dist[300] = 25.0
+    frame()
+    check(shared.t.argb == 0xFF5AA0FF, 'gun at a monster: coloured')
+    game.flags[300] = 0x02; frame()
+    check(shared.t.argb == 0xFFFFFFFF, 'gun at an NPC: white')
+    game.flags[300] = 0x01; frame()
+    check(shared.t.argb == 0xFFFFFFFF, 'gun at a player: white')
+    events.command({ command = '/xr magic', blocked = false }); frame()
+    check(shared.t.argb == 0xFF50E050, 'magic at a player: coloured')
+    game.flags[300] = 0x02; frame()
+    check(shared.t.argb == 0xFFFFFFFF, 'magic at an NPC: white')
+    loaded_s.by_kind = false; frame()
+    check(shared.t.argb == 0xFF50E050, 'setting off: an NPC coloured too')
+    loaded_s.by_kind = true; game.flags[300] = nil
 end
 
 events.unload()

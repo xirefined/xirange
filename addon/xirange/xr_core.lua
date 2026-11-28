@@ -70,6 +70,21 @@ function core.color(mode, d, my_size, t_size, own)
     return C.white;
 end
 
+-- whether a mode's colours apply to a target of this kind ('mob' a monster, 'pc' a player or a party member, trusts
+-- too, 'other' an NPC, a door, a ??? spot): ranged attacks and ninjutsu act on monsters; magic on monsters and on
+-- players (a cure); nothing on the rest
+function core.applies(mode, kind)
+    if (kind == 'mob') then return true; end
+    return kind == 'pc' and mode == 'magic';
+end
+
+-- an entity's kind from its spawn flags (0x10 a monster, 0x01 a player) and whether it is in your party
+function core.kind(flags, in_party)
+    if (bit.band(flags or 0, 0x10) ~= 0) then return 'mob'; end
+    if (in_party or bit.band(flags or 0, 0x01) ~= 0) then return 'pc'; end
+    return 'other';
+end
+
 -- the mode for the ranged weapon (skill 25 archery: bow; 26 marksmanship: crossbow with bolts, else gun), nil for none
 local function by_gear(ranged_skill, ammo_name)
     if (ranged_skill == 25) then return 'bow'; end

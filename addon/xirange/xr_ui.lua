@@ -58,6 +58,9 @@ local function tab_distance(env, s)
     if (ch) then s.decimals = v; end
     if (done) then env.save(); end
 
+    ch, v = check('Only for what you can act on##xr_kind', s.by_kind ~= false, 'Ranged and ninjutsu colours show only on monsters.\nMagic colours show on monsters and players, party members and trusts too.\nNPCs, doors and the like stay white.\nOff: every target is coloured, as in DistancePlus.');
+    if (ch) then s.by_kind = v; env.save(); end
+
     head('Where');
     ch, v = check('Controlled by xihdui##xr_byx', s.by_xihdui, 'xihdui decides: with its "Distance in the Target window" on, it shows the number there and this overlay steps aside. Off: always this overlay.');
     if (ch) then s.by_xihdui = v; env.save(); end

@@ -113,5 +113,11 @@ if fdat then
     end
 end
 
+-- which targets a mode colours
+check(core.kind(0x10, false) == 'mob' and core.kind(0x01, false) == 'pc' and core.kind(0x0D, false) == 'pc', 'kind: monster, player, you')
+check(core.kind(0x02, true) == 'pc' and core.kind(0x02, false) == 'other' and core.kind(nil, false) == 'other', 'kind: a trust in the party, an NPC')
+check(core.applies('gun', 'mob') and not core.applies('gun', 'pc') and not core.applies('ninjutsu', 'pc'), 'applies: ranged and ninjutsu on monsters only')
+check(core.applies('magic', 'pc') and not core.applies('magic', 'other') and not core.applies('bow', 'other'), 'applies: magic on players too; NPCs never')
+
 print(fails == 0 and ('test_core.lua: %d checks passed'):format(n) or ('test_core.lua: %d of %d FAILED'):format(fails, n))
 os.exit(fails == 0 and 0 or 1)

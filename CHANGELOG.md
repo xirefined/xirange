@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.17 (2026-11-28)
+
+- Colours only for what you can act on (a setting in the Distance tab, on): ranged and ninjutsu colours on monsters,
+  magic colours on monsters and players (party members and trusts too). NPCs, doors and the like are white. Off, every
+  target is coloured, as before and as in DistancePlus.
+
 ## 0.2.16 (2026-11-25)
 
 - `/XR` in capitals works.

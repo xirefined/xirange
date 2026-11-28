@@ -27,6 +27,8 @@ Back to the [README](../README.md). `/xirange` works in place of `/xr`.
 - **Bow, crossbow, gun**: blue for True Shot, green for Square Shot, yellow in reach, white out of reach.
 - **Magic**: green within 20 yalms and both sizes. **Ninjutsu**: green within 16.1 yalms and both sizes.
 - **Plain**: white.
+- With "Only for what you can act on" (on unless you turn it off): ranged and ninjutsu colours only on monsters, magic
+  colours on monsters and players (party members and trusts too). Other targets, such as NPCs and doors, are white.
 
 ## The settings window
 
@@ -35,6 +37,7 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
 **Distance**
 - Colours: the mode, as above. With Auto, the mode in use now is shown under it.
 - Digits: digits after the point (2 is a hundredth of a yalm).
+- Only for what you can act on: as under The colours. Off: every target is coloured.
 - Controlled by xihdui: on, xihdui decides. With its "Distance in the Target window" on, it shows the number there
   and xirange's own number steps aside. Off: xirange always shows its own.
 - Overlay: xirange's own number, in the game's letters (Size 1 is the size of the names in the game's menus) or a
