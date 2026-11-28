@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 (2026-11-28)
+
+- **Windower 4**: xirange runs on Windower too, from its own zip (`xirange-<version>-windower.zip`): the same
+  distance, colours, pet, height and ability lines, calibration log and `/xr learn`, in the game's own letters or a
+  system font. Commands are `//xr`. Windower has no settings window: every setting has a command instead. The
+  distance in the Target window (xihdui) and ximap's tracked distance are Ashita's only, as xihdui and ximap are.
+- **Every setting by name**, on Ashita too: `/xr list [group]` shows them all, `/xr get <name>` says what one does
+  and takes, `/xr set <name> <value>` sets it, `/xr reset <name>` puts it back. Settings that only the window had
+  (the overlay's font, size and place, the ranged bands, the calibration log) can now be set by command.
+- Underneath: the addon is the same code on both loaders (xr_app.lua), reading the game through one small file for
+  each (xr_host_ashita.lua, xr_host_windower.lua); its settings are listed once (xr_settings.lua), for the window,
+  the commands and both settings files.
+
 ## 0.2.18 (2026-11-28)
 
 - "Only for what you can act on" goes further: no colours on a dead monster or one another party has claimed; magic

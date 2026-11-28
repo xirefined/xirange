@@ -1,6 +1,6 @@
 # xirange
 
-How far away your target is, for FINAL FANTASY XI on Ashita v4, coloured so you can tell at a glance whether
+How far away your target is, for FINAL FANTASY XI on Ashita v4 or Windower 4, coloured so you can tell at a glance whether
 you're in range.
 
 ## What you get
@@ -12,21 +12,30 @@ you're in range.
 - The right colours for your job on their own, from your support job too (WAR/NIN gets ninjutsu), or pick one.
 - Which of your abilities reach the target, your pet's distance, and whether you're high or low enough to dodge a
   ground attack.
-- The number wherever you drag it, in the game's own letters or a font you choose.
-- With xihdui loaded, the distance sits in the game's Target window, under the target's name.
-- With ximap loaded, the map shows how far away the thing you're tracking is.
+- The number wherever you put it, in the game's own letters or a font you choose.
+- With xihdui loaded (Ashita), the distance sits in the game's Target window, under the target's name.
+- With ximap loaded (Ashita), the map shows how far away the thing you're tracking is.
 
 ## Requirements
 
-- [Ashita v4](https://www.ashitaxi.com/)
+- [Ashita v4](https://www.ashitaxi.com/) or [Windower 4](https://www.windower.net/)
 
 ## Install
+
+### Ashita
 
 1. Download `xirange-<version>.zip` from [Releases](https://github.com/petreman/xirange/releases) (not the green
    Code button).
 2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
    `HorizonXI\Game`). It lands in `addons\xirange`.
 3. In game: `/addon load xirange`. To load it every time, add that line to your Ashita script.
+
+### Windower
+
+1. Download `xirange-<version>-windower.zip` from [Releases](https://github.com/petreman/xirange/releases).
+2. Extract it into your Windower folder: the one with `Windower.exe` and `addons` in it. It lands in
+   `addons\xirange`.
+3. In game: `//lua load xirange`. To load it every time, add `lua load xirange` to `Windower\scripts\init.txt`.
 
 ## Update
 
@@ -48,6 +57,14 @@ the version number; nothing is downloaded). `/xr update off` turns the check off
 | `/xr pet`, `/xr height`, `/xr abilities` `[on\|off]` | show or hide the extra lines |
 
 `/xirange` works in place of `/xr`. Every command and setting: [docs/commands.md](docs/commands.md).
+
+### On Windower
+
+Type `//xr` in place of `/xr`. There is no settings window: `//xr list` shows every setting and its value, and
+`//xr set <name> <value>` changes one (`//xr set ov_size 2`, `//xr set font Segoe UI`). Settings are kept per
+character in `Windower\addons\xirange\data\settings.xml`. The distance in the Target window and ximap's
+tracked distance need xihdui and ximap, which are for Ashita, so on Windower the number is always on screen. There is
+no update check, and `//xr report` saves the bug report to `data\report.txt` (attach it to the issue).
 
 ## Troubleshooting
 

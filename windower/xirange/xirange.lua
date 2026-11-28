@@ -1,0 +1,117 @@
+--[[
+* xirange for Windower 4 - the distance to your target, coloured for what you can do from there: a bow's, crossbow's
+* or gun's True Shot and Square Shot, magic's and ninjutsu's casting range. Also your pet's distance, the height
+* between you and the target, and which of your abilities reach it. The same addon as on Ashita (xr_app.lua); this
+* file is Windower's: its events, commands, settings file and drawing. Windower has no settings window: every
+* setting has a command (//xr list), and data\settings.xml holds them (per character, as Windower's addons do).
+*
+*   //xr                        what it takes
+*   //xr status                 what xirange sees: the target, sizes, mode, where it draws
+*   //xr list [group] | get <name> | set <name> <value> | reset <name>   every setting, by name
+*   //xr mode <auto | bow | xbow | gun | magic | ninjutsu | plain>   the colour mode (auto: from your job)
+*   //xr pet | height | abilities   the pet's distance, the height, the ability list on or off
+*   //xr decimals <0..12>       digits after the point (12: the test mode)
+*   //xr learn                  what your ranged hits said at which distances (the calibration log)
+*   //xr report                 what a bug report needs (no names), in data\report.txt
+*
+* Files beside it: xr_app.lua, xr_core.lua, xr_settings.lua, xr_gamefont.lua (the same as Ashita's),
+* xr_host_windower.lua (the game, through Windower), xr_draw_windower.lua (drawing). In data\: settings.xml, calib.csv
+* (the calibration log), gamefont.png and the number's letters (read from your game's files each load).
+--]]
+
+_addon.name     = 'xirange';
+_addon.author   = 'petreman';
+_addon.version  = '0.3.0';
+_addon.commands = { 'xirange', 'xr' };
+
+-- (the files beside this one first: xr_core.lua and the rest)
+package.path = windower.addon_path .. '?.lua;' .. package.path;
+
+require('tables');
+require('strings');
+local config = require('config');
+local core   = require('xr_core');
+local S      = require('xr_settings');
+local gf     = require('xr_gamefont');
+local host   = require('xr_host_windower');
+local draw   = require('xr_draw_windower');
+local xapp   = require('xr_app');
+
+local s = config.load(S.defaults('windower'));
+local function say(msg) windower.add_to_chat(207, '[xirange] ' .. msg); end
+local function save() config.save(s); end
+host.say, host.save = say, save;
+local A = xapp.new(host, s);
+local st = A.st;
+
+-- the overlay's and the panel's first places, while the settings have none (0, 0): the number right of the middle,
+-- a third of the way down; the panel toward the right edge
+local function place()
+    local w, h = draw.window_size();
+    if (s.ov_x == 0 and s.ov_y == 0) then s.ov_x, s.ov_y = math.floor(w * 0.62), math.floor(h * 0.30); end
+    if (s.panel_x == 0 and s.panel_y == 0) then s.panel_x, s.panel_y = math.max(0, math.min(1600, w - 300)), math.max(0, math.min(650, h - 200)); end
+    draw.panel_at(s.panel_x, s.panel_y);
+end
+
+local function why_line(out)
+    if (draw.why ~= nil) then out(('the game\'s letters could not be read (%s): the system font stands in.'):format(draw.why)); end
+end
+
+-- a setting changed by a command: the panel goes where it says
+A.changed = function (e) if (e.key == 'panel_x' or e.key == 'panel_y') then draw.panel_at(s.panel_x, s.panel_y); end end;
+
+windower.register_event('load', function ()
+    draw.init(gf, host.font_dat(), host.config_dir(), s);
+    place();
+    say(('xirange %s is on. Type //xr list for its settings.'):format(_addon.version));
+    if (draw.why ~= nil) then say(('The game\'s letters could not be read (%s): a system font shows the number.'):format(draw.why)); end
+end);
+
+-- (another character's settings, read again by Windower's config: placed as on load)
+config.register(s, function () place(); end);
+
+windower.register_event('unload', function ()
+    for _, f in ipairs({ draw.destroy }) do
+        local ok, e = pcall(f);
+        if (not ok) then say(('Unloading: %s'):format(tostring(e))); end
+    end
+end);
+
+local moved_at = nil;
+windower.register_event('prerender', function ()
+    if (not windower.ffxi.get_info().logged_in) then draw.draw('', 0, s); draw.panel({}, s); return; end
+    local now = host.clock();
+    local ok, err = pcall(A.update, now);
+    if (not ok) then st.t, st.d, st.track = 0, 0, nil; end
+    local ok2, err2 = pcall(function () local text, c = A.decide(now); draw.draw(text, c, s); end);
+    local e = (not ok and err) or (not ok2 and err2) or nil;
+    st.err = e ~= nil and (st.err or e) or nil;
+    -- the panel, and where it was dragged to: kept once it has stayed there a second
+    local x, y = draw.panel(A.panel_lines(), s);
+    if (x ~= nil) then
+        if (moved_at == nil or x ~= st.drag_x or y ~= st.drag_y) then moved_at, st.drag_x, st.drag_y = now, x, y;
+        elseif (now - moved_at > 1) then s.panel_x, s.panel_y, moved_at = x, y, nil; save(); end
+    end
+end);
+
+windower.register_event('incoming chunk', function (id, original) A.packet(id, original); end);
+
+windower.register_event('addon command', function (...)
+    local args = { ... };
+    local c, v = args[1] and args[1]:lower(), args[2] and args[2]:lower();
+    local rest = table.concat(args, ' ', 2);
+    if (c == nil or c == 'help') then
+        say('//xr status | list [group] | get <name> | set <name> <value> | reset <name> | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | report');
+    elseif (c == 'status') then A.status(nil, false, why_line);
+    elseif (c == 'report') then
+        local f = io.open(host.config_dir() .. '/report.txt', 'w');
+        if (f == nil) then say('Could not write data\\report.txt.'); return; end
+        f:write(('xirange %s on Windower 4\n'):format(_addon.version));
+        A.status(function (l) f:write(l, '\n'); end, true, why_line);
+        for _, e in ipairs(S.entries('windower')) do f:write(('setting %s = %s\n'):format(e.key, S.show(e, S.get(s, e)))); end
+        f:close();
+        say('What a bug report needs is in Windower\\addons\\xirange\\data\\report.txt (no names in it). Attach it to the issue.');
+    elseif (not A.command(c, v, rest)) then
+        say(('No command %s. //xr help lists them.'):format(c));
+    end
+end);

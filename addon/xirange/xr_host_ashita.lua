@@ -1,0 +1,105 @@
+--[[
+* xirange - the game as Ashita gives it, for xr_app.lua (the host's fields are listed there). Distances are Ashita's
+* squared ones' roots; sizes the game's hitboxes (not Ashita's ModelSize, which can read -1); the height Ashita's Z
+* turned over (its Z runs down, the game's).
+--]]
+
+local bit = require 'bit';
+
+local H = { name = 'ashita' };
+
+local mm = function () return AshitaCore:GetMemoryManager(); end
+
+-- an entity index the game's table has, with an entity there. The number is checked first: Ashita reads past the
+-- table for a larger one, a crash pcall does not catch (it stops the addon).
+function H.valid(i) return i ~= nil and i > 0 and i < 0x900 and GetEntity(i) ~= nil; end
+
+function H.ent(i)
+    local e = mm():GetEntity();
+    return { dist = math.sqrt(e:GetDistance(i)), size = e:GetModelHitboxSize(i), name = e:GetName(i), server = e:GetServerId(i),
+             hpp = e:GetHPPercent(i), flags = e:GetSpawnFlags(i), claim = e:GetClaimStatus(i), up = -e:GetLocalPositionZ(i) };
+end
+
+function H.player()
+    local p = mm():GetPlayer();
+    return { job = p:GetMainJob(), sub = p:GetSubJob(), level = p:GetMainJobLevel() };
+end
+function H.me() return mm():GetParty():GetMemberTargetIndex(0); end
+function H.zone() return mm():GetParty():GetMemberZone(0); end
+function H.my_id() return mm():GetParty():GetMemberServerId(0); end
+function H.pet(me) return mm():GetEntity():GetPetTargetIndex(me); end
+
+-- the target: the main one (index 1 while choosing a sub-target, else 0)
+function H.target()
+    local t = mm():GetTarget();
+    if (t:GetIsSubTargetActive() ~= 0 and t:GetTargetIndex(1) ~= 0) then return t:GetTargetIndex(1); end
+    return t:GetTargetIndex(0);
+end
+function H.raw_target()
+    local t = mm():GetTarget();
+    return ('sub-target %s, targets %s and %s'):format(tostring(t:GetIsSubTargetActive()), tostring(t:GetTargetIndex(0)), tostring(t:GetTargetIndex(1)));
+end
+
+-- the party and alliance: their indexes (a set) and server ids
+function H.party()
+    local party, members, ids = mm():GetParty(), {}, {};
+    for i = 0, 17 do
+        if (party:GetMemberIsActive(i) == 1) then
+            members[party:GetMemberTargetIndex(i)] = true;
+            ids[#ids + 1] = party:GetMemberServerId(i);
+        end
+    end
+    return members, ids;
+end
+
+local function equipped(slot)
+    local inv = mm():GetInventory();
+    local e = inv and inv:GetEquippedItem(slot);
+    if (e == nil or e.Index == 0) then return nil; end
+    local it = inv:GetContainerItem(bit.rshift(bit.band(e.Index, 0xFF00), 8), bit.band(e.Index, 0xFF));
+    if (it == nil or it.Id == 0 or it.Id == 65535) then return nil; end
+    return AshitaCore:GetResourceManager():GetItemById(it.Id), it.Id;
+end
+-- the ranged weapon's skill, the ammunition's name and the weapon's item id (for RNG's mode and the calibration log)
+function H.gear()
+    local rw, id = equipped(2);
+    local ammo = equipped(3);
+    return rw and rw.Skill or 0, ammo and ammo.Name and ammo.Name[1] or nil, id;
+end
+
+-- Your abilities that act on a target (not on yourself alone): job abilities, pet commands, Blood Pacts, Steps.
+-- Their ranges are the game's own (Ashita's resource manager reads them from the game's tables).
+function H.abilities()
+    local p, res = mm():GetPlayer(), AshitaCore:GetResourceManager();
+    local list = {};
+    for id = 0x200, 0x5FF do
+        local a = res:GetAbilityById(id);
+        if (a ~= nil and a.Name ~= nil and a.Name[1] ~= nil and a.Name[1] ~= '' and a.Targets ~= 0 and bit.band(a.Targets, 1) == 0 and
+            (p:HasAbility(a.Id) or (p.HasPetCommand ~= nil and p:HasPetCommand(a.Id)))) then
+            list[#list + 1] = { name = a.Name[1], range = res:GetAbilityRange(a.Id, false), targets = a.Targets };
+        end
+    end
+    return list;
+end
+
+function H.clock() return ashita.time.clock().ms / 1000; end   -- (seconds, the wall clock)
+
+-- xirange's folder in Ashita's config folder (config\addons\xirange), made if not there
+function H.config_dir()
+    local dir = ('%s\\config\\addons\\xirange'):format((AshitaCore:GetInstallPath():gsub('[\\/]+$', '')));
+    if (not ashita.fs.exists(dir)) then ashita.fs.create_directory(dir); end
+    return dir;
+end
+
+-- the game's ROM\119\51.DAT (the letters' sheet), from where Ashita finds the game's files; nil if not found
+function H.font_dat()
+    local res = AshitaCore:GetResourceManager();
+    for _, id in ipairs({ 0, 1, 2, 3, 100, 1000 }) do
+        local ok, p = pcall(res.GetFilePath, res, id);
+        local root = ok and type(p) == 'string' and p:match('^(.*[\\/])[Rr][Oo][Mm][\\/]') or nil;
+        if (root ~= nil) then return root .. 'ROM\\119\\51.DAT'; end
+    end
+    return nil;
+end
+
+return H;

@@ -109,9 +109,10 @@ local function ink_bottom(px, amax, r)
     return r[4] - 1;
 end
 
---[[ Reads the font from `dat` and writes the sheet to `png`. Returns the glyphs: glyphs[char] = { x, y, w, h,
-* base } (base: its baseline, from the cell's top), or nil and why. --]]
-function gf.load(dat, png)
+--[[ Reads the font from `dat` and writes the sheet to `png` (with `dir`, the number's letters each to a file of
+* their own there too). Returns the glyphs: glyphs[char] = { x, y, w, h, base } (base: its baseline, from the cell's
+* top), or nil and why. --]]
+function gf.load(dat, png, dir)
     local f = io.open(dat, 'rb');
     if (f == nil) then return nil, 'cannot open ' .. dat; end
     local s = f:read('*a');
@@ -145,6 +146,21 @@ function gf.load(dat, png)
     -- the period: a small-font glyph at the sheet's top (4 by 11 at 23,13), its ink's bottom on the digits' baseline
     local dot = { 23, 13, 4, 11 };
     glyphs['.'] = { dot[1], dot[2], dot[3], dot[4], base = ink_bottom(px, amax, dot) + 1, small = true };
+    -- (each of the number's letters in a file of its own too, for a loader that draws whole images only (Windower):
+    -- <dir>/<c>.png, the period dot.png; glyphs[c].file says which)
+    if (dir ~= nil) then
+        for c in ('0123456789.'):gmatch('.') do
+            local g = glyphs[c];
+            local cut = {};
+            for y = 0, g[4] - 1 do cut[y] = rows[g[2] + y]:sub(g[1] * 4 + 1, (g[1] + g[3]) * 4); end
+            local file = ('%s/%s.png'):format(dir, c == '.' and 'dot' or c);
+            local o = io.open(file, 'wb');
+            if (o == nil) then return nil, 'cannot write ' .. file; end
+            o:write(gf.png(g[3], g[4], cut));
+            o:close();
+            g.file = file;
+        end
+    end
     return glyphs;
 end
 

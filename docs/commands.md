@@ -1,6 +1,7 @@
 # xirange: every command and setting
 
-Back to the [README](../README.md). `/xirange` works in place of `/xr`.
+Back to the [README](../README.md). `/xirange` works in place of `/xr`. On Windower, type `//xr` (it has no settings
+window, no report on the clipboard and no update check: see below).
 
 ## Commands
 
@@ -17,6 +18,10 @@ Back to the [README](../README.md). `/xirange` works in place of `/xr`.
 | `/xr decimals <0..12>` | digits after the point |
 | `/xr maxdecimal` | switch between 12 digits and 2 |
 | `/xr learn` | where your ranged hits struck true or squarely so far |
+| `/xr list [group]` | every setting and its value (groups: distance, overlay, more, ranged) |
+| `/xr get <name>` | what a setting does, what it takes and its default |
+| `/xr set <name> <value>` | set one (`/xr set ov_size 2`, `/xr set font Segoe UI`, `/xr set gun.sq_hi 7`) |
+| `/xr reset <name>` | put one back to its default |
 | `/xr update [on\|off\|now]` | the check for a newer xirange on GitHub (once a day; it only tells you): on, off, or check now |
 
 ## The colours
@@ -32,7 +37,32 @@ Back to the [README](../README.md). `/xirange` works in place of `/xr`.
   and pets, and on a dead player (Raise). The Abilities list shows an ability green only on a target it can be used
   on. Other targets, such as NPCs and doors, are white.
 
-## The settings window
+## Every setting by name
+
+What `/xr list`, `/xr get` and `/xr set` take. On/off settings also take `toggle`.
+
+| Name | Takes | Default | What it does |
+|---|---|---|---|
+| `mode` | auto, bow, xbow, gun, magic, ninjutsu, plain | auto | The colours: auto (from your job), bow, xbow, gun, magic, ninjutsu or plain. |
+| `decimals` | a whole number from 0 to 12 | 2 | Digits after the point. 2 is a hundredth of a yalm; 12 is a test mode. |
+| `by_kind` | on or off | on | Colours only for what you can act on (a monster you can fight; for magic, players and pets too). Off: every target is coloured. |
+| `by_xihdui` (Ashita only) | on or off | on | Controlled by xihdui: while xihdui shows the distance in the Target window, no overlay of xirange's own. |
+| `ov_font` | game, system | game | The overlay's letters: game (the game's own, read from your game's files) or system (a font installed in Windows). |
+| `ov_size` | a number from 0.5 to 4 | 1.5 | The game's letters' size: 1 is the size of the names in the game's menus. |
+| `ov_x` | a whole number from 0 to 7680 | 0 | Where the number ends, from the screen's left edge, in screen pixels (0 with ov_y 0: placed for you). |
+| `ov_y` | a whole number from 0 to 4320 | 0 | The number's top, from the screen's top edge, in screen pixels. |
+| `font` | a name | Arial | The system font's name (Arial, Segoe UI...), for ov_font system. |
+| `font_size` | a whole number from 8 to 96 | 32 | The system font's height, in screen pixels. |
+| `bold` | on or off | on | The system font in bold. |
+| `show_pet` | on or off | on | Your pet's distance. Green within a command's reach (BST, SMN). Not for DRG's wyvern. |
+| `show_height` | on or off | off | How far the target is above you. Green when far enough to avoid a ground area; red when not. |
+| `show_abilities` | on or off | off | Your abilities that act on a target, green when it is in reach. |
+| `panel_x` (Windower only) | a whole number from 0 to 7680 | 0 | Where the pet, height and ability lines start, from the screen's left edge (0 with panel_y 0: placed for you). They can be dragged. |
+| `panel_y` (Windower only) | a whole number from 0 to 4320 | 0 | The top of the pet, height and ability lines, from the screen's top edge. |
+| `log_hits` | on or off | on | Log your ranged hits (what the game said, how far the target was) to calib.csv, for /xr learn. |
+| `bow.true_lo`, `bow.true_hi`, `bow.sq_lo`, `bow.sq_hi`, and the same for `xbow.` and `gun.` | a number from 0 to 25 | DistancePlus's | the True Shot and Square Shot bands, in yalms before both sizes are added; each stops at its other end |
+
+## The settings window (Ashita)
 
 Every setting has a tooltip. Settings are kept per character in `ashita\config\addons\xirange`.
 
@@ -59,3 +89,13 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
 **Status**
 - The mode, the target, its distance, both sizes, the height, where the number shows, and the distance ximap is
   tracking.
+
+## On Windower
+
+- Commands are `//xr` (`//xirange` too). There is no settings window: every setting above has its name, and
+  `//xr set` changes it. Settings are kept per character in `Windower\addons\xirange\data\settings.xml`.
+- The number goes where `ov_x` and `ov_y` say (it can't be dragged); the pet, height and ability lines can be
+  dragged, and stay where they're left (`panel_x`, `panel_y`).
+- `//xr report` saves what a bug report needs to `data\report.txt` (no names in it); there is no clipboard copy and no
+  update check.
+- Without xihdui and ximap (Ashita's), the number is always on screen and nothing is shared with other addons.

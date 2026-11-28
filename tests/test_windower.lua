@@ -1,0 +1,277 @@
+-- xirange's Windower 4 build run with a stand-in Windower (no game): load, frames with and without a target, the
+-- colours, the overlay (the game's letters from your game's files when this PC has them, else the system font), the
+-- pet, height and ability lines and dragging them, a job change, an action packet, every setting by command, the
+-- report, unload. ffi is taken away first, as Windower's Lua has none. Run: luajit test_windower.lua (from tests\).
+package.loaded.ffi, package.preload.ffi = nil, function () error('no ffi on Windower') end
+package.path = '../windower/xirange/?.lua;../addon/xirange/?.lua;' .. package.path
+local tmp = os.getenv('TMPDIR') or '/tmp'
+local addon_path = tmp .. '/xr_test_windower/'
+os.execute(('rm -rf %s && mkdir -p %s'):format(addon_path, addon_path))
+local real_open = io.open
+io.open = function (p, m) return real_open((p:gsub('\\', '/')), m) end   -- (Windows paths, run on Linux)
+local GAME = '/mnt/f/Games/steamapps/common/FFXINA/SquareEnix/FINAL FANTASY XI/'
+local f0 = real_open(GAME .. 'ROM/119/51.DAT', 'rb')
+local have_game = f0 ~= nil
+if f0 then f0:close() end
+
+local fails, n = 0, 0
+local function check(c, msg) n = n + 1; if not c then fails = fails + 1; io.write('FAIL  ', msg, '\n') end end
+
+-- Windower's libraries the addon uses
+package.loaded.tables, package.loaded.strings = true, true
+local saved, conf_fns = 0, {}
+package.loaded.config = {
+    load = function (d) local function copy(t) local o = {} for k, v in pairs(t) do o[k] = type(v) == 'table' and copy(v) or v end return o end return copy(d) end,
+    save = function () saved = saved + 1 end,
+    register = function (_, fn) conf_fns[#conf_fns + 1] = fn end,
+}
+local made = { images = {}, texts = {} }
+local function obj(kind)
+    local o = { shown = false, x = 0, y = 0 }
+    function o:show() self.shown = true end
+    function o:hide() self.shown = false end
+    function o:pos(x, y) if x == nil then return self.x, self.y end self.x, self.y = x, y end
+    function o:destroy() self.destroyed = true end
+    function o:color(r, g, b) self.rgb = { r, g, b } end
+    function o:alpha(a) self.a = a end
+    function o:path(p) self.file = p end
+    function o:size(w, h) if kind == 'images' then self.w, self.h = w, h else self.fsize = w end end
+    function o:text(t) self.t = t end
+    function o:font(f) self.family = f end
+    function o:bold(b) self.isbold = b end
+    function o:extents() return #(self.t or '') * 10, 20 end
+    made[kind][#made[kind] + 1] = o
+    return o
+end
+package.loaded.images = { new = function (st) local o = obj('images'); o.file = st and st.texture and st.texture.path; return o end }
+package.loaded.texts = { new = function (_, st) local o = obj('texts'); if st and st.pos then o.x, o.y = st.pos.x, st.pos.y end return o end }
+package.loaded.resources = {
+    items = { [17188] = { en = 'Rapid Bow', skill = 25 }, [17320] = { en = 'Iron Arrow' }, [17326] = { en = 'Bronze Bolt' } },
+    job_abilities = {
+        [35] = { en = 'Provoke', type = 'JobAbility', range = 9, targets = { Enemy = true } },
+        [36] = { en = 'Berserk', type = 'JobAbility', range = 0, targets = { Self = true } },   -- (self only: left out)
+        [60] = { en = 'Curing Waltz', type = 'Waltz', range = 9, targets = { Party = true } },  -- (not a type listed: left out)
+        [96] = { en = 'Shadowbind', type = 'JobAbility', range = 9, targets = { Enemy = true } },
+    },
+}
+bit = require('bit')
+
+-- the game: you (index 1, size 0.6), a target (index 300), a pet (index 1800)
+local game = { logged_in = true, job = 17, sub = 13, level = 99, target = 0, sub_target = 0,
+               mobs = { [1] = { index = 1, id = 0x0100ABCD, name = 'Me', distance = 0, model_size = 0.6, z = 0, hpp = 100, is_npc = false, spawn_type = 13, pet_index = nil },
+                        [300] = { index = 300, id = 0x01000300, name = 'Olden Treant', distance = 25.0, model_size = 1.0, z = 9, hpp = 100, is_npc = true, spawn_type = 16, claim_id = 0 },
+                        [1800] = { index = 1800, id = 0x01000700, name = 'Pet', distance = 9.0, model_size = 1.7, z = 0, hpp = 100, is_npc = true, spawn_type = 16 } },
+               equip = {}, bags = {}, abilities = { 35, 36, 60 } }
+local events, said, chat_colours = {}, {}, {}
+_addon = {}
+windower = {
+    addon_path = addon_path,
+    ffxi_path = have_game and (GAME:gsub('/', '\\')) or nil,
+    register_event = function (ev, fn) events[ev] = fn end,
+    add_to_chat = function (c, m) said[#said + 1] = m; chat_colours[c] = true end,
+    dir_exists = function () return false end,
+    create_dir = function (d) os.execute('mkdir -p "' .. (d:gsub('\\', '/')) .. '"') return true end,
+    get_windower_settings = function () return { x_res = 3840, y_res = 2160, ui_x_res = 1280, ui_y_res = 720 } end,
+    ffxi = {
+        get_info = function () return { logged_in = game.logged_in, zone = 102 } end,
+        get_player = function () return game.logged_in and { index = 1, id = 0x0100ABCD, name = 'Me', main_job_id = game.job, sub_job_id = game.sub, main_job_level = game.level } or nil end,
+        get_mob_by_index = function (i) return game.mobs[i] end,
+        get_mob_by_target = function (k)
+            local i = (k == 't' and game.target) or (k == 'st' and game.sub_target) or 0
+            return i ~= 0 and game.mobs[i] or nil
+        end,
+        get_party = function () return { p0 = { id = 0x0100ABCD, mob = game.mobs[1] } } end,
+        get_items = function (a, b)
+            if a == 'equipment' then return game.equip end
+            return game.bags[a .. ':' .. b]
+        end,
+        get_abilities = function () return { job_abilities = game.abilities } end,
+    },
+}
+local real_clock = os.clock
+local now = 100
+os.clock = function () return now end
+
+dofile('../windower/xirange/xirange.lua')
+check(_addon.name == 'xirange' and _addon.commands[2] == 'xr', 'loads: name and the //xr command')
+-- (one version: the Windower file says the Ashita file's)
+local af = real_open('../addon/xirange/xirange.lua', 'rb'); local atext = af:read('*a'); af:close()
+check(atext:match("addon.version%s*=%s*'([^']+)'") == _addon.version, 'the version is the Ashita file\'s (' .. _addon.version .. ')')
+events.load()
+local function frame(dt) now = now + (dt or 0.016); events.prerender() end
+local function said_has(p) for _, m in ipairs(said) do if m:find(p, 1, true) then return true end end return false end
+local function cmd(...) said = {}; events['addon command'](...) end
+local function shown_imgs() local k = 0 for _, i in ipairs(made.images) do if i.shown and not i.destroyed then k = k + 1 end end return k end
+local font, panel = made.texts[1], made.texts[2]
+check(font ~= nil and panel ~= nil, 'the system font and the panel made')
+check(not have_game or #made.images == 16, 'the game\'s letters read from the game\'s files: 16 images made')
+check(have_game or said_has('could not be read'), 'no game files: said so, the system font stands in')
+local s = package.loaded.config and nil
+-- (the overlay placed: right of the middle, a third down)
+cmd('get', 'ov_x')
+check(said_has('ov_x: ' .. math.floor(3840 * 0.62)), 'the overlay placed on first load (' .. tostring(said[1]) .. ')')
+
+-- no target: nothing on screen
+frame()
+check(shown_imgs() == 0 and not font.shown, 'no target: no overlay')
+
+-- a target 5 yalms off (COR: gun mode): its number on screen, True Shot blue
+game.target = 300
+frame(); frame()
+if have_game then
+    check(shown_imgs() == 4, 'target: "5.00" in four letters (got ' .. shown_imgs() .. ')')
+    local i = made.images[1]
+    check(i.rgb and i.rgb[1] == 0x5A and i.rgb[2] == 0xA0 and i.rgb[3] == 0xFF and i.a == 255, 'COR at 3.40 past the sizes: True Shot blue')
+    check(i.file and i.file:find('5.png', 1, true), 'the first letter is 5.png')
+    local d = made.images[2]
+    check(d.file and d.file:find('dot.png', 1, true), 'then the period, dot.png')
+    -- (the files there, as the images library loads them)
+    local g5 = real_open((i.file:gsub('\\', '/')), 'rb')
+    check(g5 ~= nil and g5:read(8) == '\137PNG\r\n\26\n', '5.png written, a PNG')
+    if g5 then g5:close() end
+else
+    check(font.shown and font.t == '5.00', 'target: "5.00" in the system font')
+end
+
+-- the system font, by command; and back
+cmd('set', 'ov_font', 'system')
+frame()
+check(font.shown and font.t == '5.00' and shown_imgs() == 0, 'ov_font system: the number in the system font')
+check(font.rgb and font.rgb[1] == 0x5A, 'and still True Shot blue')
+check(font.x == math.floor(3840 * 0.62) - 40, 'its right end at ov_x (got ' .. font.x .. ')')
+cmd('set', 'font', 'Segoe', 'UI')
+frame()
+check(font.family == 'Segoe UI', 'a font name with a space (got ' .. tostring(font.family) .. ')')
+cmd('set', 'ov_font', 'game')
+frame()
+check(not have_game or (shown_imgs() == 4 and not font.shown), 'back to the game\'s letters')
+
+-- nothing to act on: an NPC (not coloured, by_kind on), then by_kind off
+game.mobs[300].spawn_type, game.mobs[300].is_npc = 2, true
+cmd('set', 'ov_font', 'system'); frame()
+check(font.rgb[1] == 255 and font.rgb[2] == 255, 'an NPC: white')
+cmd('set', 'by_kind', 'off'); frame()
+check(font.rgb[1] == 0x5A, 'by_kind off: coloured anyway')
+cmd('set', 'by_kind', 'on')
+game.mobs[300].spawn_type = 16
+-- another party's claim: white
+game.mobs[300].claim_id = 0x0100FFFF
+frame()
+check(font.rgb[1] == 255, 'claimed by another party: white')
+game.mobs[300].claim_id = 0x0100ABCD
+frame()
+check(font.rgb[1] == 0x5A, 'claimed by you: coloured')
+
+-- the pet, height and ability lines
+cmd('height', 'on')
+frame()
+check(panel.shown and panel.t:find('Height  %+9.00') ~= nil, 'height: +9.00 (z larger is higher) (got ' .. tostring(panel.t) .. ')')
+check(panel.t:find('\\cs(80,224,80)', 1, true) ~= nil, 'far enough above: green')
+check(panel.t:find('Pet') == nil, 'no pet yet')
+game.mobs[1].pet_index = 1800
+frame()
+check(panel.t:find('Pet  3.00', 1, true) ~= nil, 'the pet: 3.00 (got ' .. tostring(panel.t) .. ')')
+cmd('abilities', 'on')
+now = now + 3; frame()
+check(panel.t:find('Provoke', 1, true) ~= nil and panel.t:find('Berserk', 1, true) == nil and panel.t:find('Curing Waltz', 1, true) == nil,
+      'abilities: Provoke listed; self-only and other types left out')
+-- (Provoke: range step 9, 9 x 1.377778 = 12.4 yalms, plus both sizes: in reach at 5)
+check(panel.t:find('\\cs(80,224,80)Provoke', 1, true) ~= nil, 'Provoke in reach: green')
+-- dragged elsewhere: kept once it stays a second
+panel.x, panel.y = 1000, 400
+frame(); local before = saved
+frame(1.5)
+check(saved > before, 'the panel dragged: saved')
+cmd('get', 'panel_x')
+check(said_has('panel_x: 1000'), 'panel_x is where it was dragged (' .. tostring(said[1]) .. ')')
+cmd('set', 'panel_y', '500')
+check(panel.y == 500, 'panel_y set by command: the panel goes there')
+cmd('pet', 'off'); cmd('height', 'off'); cmd('abilities', 'off')
+frame()
+check(not panel.shown, 'all three off: no panel')
+
+-- every setting by command
+cmd('list')
+check(said_has('distance: mode auto') and said_has('ranged:') and said_has('bow.true_lo 6.02'), 'list: every group, the bands\' defaults')
+check(not said_has('by_xihdui'), 'list: no xihdui setting on Windower')
+cmd('set', 'decimals', '13')
+check(said_has('takes a whole number from 0 to 12'), 'decimals 13 refused, with what it takes')
+cmd('set', 'decimals', '3'); frame()
+check(font.t == '5.000', 'decimals 3: "5.000"')
+cmd('set', 'bow.true_lo', '20')
+check(said_has('bow.true_lo: 9.52'), 'a band stops at its other end (9.52)')
+cmd('reset', 'bow.true_lo')
+cmd('get', 'bow.true_lo')
+check(said_has('bow.true_lo: 6.02'), 'reset: the default again')
+cmd('set', 'nonesuch', '1')
+check(said_has('No setting named nonesuch'), 'an unknown setting: said so')
+cmd('set', 'by_xihdui', 'off')
+check(said_has('No setting named by_xihdui'), 'an Ashita-only setting: not on Windower')
+cmd('mode', 'magic'); frame()
+check(font.rgb[1] == 0x50 and font.rgb[2] == 0xE0, 'mode magic: in casting range, green')
+cmd('bogus')
+check(said_has('No command bogus'), 'an unknown command: said so')
+
+-- RNG: the mode from the ranged weapon
+cmd('mode', 'auto')
+game.job, game.sub = 11, 0
+game.equip = { range = 1, range_bag = 0, ammo = 2, ammo_bag = 0 }
+game.bags['0:1'] = { id = 17188 }; game.bags['0:2'] = { id = 17320 }
+now = now + 1; frame()
+cmd('status')
+check(said_has('mode bow (auto)'), 'RNG with a bow: bow mode (' .. tostring(said[1]) .. ')')
+
+-- an action packet: a ranged hit of yours, logged for /xr learn
+local core = require('xr_core')
+local function action(actor, target, msg)
+    -- (category 2; one target; one action with message msg) built as core.action reads it
+    local bytes = {}
+    local function put(pos, nbits, v) for b = 0, nbits - 1 do bytes[pos + b] = math.floor(v / 2 ^ b) % 2 end end
+    for i = 0, 400 do bytes[i] = 0 end
+    put(40, 32, actor); put(72, 10, 1); put(82, 4, 2); put(150, 32, target); put(182, 4, 1); put(230, 10, msg)
+    local out = {}
+    for i = 0, 49 do local v = 0 for b = 0, 7 do v = v + (bytes[i * 8 + b] or 0) * 2 ^ b end out[#out + 1] = string.char(v) end
+    return table.concat(out)
+end
+local a = core.action(action(0x0100ABCD, 0x01000300, 577))
+check(a ~= nil and a.category == 2 and a.actor == 0x0100ABCD and a.target == 0x01000300 and a.message == 577, 'the test packet reads back')
+events['incoming chunk'](0x28, action(0x0100ABCD, 0x01000300, 577))
+local cf = real_open(addon_path .. 'data/calib.csv', 'r')
+check(cf ~= nil and cf:read('*a'):find('577', 1, true) ~= nil, 'a ranged hit of yours: logged in data\\calib.csv')
+if cf then cf:close() end
+cmd('learn')
+check(said_has('Bow: 1 hits'), 'learn: the hit counted')
+
+-- the report: no names
+cmd('report')
+local rf = real_open(addon_path .. 'data/report.txt', 'r')
+local rtext = rf and rf:read('*a') or ''
+if rf then rf:close() end
+check(rtext:find('Windower 4', 1, true) and rtext:find('setting decimals = 3', 1, true), 'report: written, with the settings')
+check(not rtext:find('Olden Treant', 1, true), 'report: no target name')
+
+-- logged out: nothing drawn
+game.logged_in = false
+frame()
+check(not font.shown and shown_imgs() == 0 and not panel.shown, 'logged out: nothing on screen')
+game.logged_in = true
+-- another character: Windower's config reads it again, placed
+for _, fn in ipairs(conf_fns) do fn() end
+check(#conf_fns == 1, 'settings: a refresh registered')
+
+events.unload()
+check(font.destroyed and panel.destroyed, 'unload: the texts destroyed')
+check(not have_game or made.images[1].destroyed, 'unload: the images destroyed')
+
+-- (docs/commands.md lists every setting by its name)
+local S = require('xr_settings')
+local df = real_open('../docs/commands.md', 'rb'); local doc = df:read('*a'); df:close()
+for _, e in ipairs(S.list) do
+    -- (the bands as a group: bow.true_lo and the rest, "the same for `xbow.` and `gun.`")
+    local name = e.band and (e.band[1] == 'bow' and e.key or e.band[1] .. '.') or e.key
+    check(doc:find('`' .. name .. (e.band and e.band[1] ~= 'bow' and '' or '`'), 1, true) ~= nil, 'docs/commands.md lists ' .. e.key)
+end
+
+os.clock = real_clock
+io.write(('test_windower.lua: %d checks%s\n'):format(n, fails == 0 and ' passed' or (', %d FAILED'):format(fails)))
+os.exit(fails == 0 and 0 or 1)

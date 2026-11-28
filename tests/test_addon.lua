@@ -351,6 +351,34 @@ do
     game.flags[300] = nil
 end
 
+-- every setting by name, on Ashita too (xr_settings.lua): the window's settings and the commands' are one list
+said = {}
+events.command({ command = '/xr set font Segoe UI', blocked = false })
+check(loaded_s.font.font_family == 'Segoe UI', '/xr set font: a name with a space (got ' .. tostring(loaded_s.font.font_family) .. ')')
+events.command({ command = '/xr set by_xihdui off', blocked = false })
+check(loaded_s.by_xihdui == false, '/xr set by_xihdui off: an Ashita setting')
+events.command({ command = '/xr set gun.sq_hi 7.5', blocked = false })
+check(loaded_s.bands.gun and loaded_s.bands.gun.sq_hi == 7.5, '/xr set gun.sq_hi: the band kept as the window keeps it')
+events.command({ command = '/xr reset gun.sq_hi', blocked = false })
+check(loaded_s.bands.gun == nil, '/xr reset gun.sq_hi: back to the defaults, none kept')
+said = {}
+events.command({ command = '/xr set panel_x 5', blocked = false })
+check(table.concat(said, '\n'):find('No setting named panel_x') ~= nil, 'a Windower-only setting: not on Ashita')
+-- (each setting the window sets is one the list has)
+local S = require('xr_settings')
+local uf = real_open('../addon/xirange/xr_ui.lua', 'rb'); local uitext = uf:read('*a'); uf:close()
+local seen = 0
+for key in uitext:gmatch('[^%w_]s%.([%a_]+)%s*=[^=]') do
+    seen = seen + 1
+    check(S.find(key, 'ashita') ~= nil, 'the window\'s setting ' .. key .. ' is on the list')
+end
+for key in uitext:gmatch('s%.font%.([%a_]+)%s*=[^=]') do
+    local found = false
+    for _, e in ipairs(S.list) do if e.path[1] == 'font' and e.path[2] == key then found = true end end
+    check(found, 'the window\'s font setting ' .. key .. ' is on the list')
+end
+check(seen >= 10, 'the window\'s settings found to compare (' .. seen .. ')')
+
 events.unload()
 check(share_closed and font_obj.destroyed and (not have_game or prims[1].destroyed), 'unload: the block let go, the overlay destroyed')
 

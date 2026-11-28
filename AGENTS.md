@@ -4,12 +4,13 @@ The guide for people is [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What it is
 
-An [Ashita v4](https://www.ashitaxi.com/) addon: the distance to your target for FINAL FANTASY XI, coloured by range, shown on its own or in the Target window through xihdui. Lua only: no DLL, nothing built. **No game file is changed.** Details:
+An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.net/) addon: the distance to your target for FINAL FANTASY XI, coloured by range, shown on its own or in the Target window through xihdui. Lua only: no DLL, nothing built. **No game file is changed.** Details:
 [TECHNICAL.md](TECHNICAL.md). One of a suite of six that work alone or together: xihdui, ximap, xirange, xiperf, imguiscale, xikeys.
 
 | Folder | Contents |
 |---|---|
-| `addon/xirange/` | Lua (LuaJIT): `xr_core.lua` the rules, `xirange.lua` the addon, `xr_ui.lua` settings, `xr_overlay.lua` drawing, `xr_hdui.lua` and `xr_share.lua` the link to xihdui, `xr_gamefont.lua` the game's letters |
+| `addon/xirange/` | Ashita's build (LuaJIT) and the shared files: `xr_app.lua` the addon (both loaders), `xr_core.lua` the rules, `xr_settings.lua` every setting, `xr_gamefont.lua` the game's letters; Ashita's own: `xirange.lua` the entry, `xr_host_ashita.lua` the game, `xr_ui.lua` the window, `xr_overlay.lua` drawing, `xr_hdui.lua` and `xr_share.lua` the link to xihdui |
+| `windower/xirange/`, `windower/MANIFEST` | Windower 4's build (plain Lua 5.1): `xirange.lua` the entry, `xr_host_windower.lua` the game, `xr_draw_windower.lua` drawing; MANIFEST lists every file its zip takes |
 | `tests/`, `tools/` | tests, installing, the release zip |
 | `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua` | shared by the six, the same file in each: change them in xihdui, then run `python tools/suite.py sync` there |
 
@@ -24,12 +25,17 @@ An [Ashita v4](https://www.ashitaxi.com/) addon: the distance to your target for
 
 | Check | Command | Who |
 |---|---|---|
-| Lua tests | `bash tests/run.sh` (needs luajit; WSL on Windows) | anyone |
-| The tests, then copies the addon to Ashita | `tools\install.ps1` | anyone with Ashita |
+| Lua tests (both builds) | `bash tests/run.sh` (needs luajit; WSL on Windows) | anyone |
+| The tests, then copies the addon to Ashita (or Windower: `-Windower <folder>`) | `tools\install.ps1` | anyone with Ashita or Windower |
 
 GitHub runs the checks marked anyone, and refuses game files and built files. Installing: `tools\install.ps1`.
 
 ## Rules specific to xirange
+
+- One addon on two loaders: logic goes in `xr_app.lua` or `xr_core.lua`; loader calls only in the entry files and the
+  hosts (`xr_host_*.lua`, Windower's drawing). A new setting goes in `xr_settings.lua` (and `docs/commands.md`'s table).
+- What Windower gets is plain Lua 5.1 (`tests/lua51_check.lua`): no ffi, goto or `\x` escapes there. A new shared file
+  goes in `windower/MANIFEST`.
 
 - Every number (range bands, sizes) has a source in TECHNICAL.md, "Where the numbers come from". A new one needs its own; what is not
   yet known is in "Open questions". Don't present a guess as measured.

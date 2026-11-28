@@ -1,0 +1,8 @@
+windower/xirange/xirange.lua
+windower/xirange/xr_host_windower.lua
+windower/xirange/xr_draw_windower.lua
+addon/xirange/xr_app.lua
+addon/xirange/xr_core.lua
+addon/xirange/xr_settings.lua
+addon/xirange/xr_gamefont.lua
+addon/xirange/LICENSE-DistancePlus.txt

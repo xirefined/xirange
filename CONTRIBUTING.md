@@ -18,7 +18,8 @@ form there too.
 
 **Using an AI assistant?** It reads [AGENTS.md](AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves; else point it there).
 
-- **The addon** is Lua: edit it in Ashita's folder or copy it there, then `/addon reload xirange`.
+- **The addon** is Lua, one addon for Ashita and Windower (TECHNICAL.md, How it works): copy it to the game with
+  `tools\install.ps1`, then `/addon reload xirange` (Ashita) or `//lua reload xirange` (Windower).
 - **Tests:** `bash tests/run.sh` (LuaJIT). GitHub runs them on every pull request.
 - A pull request says what it fixes or does better, how it was checked, and the lines for the changelog. AI-written code is accepted if it is stated
   and has been run.

@@ -5,6 +5,22 @@ what it does and how to install it, see [README.md](README.md).
 
 ## How it works
 
+- **Two loaders, one addon.** The addon itself is `xr_app.lua`, the same on Ashita v4 and Windower 4: what is known
+  each frame, the colour, who draws it, the panel's lines, `/xr status`, the calibration log, the commands. It reads
+  the game through a host: `xr_host_ashita.lua` (Ashita's managers) or `xr_host_windower.lua` (Windower's mobs and
+  resources), which give it the same plain numbers (distances in yalms, sizes, the height with larger higher, spawn
+  kinds as the game's flags, ability ranges in yalms and targets as the game's bits). Each loader's entry file
+  (`addon/xirange/xirange.lua`, `windower/xirange/xirange.lua`) wires up its events, its settings file and its drawing.
+  The rules (`xr_core.lua`) and the game's letters (`xr_gamefont.lua`) are shared unchanged.
+- **One list of settings** (`xr_settings.lua`): each setting's name, kind, range, default and help. The commands
+  (`/xr list`, `get`, `set`, `reset`), both loaders' defaults and the docs' table go by it, and a test checks that every
+  setting the Ashita window sets is on it.
+- **Windower's Lua** is plain Lua 5.1 with its bit library: no ffi, no LuaJIT extensions. The files it gets
+  (`windower/MANIFEST`) are checked for those (`tests/lua51_check.lua`). What needs ffi (the shared block with xihdui
+  and ximap, the suite's update check and clipboard report) is Ashita's only.
+- **Windower's drawing**: its images library draws whole images, not parts of one, so the game's letters are written
+  one image each (`data\0.png` to `9.png`, `dot.png`) from the same sheet, each load.
+
 - Each frame xirange reads your target (Ashita's target manager: the main target, index 1 while choosing a
   sub-target, else index 0), its distance (the entity's distance, squared, centre to centre: its square root is
   shown), both model sizes (the entity's `ModelHitboxSize`), the height between you (the entities' Z), your job and pet.
@@ -74,7 +90,7 @@ what it does and how to install it, see [README.md](README.md).
 | Magic / ninjutsu casting range | 20 / 16.1 yalms, plus both sizes; 0.1 more for a target over 2.0 big | DistancePlus (its extra cases for sizes 4.4 and 5.3 can never apply: those are over 2.0, so xirange does what it does, 0.1 more) |
 | Pet command reach | 4 yalms, plus both sizes; 0.1 more for a pet over 1.6 | DistancePlus |
 | Height | 8.5 above, 7.5 below | DistancePlus |
-| Abilities' ranges | per ability | the game's own tables, through Ashita's `GetAbilityRange` (DistancePlus scales the game's range index by a table of its own; Ashita reads the true range) |
+| Abilities' ranges | per ability | Ashita: the game's own tables, through Ashita's `GetAbilityRange`. Windower: its resources give the game's range index, scaled by DistancePlus's table (2: 1.55 ... 12: 1.667), as DistancePlus does on Windower |
 | Ranged hit messages | 352 hit, 576 squarely (!), 577 strikes true (!!) | the game's action messages (the log's "!!"/"!" since the 10 Nov 2009 update: FFO wiki) |
 
 Cross-checks, not used directly:
@@ -98,27 +114,35 @@ settings window (Ranged tab).
   positive height. Check with `/xr status` below a target that is clearly higher.
 - **Where the game drops a target by itself**: no public source found. Walk away from a target until the game lets
   it go, a few times; `/xr status` lists the distances (the largest first).
-- **Model size**: Ashita's entity `ModelHitboxSize` is used, the size DistancePlus reads as Windower's `model_size`.
+- **Model size**: Ashita's entity `ModelHitboxSize` is used, the size DistancePlus reads as Windower's `model_size`
+  (xirange on Windower reads `model_size` itself).
   (`ModelSize` can read -1.00 for every entity; the hitbox size reads 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status` shows both sizes.
 - **Calibrating on a private server**: LandSandBoat decides True Shot and Square Shot by its own rules (a bow's shot
   "hit squarely" at about 1.3 yalms there, inside DistancePlus's no-bonus range), so only retail hits say what the bands
   are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.
 - **Short and long bows**: one band for both, as in DistancePlus; the log will show whether they differ.
+- **Windower, in game**: the Windower build is tested under a stand-in Windower (`tests/test_windower.lua`), not yet
+  in the game: where `windower.ffxi_path` points, the ability ranges against Ashita's, the spawn kinds, the panel's
+  dragging.
 
 ## Build, test, release
 
 ```
-tools\install.ps1 [-Ashita <ashita folder>]
+tools\install.ps1 [-Ashita <ashita folder>] [-Windower <Windower folder>]
 ```
 
-runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`. `bash tools/release.sh` (in WSL)
-runs the tests and packs `build/release/xirange-<version>.zip`, the file to attach to a GitHub release tagged
-`v<version>`.
+runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`, or with `-Windower` (alone) to
+`Windower\addons\xirange` (both when both are given). `bash tools/release.sh` (in WSL) runs the tests and packs
+`build/release/xirange-<version>.zip` (Ashita) and `xirange-<version>-windower.zip` (Windower), the files to attach to
+a GitHub release tagged `v<version>`.
 
 ## Files
 
-- `addon/xirange/xirange.lua`: events, commands, drawing.
-- `addon/xirange/xr_core.lua`: the numbers and rules (no Ashita calls).
+- `addon/xirange/xirange.lua`: Ashita's entry: events, the window's panel and drag handle, drawing.
+- `addon/xirange/xr_app.lua`: the addon itself, on both loaders (no loader calls).
+- `addon/xirange/xr_host_ashita.lua`: the game as Ashita gives it.
+- `addon/xirange/xr_settings.lua`: every setting, declared once (no loader calls).
+- `addon/xirange/xr_core.lua`: the numbers and rules (no loader calls).
 - `addon/xirange/xr_ui.lua`: the settings window.
 - `addon/xirange/xr_share.lua`: the shared block.
 - `addon/xirange/xr_hdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance.
@@ -129,6 +153,12 @@ runs the tests and packs `build/release/xirange-<version>.zip`, the file to atta
 - `addon/xirange/xireport.lua`: the suite's bug report, `/xr report` (the same file in every suite addon, with
   `tests/test_xireport.lua`; copied unchanged from xihdui, edit it there). Paths, the Windows user name and your
   character's name are taken out of every line; xirange leaves the target's name and id out itself.
+- `windower/xirange/xirange.lua`: Windower's entry: events, commands, its settings file.
+- `windower/xirange/xr_host_windower.lua`: the game as Windower gives it.
+- `windower/xirange/xr_draw_windower.lua`: drawing on Windower (its images and texts libraries).
+- `windower/MANIFEST`: the files the Windower zip and install take (the shared ones from `addon/xirange/`).
+- `tests/test_windower.lua`: the Windower build under a stand-in Windower, ffi taken away. `tests/lua51_check.lua`:
+  the Windower files use only plain Lua 5.1.
 - `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from
   this PC's game files, when there); xihdui's newest copy and the shared block, Windows stood in for; and the addon
   under a stand-in Ashita.
