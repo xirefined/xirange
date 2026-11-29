@@ -5,7 +5,7 @@ The guide for people is [CONTRIBUTING.md](CONTRIBUTING.md).
 ## What it is
 
 An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.net/) addon: the distance to your target for FINAL FANTASY XI, coloured by range, shown on its own or in the Target window through xihdui. Lua only: no DLL, nothing built. **No game file is changed.** Details:
-[TECHNICAL.md](TECHNICAL.md). One of a suite of six that work alone or together: xihdui, ximap, xirange, xiperf, imguiscale, xikeys.
+[TECHNICAL.md](TECHNICAL.md). One of a suite of seven that work alone or together: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys.
 
 | Folder | Contents |
 |---|---|
