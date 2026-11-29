@@ -120,4 +120,33 @@ function H.font_dat()
     return root .. 'ROM\\119\\51.DAT';
 end
 
+--[[ xirange's own DLL (dll/windower/xr_native.c, beside this file as xirange-<version>-windower.dll): the shared block
+* xihdui reads (Local\xirange_<pid>) and the game's loaded modules, for finding xihdui. Windower's Lua has no ffi.
+* H.native(version): the module, or nil and why not. --]]
+function H.native(version)
+    local path = windower.addon_path .. ('xirange-%s-windower.dll'):format(version);
+    local open, why = package.loadlib(path, 'luaopen_xirange');
+    if (open == nil) then return nil, tostring(why); end
+    local ok, n = pcall(open);
+    if (not ok or type(n) ~= 'table') then return nil, tostring(n); end
+    return n;
+end
+
+-- what xr_xihdui.lua asks (the system layer) and xr_app.lua writes (the shared block), from the module
+function H.attach(n, hd)
+    hd.use({
+        count = n.count,
+        modules = n.modules,
+        proc = function (h, name)
+            local p = n.proc(h, name);
+            return p ~= nil and function () return n.call(p); end or nil;
+        end,
+    });
+    H.hd = hd;
+    H.share = {
+        write = function (t, flags) return n.share_write(t.index, t.dist, t.argb, t.text, flags); end,
+        close = n.share_close,
+    };
+end
+
 return H;

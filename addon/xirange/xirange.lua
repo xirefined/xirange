@@ -25,7 +25,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.3.6';
+addon.version   = '0.3.7';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -39,6 +39,7 @@ local core     = require 'xr_core';
 local S        = require 'xr_settings';
 local ui       = require 'xr_ui';
 local hd       = require 'xr_xihdui';
+hd.use(require 'xr_xihdui_ffi');
 local share    = require 'xr_share';
 local ov       = require 'xr_overlay';
 local gf       = require 'xr_gamefont';

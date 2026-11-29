@@ -49,7 +49,7 @@ local function bg_prim() for _, p in ipairs(prims) do if not p.texture then retu
 -- xihdui: whether it is showing the distance in the Target window (its own setting)
 local xihdui_showing, xihdui_controls = true, nil   -- (controls: nil, an xihdui before 0.14.14, that cannot say)
 package.loaded.xr_xihdui = { names = { 'xihdui-0.14.0.dll' }, showing = function () return xihdui_showing end,
-                           controls = function () return xihdui_controls end }
+                           controls = function () return xihdui_controls end, use = function () end }
 -- the shared block: what was last written
 local shared, share_closed = nil, false
 package.loaded.xr_share = { write = function (t, flags) shared = { t = t, flags = flags } return true end,

@@ -101,6 +101,27 @@ windower = {
         get_abilities = function () return { job_abilities = game.abilities } end,
     },
 }
+-- xirange's DLL (xirange-<version>-windower.dll), stood in for: what it wrote to the shared block, and the game's
+-- modules (xihdui-0.17.2-windower.dll among them: its xh_distance_on and xh_targetrow)
+local native = { writes = {}, closed = false, on = 0, row = 100, asked = nil }
+local XH = {}
+package.loadlib = function (path, fn)
+    native.asked = path
+    if fn ~= 'luaopen_xirange' then return nil, 'no ' .. fn end
+    return function ()
+        return {
+            share_write = function (i, d, c, t, f) native.writes[#native.writes + 1] = { i = i, d = d, c = c, t = t, f = f }; return true end,
+            share_close = function () native.closed = true end,
+            count = function () return 3 end,
+            modules = function () return { { name = 'pol.exe', h = 1 }, { name = 'LuaCore.dll', h = 2 }, { name = 'xihdui-0.17.2-windower.dll', h = XH } } end,
+            proc = function (h, name)
+                if h ~= XH then return nil end
+                if name == 'xh_distance_on' then return 'on' elseif name == 'xh_targetrow' then return 'row' end
+            end,
+            call = function (p) return p == 'on' and native.on or native.row end,
+        }
+    end
+end
 local real_clock = os.clock
 local now = 100
 os.clock = function () return now end
@@ -253,7 +274,7 @@ check(not panel.shown, 'all three off: no panel')
 -- every setting by command
 cmd('list')
 check(said_has('distance: mode auto') and said_has('ranged:') and said_has('bow.true_lo 6.02'), 'list: every group, the bands\' defaults')
-check(not said_has('by_xihdui'), 'list: no xihdui setting on Windower')
+check(said_has('by_xihdui on'), 'list: "Controlled by xihdui" on Windower too, on')
 cmd('set', 'decimals', '13')
 check(said_has('takes a whole number from 0 to 12'), 'decimals 13 refused, with what it takes')
 cmd('set', 'decimals', '3'); frame()
@@ -266,7 +287,8 @@ check(said_has('bow.true_lo: 6.02'), 'reset: the default again')
 cmd('set', 'nonesuch', '1')
 check(said_has('No setting named nonesuch'), 'an unknown setting: said so')
 cmd('set', 'by_xihdui', 'off')
-check(said_has('No setting named by_xihdui'), 'an Ashita-only setting: not on Windower')
+check(said_has('by_xihdui: off'), 'by_xihdui: set on Windower')
+cmd('set', 'by_xihdui', 'on')
 cmd('mode', 'magic'); frame()
 check(font.rgb[1] == 0x50 and font.rgb[2] == 0xE0, 'mode magic: in casting range, green')
 cmd('bogus')
@@ -318,6 +340,21 @@ game.mobs[300].valid_target = false; frame(); frame()
 check(shown_imgs() == 0 and not font.shown, 'past the update range (valid_target false): no number')
 game.mobs[300].valid_target = true; game.target = 0; frame()
 
+-- the shared block: this frame's target, as xihdui reads it; xihdui showing it: none of xirange's own
+game.target = 300; native.writes = {}
+frame(); frame()
+local w = native.writes[#native.writes]
+check(native.asked ~= nil and native.asked:find('xirange-' .. _addon.version .. '-windower.dll', 1, true) ~= nil, 'its DLL, by version (' .. tostring(native.asked) .. ')')
+check(w ~= nil and w.i == 300 and w.t:match('^5%.00') ~= nil and w.f == 1, 'the shared block: the target, its text, "Controlled by xihdui" (got ' .. tostring(w and w.t) .. ')')
+check(font.shown or shown_imgs() > 0, 'xihdui loaded, not showing it: xirange\'s own number')
+native.on, native.row = 1, 1; frame(); frame()
+check(shown_imgs() == 0 and not font.shown, 'xihdui showing it in its Target window: none of xirange\'s own')
+cmd('status')
+check(said_has('drawn by xihdui'), 'status: in the Target window, drawn by xihdui')
+native.on, native.row = 0, 100; frame(); frame()
+check(font.shown or shown_imgs() > 0, 'xihdui\'s setting off again: xirange\'s own number back')
+game.target = 0; frame()
+
 -- logged out: nothing drawn
 game.logged_in = false
 frame()
@@ -329,6 +366,7 @@ check(#conf_fns == 1, 'settings: a refresh registered')
 
 events.unload()
 check(font.destroyed and panel.destroyed, 'unload: the texts destroyed')
+check(native.closed, 'unload: the shared block let go')
 check(not have_game or made.images[1].destroyed, 'unload: the images destroyed')
 
 -- every setting back to its default at once

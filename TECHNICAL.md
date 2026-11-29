@@ -16,8 +16,11 @@ what it does and how to install it, see [README.md](README.md).
   (`/xr list`, `get`, `set`, `reset`), both loaders' defaults and the docs' table go by it, and a test checks that every
   setting the Ashita window sets is on it.
 - **Windower's Lua** is plain Lua 5.1 with its bit library: no ffi, no LuaJIT extensions. The files it gets
-  (`windower/MANIFEST`) are checked for those (`tests/lua51_check.lua`). What needs ffi (the shared block with xihdui,
-  the suite's update check and clipboard report) is Ashita's only.
+  (`windower/MANIFEST`) are checked for those (`tests/lua51_check.lua`). What needs ffi there is done by xirange's own DLL,
+  `xirange-<version>-windower.dll` (`dll/windower/xr_native.c`, loaded with `package.loadlib`): the shared block xihdui
+  reads, and the game's loaded modules, for finding xihdui (`xihdui-<version>-windower.dll`). `xr_xihdui.lua` is the
+  same on both loaders: it asks a system layer for the modules, Ashita's ffi (`xr_xihdui_ffi.lua`) or that DLL. The
+  suite's update check and clipboard report are Ashita's only.
 - **Windower's drawing**: its images library draws whole images, not parts of one, so the game's letters are written
   one image each (`data\0.png` to `9.png`, `dot.png`) from the same sheet, each load. Windower places and sizes what
   addons draw in its interface's units (the window over its UI scale), not screen pixels: the settings keep screen
@@ -147,7 +150,8 @@ tools\install.ps1 [-Ashita <ashita folder>] [-Windower <Windower folder>]
 ```
 
 runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`, or with `-Windower` (alone) to
-`Windower\addons\xirange` (both when both are given). `bash tools/release.sh` (in WSL) runs the tests and packs
+`Windower\addons\xirange` (both when both are given), there with its DLL, built by `dll/build.sh` (WSL, with
+i686-w64-mingw32-gcc). `bash tools/release.sh` (in WSL) runs the tests and packs
 `build/release/xirange-<version>.zip` (Ashita) and `xirange-<version>-windower.zip` (Windower), the files to attach to
 a GitHub release tagged `v<version>`.
 
@@ -160,7 +164,8 @@ a GitHub release tagged `v<version>`.
 - `addon/xirange/xr_core.lua`: the numbers and rules (no loader calls).
 - `addon/xirange/xr_ui.lua`: the settings window.
 - `addon/xirange/xr_share.lua`: the shared block.
-- `addon/xirange/xr_xihdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance.
+- `addon/xirange/xr_xihdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance
+  (both loaders). `addon/xirange/xr_xihdui_ffi.lua`: the modules on Ashita (ffi).
 - `addon/xirange/xr_overlay.lua`, `addon/xirange/xr_gamefont.lua`: the on-screen number; the game's letters read
   from its files.
 - `addon/xirange/xiupdate.lua`: the suite's update check (the same file in every suite addon; copied unchanged
@@ -172,6 +177,8 @@ a GitHub release tagged `v<version>`.
 - `windower/xirange/xr_host_windower.lua`: the game as Windower gives it.
 - `windower/xirange/xr_draw_windower.lua`: drawing on Windower (its images and texts libraries).
 - `windower/MANIFEST`: the files the Windower zip and install take (the shared ones from `addon/xirange/`).
+- `dll/windower/xr_native.c`, `dll/windower/luacore.def`, `dll/build.sh`: Windower's DLL (the shared block, the
+  game's modules), built into `dll/xirange-<version>-windower.dll`; it calls Lua through Windower's LuaCore.dll.
 - `tests/test_windower.lua`: the Windower build under a stand-in Windower, ffi taken away. `tests/lua51_check.lua`:
   the Windower files use only plain Lua 5.1.
 - `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from

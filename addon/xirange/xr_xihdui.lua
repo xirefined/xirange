@@ -1,27 +1,22 @@
 --[[
 * xirange - xihdui, when loaded: whether it is drawing your target's distance in the game's Target window (its own
 * setting; it reads the distance from xirange's shared block), so xirange's overlay steps aside. xihdui is another
-* addon, so its DLL is found among the game's loaded modules (xihdui-<version>.dll; a running game keeps older copies
-* loaded, switched off, and never frees them: xihdui names each build anew).
+* addon, so its DLL is found among the game's loaded modules (xihdui-<version>.dll on Ashita,
+* xihdui-<version>-windower.dll on Windower; a running game keeps older copies loaded, switched off, and never frees
+* them: xihdui names each build anew). The same on both loaders: plain Lua 5.1. The modules come from a system layer
+* the loader gives with hd.use(sys): sys.modules() (the loaded modules, { { name, h } }), sys.count() (how many),
+* sys.proc(h, name) (that module's export as a Lua function, nil if it has none). Ashita's is xr_xihdui_ffi.lua;
+* Windower's is in xr_host_windower.lua (xirange's own DLL there).
 --]]
 
-local ffi = require 'ffi';
+local hd = { row = nil, on = nil, copies = {}, names = {}, count = nil, next_scan = 0, next_count = 0, sys = nil };
 
-ffi.cdef[[
-    typedef unsigned (*xr_targetrow_t)(void);
-    typedef int (*xr_distance_on_t)(void);
-    int __stdcall K32EnumProcessModules(void *process, void **modules, unsigned long cb, unsigned long *needed);
-    unsigned long __stdcall K32GetModuleBaseNameA(void *process, void *module, char *name, unsigned long size);
-    void * __stdcall GetCurrentProcess(void);
-    void * __stdcall GetProcAddress(void *module, const char *name);
-]]
-
-local hd = { row = nil, on = nil, copies = {}, names = {}, count = nil, next_scan = 0, next_count = 0 };
+function hd.use(sys) hd.sys = sys; end
 
 -- a DLL's version from its name (xihdui-0.14.2.dll: { 0, 14, 2 }), nil if it is not xihdui's
 function hd.version(name)
     local s = name:lower();
-    local v = s:match('^xihdui%-([%d%.]+)%.dll$');
+    local v = s:match('^xihdui%-([%d%.]+)%.dll$') or s:match('^xihdui%-([%d%.]+)%-windower%.dll$');
     if (v == nil) then return nil; end
     local t = {};
     for n in v:gmatch('%d+') do t[#t + 1] = tonumber(n); end
@@ -41,28 +36,21 @@ end
 -- whether it is at work (0.14.14 and later) is asked that, every one of them: the one at work is not always the newest (an
 -- older version put back, the newer copy still loaded, switched off). Of those that cannot say, the newest: an older one's
 -- frame count stopped where it was (it could say "just now" for good).
-local MODS, NEED = ffi.new('void*[1024]'), ffi.new('unsigned long[1]');
-
--- how many modules the game has loaded (the list in MODS), nil if Windows says no
-local function modules()
-    if (ffi.C.K32EnumProcessModules(ffi.C.GetCurrentProcess(), MODS, ffi.sizeof(MODS), NEED) == 0) then return nil; end
-    return math.min(tonumber(NEED[0]) / ffi.sizeof('void*'), 1024);
-end
+-- how many modules the game has loaded, nil if it cannot be said (no system layer, or Windows says no)
+local function modules() return hd.sys ~= nil and hd.sys.count() or nil; end
 
 local function scan()
     hd.row, hd.on, hd.copies, hd.names = nil, nil, {}, {};
-    hd.count = modules();
-    if (hd.count == nil) then return; end
-    local proc, name, best = ffi.C.GetCurrentProcess(), ffi.new('char[260]'), nil;
-    for i = 0, hd.count - 1 do
-        local n = ffi.C.K32GetModuleBaseNameA(proc, MODS[i], name, 260);
-        local v = n > 0 and hd.version(ffi.string(name, n)) or nil;
+    local list = hd.sys ~= nil and hd.sys.modules() or nil;
+    hd.count = list ~= nil and #list or nil;
+    if (list == nil) then return; end
+    local best = nil;
+    for _, m in ipairs(list) do
+        local v = hd.version(m.name);
         if (v ~= nil) then
-            hd.names[#hd.names + 1] = ffi.string(name, n):lower();
-            local r = ffi.C.GetProcAddress(MODS[i], 'xh_targetrow');
-            r = r ~= nil and ffi.cast('xr_targetrow_t', r) or nil;
-            local o = ffi.C.GetProcAddress(MODS[i], 'xh_distance_on');   -- (xihdui 0.14.14 and later)
-            o = o ~= nil and ffi.cast('xr_distance_on_t', o) or nil;
+            hd.names[#hd.names + 1] = m.name:lower();
+            local r = hd.sys.proc(m.h, 'xh_targetrow');
+            local o = hd.sys.proc(m.h, 'xh_distance_on');   -- (xihdui 0.14.14 and later)
             if (o ~= nil) then hd.copies[#hd.copies + 1] = { row = r, on = o }; end
             if (best == nil or hd.newer(v, best)) then best, hd.row, hd.on = v, r, o; end
         end

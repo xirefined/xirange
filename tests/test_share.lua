@@ -1,4 +1,4 @@
--- xr_xihdui.lua and xr_share.lua under LuaJIT, Windows stood in for (a module list, a block of memory): only xihdui's
+-- xr_xihdui.lua (with Ashita's system layer, xr_xihdui_ffi.lua) and xr_share.lua under LuaJIT, Windows stood in for (a module list, a block of memory): only xihdui's
 -- newest copy is asked; a block found mid-write (seq odd) is made whole again. Run: luajit test_share.lua (from tests\).
 package.path = '../addon/xirange/?.lua;' .. package.path
 local real = require 'ffi'
@@ -20,20 +20,23 @@ stand_in({
     GetProcAddress = function (m, fn)
         local i, f = tonumber(real.cast('intptr_t', m)), real.string(fn)
         if f == 'xh_targetrow' and mods[i][2] ~= nil then
-            cbs[i] = cbs[i] or real.cast('xr_targetrow_t', function () return mods[i][2] end)
+            cbs[i] = cbs[i] or real.cast('xr_export_t', function () return mods[i][2] end)
             return real.cast('void*', cbs[i])
         end
         if f == 'xh_distance_on' and mods[i][3] ~= nil then
-            cbs[-i] = cbs[-i] or real.cast('xr_distance_on_t', function () return mods[i][3] end)
+            cbs[-i] = cbs[-i] or real.cast('xr_export_t', function () return mods[i][3] end)
             return real.cast('void*', cbs[-i])
         end
         return nil
     end,
 })
 local hd = require 'xr_xihdui'
+hd.use(require 'xr_xihdui_ffi')
 local v = hd.version('xihdui-0.14.2.dll')
 check(v ~= nil and #v == 3 and v[1] == 0 and v[2] == 14 and v[3] == 2, 'version: xihdui-0.14.2.dll is 0.14.2')
 check(hd.version('XIHDUI-0.12.39.DLL') ~= nil and hd.version('XIHDUI-0.12.39.DLL')[3] == 39, 'version: any case')
+local w = hd.version('xihdui-0.17.2-windower.dll')
+check(w ~= nil and w[2] == 17 and w[3] == 2, 'version: on Windower, xihdui-0.17.2-windower.dll is 0.17.2')
 check(hd.version('xihdui.dll') == nil and hd.version('ximap-0.3.0.dll') == nil, 'version: not xihdui\'s, nil')
 check(hd.newer({ 0, 14, 10 }, { 0, 14, 9 }), 'newer: 0.14.10 over 0.14.9 (numbers, not text)')
 check(hd.newer({ 0, 13, 0 }, { 0, 12, 39 }), 'newer: 0.13.0 over 0.12.39')

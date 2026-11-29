@@ -46,7 +46,7 @@ What `/xr list`, `/xr get` and `/xr set` take. On/off settings also take `toggle
 | `mode` | auto, bow, xbow, gun, magic, ninjutsu, plain | auto | The colours: auto (from your job), bow, xbow, gun, magic, ninjutsu or plain. |
 | `decimals` | a whole number from 0 to 12 | 2 | Digits after the point. 2 is a hundredth of a yalm; 12 is a test mode. |
 | `by_kind` | on or off | on | Colours only for what you can act on (a monster you can fight; for magic, players and pets too). Off: every target is coloured. |
-| `by_xihdui` (Ashita only) | on or off | on | Controlled by xihdui: while xihdui shows the distance in the Target window, no overlay of xirange's own. |
+| `by_xihdui` | on or off | on | Controlled by xihdui: while xihdui shows the distance in the Target window, no overlay of xirange's own. |
 | `ov_font` | game, system | game | The overlay's letters: game (the game's own, read from your game's files) or system (a font installed in Windows). |
 | `ov_size` | a number from 0.5 to 4 | 1.5 | The game's letters' size: 1 is the size of the names in the game's menus. |
 | `ov_x` | a whole number from 0 to 7680 | 0 | Where the number ends, from the screen's left edge, in screen pixels (0 with ov_y 0: placed for you). |
@@ -105,4 +105,5 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
   the pet, height and ability lines can be dragged too, and stay where they're left (`panel_x`, `panel_y`).
 - `//xr report` saves what a bug report needs to `data\report.txt` (no names in it); there is no clipboard copy and no
   update check.
-- Without xihdui (Ashita's), the number is always on screen and nothing is shared with other addons.
+- With xihdui loaded, the distance sits in its Target window, as on Ashita (`by_xihdui`). xirange's Windower DLL,
+  `xirange-<version>-windower.dll`, shares it; it comes in the zip.

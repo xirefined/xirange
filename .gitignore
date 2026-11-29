@@ -2,3 +2,6 @@
 .claude/
 build/
 local.env
+# the Windower module and its import library (dll/build.sh makes them)
+*.dll
+dll/windower/libluacore.a

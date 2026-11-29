@@ -21,7 +21,7 @@
 
 _addon.name     = 'xirange';
 _addon.author   = 'petreman';
-_addon.version  = '0.3.6';
+_addon.version  = '0.3.7';
 _addon.commands = { 'xirange', 'xr' };
 
 -- (the files beside this one first: xr_core.lua and the rest)
@@ -36,11 +36,16 @@ local gf     = require('xr_gamefont');
 local host   = require('xr_host_windower');
 local draw   = require('xr_draw_windower');
 local xapp   = require('xr_app');
+local hd     = require('xr_xihdui');
 
 local s = config.load(S.defaults('windower'));
 local function say(msg) windower.add_to_chat(207, '[xirange] ' .. msg); end
 local function save() config.save(s); end
 host.say, host.save = say, save;
+-- xirange's DLL: the shared block xihdui reads (the distance in its Target window) and finding xihdui; without it,
+-- xirange draws the number itself, as before
+local native, native_why = host.native(_addon.version);
+if (native ~= nil) then host.attach(native, hd); end
 local A = xapp.new(host, s);
 local st = A.st;
 
@@ -65,6 +70,7 @@ windower.register_event('mouse', function (kind, x, y, delta, blocked)
 end);
 
 local function why_line(out)
+    if (native == nil) then out(('xirange\'s DLL did not load (%s): nothing shared with xihdui.'):format(tostring(native_why))); end
     if (draw.why ~= nil) then out(('the game\'s letters could not be read (%s): the system font stands in.'):format(draw.why)); end
     local ok, d = pcall(draw.describe);
     out(ok and d or ('drawn: (could not say: %s)'):format(tostring(d)));
@@ -87,7 +93,7 @@ end);
 config.register(s, function () place(); end);
 
 windower.register_event('unload', function ()
-    for _, f in ipairs({ draw.destroy }) do
+    for _, f in ipairs({ draw.destroy, host.share and host.share.close or nil }) do
         local ok, e = pcall(f);
         if (not ok) then say(('Unloading: %s'):format(tostring(e))); end
     end

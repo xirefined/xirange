@@ -1,5 +1,6 @@
 # Runs xirange's tests (in WSL, LuaJIT) and copies the addon into Ashita's addons folder (a folder of its own:
-# ashita\addons\xirange), or Windower's (Windower\addons\xirange: the files windower\MANIFEST lists). Loading it is
+# ashita\addons\xirange), or Windower's (Windower\addons\xirange: the files windower\MANIFEST lists, and its DLL,
+# built by dll\build.sh in WSL). Loading it is
 # your step:
 #   /addon load xirange      on Ashita (xihdui draws the distance in the Target window)
 #   //lua load xirange       on Windower
@@ -34,5 +35,9 @@ if ($Windower -ne '') {
     foreach ($p in Get-Content "$root\windower\MANIFEST") {
         if ($p.Trim() -ne '') { Copy-Item (Join-Path $root $p) $dest -Force }
     }
+    # (its DLL, by version: Windower keeps a loaded one until the game closes, so each build has a new name)
+    Push-Location $root
+    try { wsl bash dll/build.sh; if ($LASTEXITCODE) { throw 'dll/build.sh failed' } } finally { Pop-Location }
+    Copy-Item "$root\dll\xirange-$version-windower.dll" $dest -Force
     "xirange $version (Windower) installed in $dest"
 }

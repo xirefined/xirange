@@ -19,7 +19,7 @@ local list = {
       help = 'Digits after the point. 2 is a hundredth of a yalm; 12 is a test mode.' },
     { key = 'by_kind', kind = 'bool', default = true, group = 'distance',
       help = 'Colours only for what you can act on (a monster you can fight; for magic, players and pets too). Off: every target is coloured.' },
-    { key = 'by_xihdui', kind = 'bool', default = true, group = 'distance', hosts = { ashita = true },
+    { key = 'by_xihdui', kind = 'bool', default = true, group = 'distance',
       help = 'Controlled by xihdui: while xihdui shows the distance in the Target window, no overlay of xirange\'s own.' },
     { key = 'ov_font', kind = 'choice', choices = { 'game', 'system' }, default = 'game', group = 'overlay',
       help = 'The overlay\'s letters: game (the game\'s own, read from your game\'s files) or system (a font installed in Windows).' },

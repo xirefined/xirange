@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.7 (2026-11-29)
+
+- **Windower**: with xihdui loaded there, the distance sits in its Target window, as on Ashita, and "Controlled by
+  xihdui" (`by_xihdui`) is on Windower too. A small DLL of xirange's own (`xirange-<version>-windower.dll`, in the
+  zip) shares the distance with xihdui, as Ashita's ffi does.
+
 ## 0.3.6 (2026-11-29)
 
 - **Windower**: the height line had its sign the wrong way round (a target above you read as below, and the colour
