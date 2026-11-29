@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5 (2026-11-29)
+
+- Asks xihdui through its new names (`xh_targetrow`, `xh_distance_on`): needs the xihdui released with this one.
+  Only xihdui's current DLL name is looked for.
+
 ## 0.3.4 (2026-11-29)
 
 - ximap measures the distance to the entity it tracks itself now (from 0.30.4), so xirange no longer answers it:

@@ -41,9 +41,9 @@ what it does and how to install it, see [README.md](README.md).
   flag 0x200); on Windower, the mob's `valid_target` must be true. Windower also lists entities past the game's
   update range, with their distance and place frozen where they were last seen; those count as not there.
 - **Controlled by xihdui** (the default): xirange asks xihdui whether it is drawing the distance in the Target window
-  (`unsigned hdui_targetrow(void)`: frames since it last did), finding xihdui's DLL among the game's loaded modules
-  (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). Every
-  copy that can say is asked whether it shows the distance (`int hdui_distance_on(void)`, xihdui 0.14.14 and later: 0 from
+  (`unsigned xh_targetrow(void)`: frames since it last did), finding xihdui's DLL among the game's loaded modules
+  (`xihdui-<version>.dll`; a running game keeps older copies loaded, never freed). Every
+  copy that can say is asked whether it shows the distance (`int xh_distance_on(void)`, xihdui 0.14.14 and later: 0 from
   one switched off), and the one that does is asked when it last drew it: it is not always the newest (an older version put
   back, the newer copy still loaded). Of those
   that cannot say, the newest (the highest version in its name, number by number): an older one is switched off, its count
@@ -156,7 +156,7 @@ a GitHub release tagged `v<version>`.
 - `addon/xirange/xr_core.lua`: the numbers and rules (no loader calls).
 - `addon/xirange/xr_ui.lua`: the settings window.
 - `addon/xirange/xr_share.lua`: the shared block.
-- `addon/xirange/xr_hdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance.
+- `addon/xirange/xr_xihdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance.
 - `addon/xirange/xr_overlay.lua`, `addon/xirange/xr_gamefont.lua`: the on-screen number; the game's letters read
   from its files.
 - `addon/xirange/xiupdate.lua`: the suite's update check (the same file in every suite addon; copied unchanged

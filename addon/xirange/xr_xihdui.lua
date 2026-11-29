@@ -1,8 +1,8 @@
 --[[
 * xirange - xihdui, when loaded: whether it is drawing your target's distance in the game's Target window (its own
 * setting; it reads the distance from xirange's shared block), so xirange's overlay steps aside. xihdui is another
-* addon, so its DLL is found among the game's loaded modules (xihdui-<version>.dll, or hdui-<version>.dll before
-* 0.13.0; a running game keeps older copies loaded, switched off, and never frees them: xihdui names each build anew).
+* addon, so its DLL is found among the game's loaded modules (xihdui-<version>.dll; a running game keeps older copies
+* loaded, switched off, and never frees them: xihdui names each build anew).
 --]]
 
 local ffi = require 'ffi';
@@ -21,7 +21,7 @@ local hd = { row = nil, on = nil, copies = {}, names = {}, count = nil, next_sca
 -- a DLL's version from its name (xihdui-0.14.2.dll: { 0, 14, 2 }), nil if it is not xihdui's
 function hd.version(name)
     local s = name:lower();
-    local v = s:match('^xihdui%-([%d%.]+)%.dll$') or s:match('^hdui%-([%d%.]+)%.dll$');
+    local v = s:match('^xihdui%-([%d%.]+)%.dll$');
     if (v == nil) then return nil; end
     local t = {};
     for n in v:gmatch('%d+') do t[#t + 1] = tonumber(n); end
@@ -59,9 +59,9 @@ local function scan()
         local v = n > 0 and hd.version(ffi.string(name, n)) or nil;
         if (v ~= nil) then
             hd.names[#hd.names + 1] = ffi.string(name, n):lower();
-            local r = ffi.C.GetProcAddress(MODS[i], 'hdui_targetrow');
+            local r = ffi.C.GetProcAddress(MODS[i], 'xh_targetrow');
             r = r ~= nil and ffi.cast('xr_targetrow_t', r) or nil;
-            local o = ffi.C.GetProcAddress(MODS[i], 'hdui_distance_on');   -- (xihdui 0.14.14 and later)
+            local o = ffi.C.GetProcAddress(MODS[i], 'xh_distance_on');   -- (xihdui 0.14.14 and later)
             o = o ~= nil and ffi.cast('xr_distance_on_t', o) or nil;
             if (o ~= nil) then hd.copies[#hd.copies + 1] = { row = r, on = o }; end
             if (best == nil or hd.newer(v, best)) then best, hd.row, hd.on = v, r, o; end

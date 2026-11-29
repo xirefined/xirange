@@ -9,7 +9,7 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 
 | Folder | Contents |
 |---|---|
-| `addon/xirange/` | Ashita's build (LuaJIT) and the shared files: `xr_app.lua` the addon (both loaders), `xr_core.lua` the rules, `xr_settings.lua` every setting, `xr_gamefont.lua` the game's letters; Ashita's own: `xirange.lua` the entry, `xr_host_ashita.lua` the game, `xr_ui.lua` the window, `xr_overlay.lua` drawing, `xr_hdui.lua` and `xr_share.lua` the link to xihdui |
+| `addon/xirange/` | Ashita's build (LuaJIT) and the shared files: `xr_app.lua` the addon (both loaders), `xr_core.lua` the rules, `xr_settings.lua` every setting, `xr_gamefont.lua` the game's letters; Ashita's own: `xirange.lua` the entry, `xr_host_ashita.lua` the game, `xr_ui.lua` the window, `xr_overlay.lua` drawing, `xr_xihdui.lua` and `xr_share.lua` the link to xihdui |
 | `windower/xirange/`, `windower/MANIFEST` | Windower 4's build (plain Lua 5.1): `xirange.lua` the entry, `xr_host_windower.lua` the game, `xr_draw_windower.lua` drawing; MANIFEST lists every file its zip takes |
 | `tests/`, `tools/` | tests, installing, the release zip |
 | `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua` | shared by the six, the same file in each: change them in xihdui, then run `python tools/suite.py sync` there |

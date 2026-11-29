@@ -48,7 +48,7 @@ local function prims_shown() local k = 0 for _, p in ipairs(prims) do if p.visib
 local function bg_prim() for _, p in ipairs(prims) do if not p.texture then return p end end end
 -- xihdui: whether it is showing the distance in the Target window (its own setting)
 local xihdui_showing, xihdui_controls = true, nil   -- (controls: nil, an xihdui before 0.14.14, that cannot say)
-package.loaded.xr_hdui = { names = { 'xihdui-0.14.0.dll' }, showing = function () return xihdui_showing end,
+package.loaded.xr_xihdui = { names = { 'xihdui-0.14.0.dll' }, showing = function () return xihdui_showing end,
                            controls = function () return xihdui_controls end }
 -- the shared block: what was last written
 local shared, share_closed = nil, false

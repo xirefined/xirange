@@ -18,14 +18,14 @@
 *
 * This file is Ashita's: its events, the settings window, drawing. The addon itself is xr_app.lua (the same on
 * Windower), reading the game through xr_host_ashita.lua; its settings are listed in xr_settings.lua. Also
-* xr_core.lua (the rules), xr_ui.lua (the window), xr_share.lua (the shared block), xr_hdui.lua (whether xihdui shows
+* xr_core.lua (the rules), xr_ui.lua (the window), xr_share.lua (the shared block), xr_xihdui.lua (whether xihdui shows
 * it), xr_overlay.lua and xr_gamefont.lua (the on-screen number). In Ashita's config folder (config\addons\xirange):
 * calib.csv (the calibration log) and gamefont.png (the game's letters, read from its files).
 --]]
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.3.4';
+addon.version   = '0.3.5';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui.';
 addon.link      = 'https://github.com/petreman/xirange';
 
@@ -38,7 +38,7 @@ local imgui    = require 'imgui';
 local core     = require 'xr_core';
 local S        = require 'xr_settings';
 local ui       = require 'xr_ui';
-local hd       = require 'xr_hdui';
+local hd       = require 'xr_xihdui';
 local share    = require 'xr_share';
 local ov       = require 'xr_overlay';
 local gf       = require 'xr_gamefont';
