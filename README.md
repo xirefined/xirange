@@ -85,21 +85,22 @@ for Ashita, so on Windower the number is always on screen. There is no update ch
 ## Notes
 
 <!-- xirefined:load (the same in every xirefined README; xihdui's tools/suite.py checks it) -->
-- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, imguiscale, xikeys. To load them
-  all on Ashita, put these lines in your Ashita script in this order, xihdui first, right after `/load addons` (so the
-  title screen never flickers):
+- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys. To load
+  them all on Ashita, put these lines in your Ashita script in this order, xihdui first, right after `/load addons`
+  (so the title screen never flickers):
 
   ```
   /addon load xihdui
   /addon load imguiscale
   /addon load xiperf
+  /addon load xiwide
   /addon load xirange
   /addon load ximap
   /addon load xikeys
   ```
 
   On Windower, add `lua load xiperf`, `lua load xirange`, `lua load ximap` and `lua load xikeys` to
-  `Windower\scripts\init.txt`. xihdui and imguiscale are Ashita only.
+  `Windower\scripts\init.txt`. xihdui, xiwide and imguiscale are Ashita only.
 <!-- /xirefined:load -->
 - Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
 - Linux/Wine: untested.
