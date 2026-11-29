@@ -17,7 +17,8 @@ what it does and how to install it, see [README.md](README.md).
   setting the Ashita window sets is on it.
 - **Windower's Lua** is plain Lua 5.1 with its bit library: no ffi, no LuaJIT extensions. The files it gets
   (`windower/MANIFEST`) are checked for those (`tests/lua51_check.lua`). What needs ffi (the shared block with xihdui
-  and ximap, the suite's update check and clipboard report) is Ashita's only.
+  and ximap, the suite's update check and clipboard report) is Ashita's only; ximap's tracked distance goes through
+  Windower's commands there (below).
 - **Windower's drawing**: its images library draws whole images, not parts of one, so the game's letters are written
   one image each (`data\0.png` to `9.png`, `dot.png`) from the same sheet, each load. Windower places and sizes what
   addons draw in its interface's units (the window over its UI scale), not screen pixels: the settings keep screen
@@ -37,7 +38,8 @@ what it does and how to install it, see [README.md](README.md).
   the ammunition's name has "Bolt" in it, else a gun (the gear looked at twice a second, and only for RNG).
 - **xirange measures, others draw**: each frame it writes its numbers to a shared block (below). xihdui can
   draw your target's distance in the game's Target window from it (xihdui's own setting), ximap the distance to the
-  entity it tracks (it writes the entity's index to the block, xirange answers in it).
+  entity it tracks (it writes the entity's index to the block, xirange answers in it). On Windower, where there is
+  no shared block, ximap asks through Windower's commands instead (below, "ximap's tracked entity on Windower").
 - **Controlled by xihdui** (the default): xirange asks xihdui whether it is drawing the distance in the Target window
   (`unsigned hdui_targetrow(void)`: frames since it last did), finding xihdui's DLL among the game's loaded modules
   (`xihdui-<version>.dll` or `hdui-<version>.dll`; a running game keeps older copies loaded, never freed). Every
@@ -82,6 +84,12 @@ what it does and how to install it, see [README.md](README.md).
   0 from an older xirange, read as 96). This is the layout's one reference (xihdui and ximap read it; the shared
   notes mirror it). Fields are only added at the end, size growing with them and version staying 1; moving,
   resizing or removing one bumps version. A reader checks magic, version 1, and that size covers what it reads.
+- **ximap's tracked entity on Windower**: ximap sends `xr track <index>` (0: none) when the entity it tracks
+  changes. While an index is asked for, xirange measures it as for track_text and sends `xm xrdist <index> <text>`
+  (just `xm xrdist <index>` when it cannot measure it now, such as when nothing is there): when the text changes, at
+  most ten times a second, and at least once a second. ximap uses an answer for the index it asked about while it is
+  under 2 seconds old, and otherwise measures the distance itself. `//xr track` says nothing in the chat (it is
+  ximap's).
 - **Targets let go**: when your target goes to none while the entity is still there (the same server id, HP above
   0, you in the same zone), its last distance is kept (the last 20); `/xr status` lists the largest first.
 

@@ -21,7 +21,7 @@
 
 _addon.name     = 'xirange';
 _addon.author   = 'petreman';
-_addon.version  = '0.3.1';
+_addon.version  = '0.3.2';
 _addon.commands = { 'xirange', 'xr' };
 
 -- (the files beside this one first: xr_core.lua and the rest)
@@ -118,6 +118,11 @@ windower.register_event('addon command', function (...)
     local rest = table.concat(args, ' ', 2);
     if (c == nil or c == 'help') then
         say('//xr status | list [group] | get <name> | set <name> <value> | reset <name|all> | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | report');
+    elseif (c == 'track') then
+        -- (ximap's: the entity it tracks, 0 none; answered with //xm xrdist, see xr_host_windower.lua. No reply here)
+        local i = tonumber(v);
+        if (i ~= nil and i == math.floor(i) and i >= 0 and i < 0x900) then host.track_ask(i);
+        else say('//xr track is for ximap: an entity index (0: none).'); end
     elseif (c == 'status') then A.status(nil, false, why_line);
     elseif (c == 'report') then
         local f = io.open(host.config_dir() .. '/report.txt', 'w');

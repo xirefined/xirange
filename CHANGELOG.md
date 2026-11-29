@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 (2026-11-29)
+
+- **Windower**: the distance ximap shows beside the entity it tracks comes from xirange when both are loaded, as on
+  Ashita. ximap asks with `//xr track <index>`; xirange answers with `//xm xrdist <index> <text>`. Without xirange,
+  ximap measures it itself.
+
 ## 0.3.1 (2026-11-28)
 
 - DistancePlus's font settings, for the system font, on Ashita and Windower: `italic`, `outline` (its width on

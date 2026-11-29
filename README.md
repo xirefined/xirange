@@ -15,7 +15,7 @@ you're in range.
 - The number wherever you put it, in the game's own letters or a font you choose, on a black box so it reads over
   bright ground (it can be turned off).
 - With xihdui loaded (Ashita), the distance sits in the game's Target window, under the target's name.
-- With ximap loaded (Ashita), the map shows how far away the thing you're tracking is.
+- With ximap loaded, the map shows how far away the thing you're tracking is.
 
 ## Requirements
 
@@ -64,9 +64,9 @@ the version number; nothing is downloaded). `/xr update off` turns the check off
 Type `//xr` in place of `/xr`. The number starts where DistancePlus puts its own, top right; drag it anywhere. There
 is no settings window: `//xr list` shows every setting and its value, and
 `//xr set <name> <value>` changes one (`//xr set ov_size 2`, `//xr set font Segoe UI`). Settings are kept per
-character in `Windower\addons\xirange\data\settings.xml`. The distance in the Target window and ximap's
-tracked distance need xihdui and ximap, which are for Ashita, so on Windower the number is always on screen. There is
-no update check, and `//xr report` saves the bug report to `data\report.txt` (attach it to the issue).
+character in `Windower\addons\xirange\data\settings.xml`. With ximap loaded, the map's tracked distance comes from
+xirange, as on Ashita. The distance in the Target window needs xihdui, which is for Ashita, so on Windower the number
+is always on screen. There is no update check, and `//xr report` saves the bug report to `data\report.txt` (attach it to the issue).
 
 ## Troubleshooting
 

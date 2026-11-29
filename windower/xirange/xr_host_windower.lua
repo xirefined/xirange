@@ -113,4 +113,24 @@ function H.font_dat()
     return root .. 'ROM\\119\\51.DAT';
 end
 
+-- ximap's tracked entity (Windower has no shared block: it asks through Windower's commands). ximap sends
+-- `xr track <index>` (0: none); while one is asked for, xirange answers `xm xrdist <index> <text>` (the text as the
+-- shared block's track_text on Ashita; empty: it cannot be measured now) when the text changes, at most ten times a
+-- second, and at least once a second. Only write and track_request are read by xr_app.lua.
+local trk = { req = 0, sent = nil, at = -1 };
+H.track = trk;
+function H.track_ask(i) trk.req, trk.sent, trk.at = i, nil, -1; end
+H.share = {
+    track_request = function () return trk.req; end,
+    write = function (_, k)
+        if (trk.req == 0) then return; end
+        local text = (k ~= nil and k.index == trk.req) and k.text or '';
+        local now = H.clock();
+        if ((text ~= trk.sent and now - trk.at >= 0.1) or now - trk.at >= 1) then
+            windower.send_command(text ~= '' and ('xm xrdist %d %s'):format(trk.req, text) or ('xm xrdist %d'):format(trk.req));
+            trk.sent, trk.at = text, now;
+        end
+    end,
+};
+
 return H;
