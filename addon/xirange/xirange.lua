@@ -4,7 +4,7 @@
 * the target, and which of your abilities reach it. Does what Windower's DistancePlus (Sammeh) does, for Ashita; its
 * numbers are DistancePlus's and the game's (see TECHNICAL.md).
 * xirange measures; it shares what it measures with other addons (xr_share.lua): xihdui can draw it in the game's
-* Target window, ximap beside the entity it tracks. On its own it draws it on screen, in the game's own letters (read
+* Target window. On its own it draws it on screen, in the game's own letters (read
 * from your game's files) or a system font.
 *
 *   /xr                         opens the settings window
@@ -25,8 +25,8 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.3.3';
-addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui and ximap.';
+addon.version   = '0.3.4';
+addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui.';
 addon.link      = 'https://github.com/petreman/xirange';
 
 require 'common';
@@ -140,7 +140,7 @@ ashita.events.register('d3d_present', 'xr_present', function ()
     xiupd.step();
     local now = host.clock();
     local ok, err = pcall(A.update, now);
-    if (not ok) then st.t, st.d, st.track = 0, 0, nil; end
+    if (not ok) then st.t, st.d = 0, 0; end
     local ok2, err2 = pcall(function () local text, c = A.decide(now); ov.draw(text, c, s); end);
     -- (the first error of a run of them, for the Status tab; gone once a frame goes through)
     local e = (not ok and err) or (not ok2 and err2) or nil;

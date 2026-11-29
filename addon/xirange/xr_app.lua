@@ -10,7 +10,7 @@
 * table); ent(i) ({ dist, size, name, server, hpp, flags, claim, up }: up is the height, larger is higher; flags as
 * the game's spawn flags, 0x10 a monster, 0x01 a player); pet(me) (its index, 0); party() ({ index = true },
 * { server ids }); gear() (the ranged weapon's skill, the ammunition's name, the weapon's item id); abilities() ({ name,
-* range (yalms), targets (the game's bits) }); claim_text(i) (for status). Optional: share ({ write, track_request }:
+* range (yalms), targets (the game's bits) }); claim_text(i) (for status). Optional: share ({ write }:
 * the block other addons read), hd ({ names, showing(now), controls(now) }: xihdui).
 --]]
 
@@ -22,7 +22,7 @@ local app = {};
 function app.new(host, s)
     local A = { host = host, s = s };
     local st = { mode = 'plain', job = 0, sub = 0, level = 0, xihdui = false, d = 0, abilities = {}, scan_at = nil, pet_idx = 0,
-                 drops = {}, last_t = 0, last_d = 0, track = nil };
+                 drops = {}, last_t = 0, last_d = 0 };
     A.st = st;
     local say = function (m) host.say(m); end
     local hd = host.hd or { names = {}, showing = function () return false; end, controls = function () return nil; end };
@@ -73,9 +73,6 @@ function app.new(host, s)
             st.scan_at = nil;
             if (not pcall(scan_abilities)) then st.scan_at = now + 5; end   -- (failed: tried again a little later)
         end
-        -- the entity ximap tracks (it asks through the shared block): its distance, white (no mode applies to it)
-        local k = host.share and host.share.track_request() or 0;
-        st.track = host.valid(k) and { index = k, dist = host.ent(k).dist } or nil;
         local t = host.target();
         st.raw_t = t;
         if (t >= 0x900) then st.bad_t = t; end
@@ -114,9 +111,7 @@ function app.new(host, s)
             or core.COLORS.white;
         st.color = c;
         local text = st.t ~= 0 and core.text(st.d, s.decimals) or '';
-        local k = st.track;
-        if (k ~= nil) then k.argb, k.text = core.COLORS.white, core.text(k.dist, s.decimals); end
-        if (host.share) then host.share.write({ index = st.t, dist = st.d, argb = c, text = text }, k, s.by_xihdui and 1 or 0); end
+        if (host.share) then host.share.write({ index = st.t, dist = st.d, argb = c, text = text }, s.by_xihdui and 1 or 0); end
         st.xihdui = s.by_xihdui and hd.showing(now);
         -- xihdui showing the distance at all ("Controlled by xihdui", and xihdui says it shows it): none of xirange's
         -- own, ever, whatever window is on screen (an xihdui before 0.14.14 cannot say: then as below, by what it drew)
@@ -215,7 +210,6 @@ function app.new(host, s)
             st.bad_t ~= nil and ('; last outside the table: %s'):format(tostring(st.bad_t)) or ''));
         if (st.err ~= nil) then say(('last error: %s'):format((tostring(st.err):gsub('^.*[\\/]', '')))); end
         if (extra) then extra(say); end
-        if (st.track ~= nil) then say(('tracked for ximap: entity %d, %.2f yalms.'):format(st.track.index, st.track.dist)); end
         say(('%d abilities on the list.'):format(#st.abilities));
         if (#st.drops > 0) then
             local d = {};

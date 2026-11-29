@@ -69,10 +69,10 @@ stand_in({
     CloseHandle = function () return 1 end,
 })
 local share = require 'xr_share'
-u[13] = 1800                                       -- (ximap asks for entity 1800: track_req at 52)
-check(share.track_request() == 1800, 'block: ximap\'s request read')
-check(u[0] == share.MAGIC and u[1] == share.VERSION and u[24] == 100 and real.sizeof('xirange_block_t') == 100 and u[2] == 8, 'block: opened odd (7), made even (got ' .. u[2] .. ')')
-check(share.write({ index = 300, dist = 5, argb = 0xFF5AA0FF, text = '5.00' }, nil, 1), 'block: written')
+u[13] = 1800                                       -- (an older ximap's request, at 52: cleared when opened)
+check(share.write({ index = 300, dist = 5, argb = 0xFF5AA0FF, text = '5.00' }, 1), 'block: written')
+check(u[13] == 0, 'block: the reserved bytes (once ximap\'s tracked entity) cleared')
+check(u[0] == share.MAGIC and u[1] == share.VERSION and u[24] == 100 and real.sizeof('xirange_block_t') == 100 and u[2] == 10, 'block: opened odd (7), made even, then written (got ' .. u[2] .. ')')
 check(u[2] == 10 and u[3] == 1 and u[4] == 300 and real.string(mem + 28) == '5.00' and u[23] == 1, 'block: seq even, frame, target, text, flags')
 share.close()
 check(u[4] == 0 and u[2] % 2 == 0, 'block: closed with no target, seq even')

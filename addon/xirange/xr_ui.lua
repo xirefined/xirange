@@ -188,7 +188,6 @@ local function tab_status(env)
         imgui.TextDisabled('No target.');
     end
     imgui.Text(env.where());
-    if (st.track ~= nil) then imgui.Text(('Tracked for ximap: %.2f'):fmt(st.track.dist)); end
     if (st.err) then note('Last error: ' .. tostring(st.err)); end
 end
 

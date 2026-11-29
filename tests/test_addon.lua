@@ -1,6 +1,6 @@
 -- The addon run under LuaJIT with a stand-in Ashita (no game, no xihdui, no shared memory): load, frames with and
 -- without a target, what it shares, its overlay (the game's letters when your game's files are there, else the
--- system font), ximap's tracked entity, a job change and its ability list, the settings window, an action packet,
+-- system font), a job change and its ability list, the settings window, an action packet,
 -- commands, unload. Catches mistakes that only show at run time. Run: luajit test_addon.lua (from tests\).
 package.path = '../addon/xirange/?.lua;' .. package.path
 local tmp = os.getenv('TMPDIR') or '/tmp'
@@ -50,10 +50,10 @@ local function bg_prim() for _, p in ipairs(prims) do if not p.texture then retu
 local xihdui_showing, xihdui_controls = true, nil   -- (controls: nil, an xihdui before 0.14.14, that cannot say)
 package.loaded.xr_hdui = { names = { 'xihdui-0.14.0.dll' }, showing = function () return xihdui_showing end,
                            controls = function () return xihdui_controls end }
--- the shared block: what was last written, and what ximap asks for
-local shared, track_req, share_closed = nil, 0, false
-package.loaded.xr_share = { write = function (t, k, flags) shared = { t = t, k = k, flags = flags } return true end,
-    track_request = function () return track_req end, close = function () share_closed = true end }
+-- the shared block: what was last written
+local shared, share_closed = nil, false
+package.loaded.xr_share = { write = function (t, flags) shared = { t = t, flags = flags } return true end,
+    close = function () share_closed = true end }
 local imgui_calls, texts = 0, {}
 ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav = 1, 2, 4, 8
 ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoSavedSettings = 16, 32, 64
@@ -191,14 +191,6 @@ check(font_obj.position_x == env_s.ov_x - 40, 'system font: its right end where 
 package.loaded.xr_ui.open[1] = false
 env_s.by_xihdui, env_s.ov_font = true, 'game'
 
--- ximap's tracked entity: asked for through the block, answered in it
-track_req = 1800
-frame()
-check(shared.k ~= nil and shared.k.index == 1800 and shared.k.text == '3.00' and shared.k.argb == 0xFFFFFFFF, 'tracked entity: measured for ximap, white')
-track_req = 0
-frame()
-check(shared.k == nil, 'nothing tracked: no answer')
-
 -- the job's abilities, read 2 s after the job is known
 frame(2100)
 said = {}
@@ -307,12 +299,12 @@ frame()
 
 -- an index outside the game's table (0x900 entities): never asked of Ashita, which would read past it
 do
-    local asked, pet, target, dist, req = 0, game.pet, game.target, entity.GetDistance, track_req
+    local asked, pet, target, dist = 0, game.pet, game.target, entity.GetDistance
     entity.GetDistance = function (e, k) if k >= 0x900 then asked = asked + 1 end return dist(e, k) end
-    game.pet, game.target, track_req = 0xFFFF, 0x10000, 0x900
+    game.pet, game.target = 0xFFFF, 0x10000
     frame()
-    check(asked == 0 and shared.t.index == 0 and shared.k == nil, 'a pet, target or tracked index past the table: none')
-    entity.GetDistance, game.pet, game.target, track_req = dist, pet, target, req
+    check(asked == 0 and shared.t.index == 0, 'a pet or target index past the table: none')
+    entity.GetDistance, game.pet, game.target = dist, pet, target
 end
 
 -- colours only for what the mode acts on: gun at a monster coloured, at an NPC or a player white; magic at a player

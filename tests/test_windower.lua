@@ -70,14 +70,13 @@ local game = { logged_in = true, job = 17, sub = 13, level = 99, target = 0, sub
                         [300] = { index = 300, id = 0x01000300, name = 'Olden Treant', distance = 25.0, model_size = 1.0, z = 9, hpp = 100, is_npc = true, spawn_type = 16, claim_id = 0, valid_target = true },
                         [1800] = { index = 1800, id = 0x01000700, name = 'Pet', distance = 9.0, model_size = 1.7, z = 0, hpp = 100, is_npc = true, spawn_type = 16, valid_target = true } },
                equip = {}, bags = {}, abilities = { 35, 36, 60 } }
-local events, said, chat_colours, prims, sent = {}, {}, {}, {}, {}
+local events, said, chat_colours, prims = {}, {}, {}, {}
 _addon = {}
 windower = {
     addon_path = addon_path,
     ffxi_path = have_game and (GAME:gsub('/', '\\')) or nil,
     register_event = function (ev, fn) events[ev] = fn end,
     add_to_chat = function (c, m) said[#said + 1] = m; chat_colours[c] = true end,
-    send_command = function (c) sent[#sent + 1] = c end,
     dir_exists = function () return false end,
     create_dir = function (d) os.execute('mkdir -p "' .. (d:gsub('\\', '/')) .. '"') return true end,
     get_windower_settings = function () return { x_res = 3840, y_res = 2160, ui_x_res = 1280, ui_y_res = 720 } end,
@@ -311,6 +310,14 @@ if rf then rf:close() end
 check(rtext:find('Windower 4', 1, true) and rtext:find('setting decimals = 3', 1, true), 'report: written, with the settings')
 check(not rtext:find('Olden Treant', 1, true), 'report: no target name')
 
+-- a target past the game's update range (Windower still lists it, its distance frozen): no number, as on Ashita
+game.logged_in, game.target = true, 300
+frame(); frame()
+check(font.shown or shown_imgs() > 0, 'a target: its number shown')
+game.mobs[300].valid_target = false; frame(); frame()
+check(shown_imgs() == 0 and not font.shown, 'past the update range (valid_target false): no number')
+game.mobs[300].valid_target = true; game.target = 0; frame()
+
 -- logged out: nothing drawn
 game.logged_in = false
 frame()
@@ -332,34 +339,6 @@ cmd('report')
 local rf2 = real_open(addon_path .. 'data/report.txt', 'r'); local r2 = rf2:read('*a'); rf2:close()
 check(r2:find('setting decimals = 2', 1, true) and r2:find('setting ov_bg = on', 1, true) and r2:find('setting bow.sq_hi = 14.52', 1, true)
       and r2:find('setting ov_x = ' .. (1280 - 178) * 3, 1, true), 'reset all: the defaults, the number placed where DistancePlus puts it')
-
--- ximap's tracked entity: //xr track <index>, answered with //xm xrdist <index> <text>
-game.logged_in = true
-sent = {}; frame(); frame(0.5)
-check(#sent == 0, 'nothing tracked: no answers sent')
-cmd('track', '300')
-check(#said == 0, '//xr track: nothing said in the chat')
-frame()
-check(sent[#sent] == 'xm xrdist 300 5.00', 'tracked: its distance sent (' .. tostring(sent[#sent]) .. ')')
-local k = #sent; frame(); frame(0.3)
-check(#sent == k, 'the same text: not sent again within a second')
-frame(0.8)
-check(#sent == k + 1 and sent[#sent] == 'xm xrdist 300 5.00', 'sent again once a second')
-k = #sent; game.mobs[300].distance = 36; frame(0.05)
-check(#sent == k, 'changed: no more than ten a second')
-frame(0.06)
-check(sent[#sent] == 'xm xrdist 300 6.00', 'changed: sent (' .. tostring(sent[#sent]) .. ')')
-game.mobs[300].valid_target = false; frame(0.2)
-check(sent[#sent] == 'xm xrdist 300', 'past the update range (frozen): an empty answer (' .. tostring(sent[#sent]) .. ')')
-game.mobs[300].valid_target = true; frame(0.2)
-check(sent[#sent] == 'xm xrdist 300 6.00', 'back in range: measured again (' .. tostring(sent[#sent]) .. ')')
-cmd('track', '1234'); frame()
-check(sent[#sent] == 'xm xrdist 1234', 'nothing there: an empty answer (' .. tostring(sent[#sent]) .. ')')
-cmd('track', '0'); k = #sent; frame(1.5)
-check(#sent == k, 'track 0: no more answers')
-cmd('track', 'x')
-check(said_has('is for ximap'), 'track with no index: says what it takes')
-game.mobs[300].distance = 25
 
 -- (docs/commands.md lists every setting by its name)
 local S = require('xr_settings')

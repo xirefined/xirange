@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.4 (2026-11-29)
+
+- ximap measures the distance to the entity it tracks itself now (from 0.30.4), so xirange no longer answers it:
+  `//xr track` (Windower, from 0.3.2) is gone, and on Ashita the shared block's tracked-entity fields are left 0
+  (the block's layout is unchanged, so xihdui reads it as before). `/xr status` and the Status tab no longer show a
+  tracked distance.
+
 ## 0.3.3 (2026-11-29)
 
 - **Windower**: only what the game updates is measured (as on Ashita). Windower lists far entities too, with their

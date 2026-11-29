@@ -95,8 +95,7 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
 - What the hits say: the distances each kind of hit was seen at (the same as `/xr learn`), to set the bands from.
 
 **Status**
-- The mode, the target, its distance, both sizes, the height, where the number shows, and the distance ximap is
-  tracking.
+- The mode, the target, its distance, both sizes, the height, and where the number shows.
 
 ## On Windower
 
@@ -106,5 +105,4 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
   the pet, height and ability lines can be dragged too, and stay where they're left (`panel_x`, `panel_y`).
 - `//xr report` saves what a bug report needs to `data\report.txt` (no names in it); there is no clipboard copy and no
   update check.
-- With ximap loaded, the distance it shows beside the entity it tracks comes from xirange (ximap asks with
-  `//xr track`; it isn't a command to type). Without xihdui (Ashita's), the number is always on screen.
+- Without xihdui (Ashita's), the number is always on screen and nothing is shared with other addons.
