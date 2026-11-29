@@ -1,7 +1,8 @@
 --[[
 * xirange - the game as Windower 4 gives it, for xr_app.lua (the host's fields are listed there). Windower's mobs
 * carry what Ashita's entity table does: the squared distance (its root taken here), the model's size (the one
-* DistancePlus measures with), the height (z, larger is higher), the claimer's id, the pet's index.
+* DistancePlus measures with), the height (z, the game's vertical, which runs down: turned round here, so larger
+* is higher, as on Ashita), the claimer's id, the pet's index.
 --]]
 
 local res = require('resources');
@@ -30,7 +31,7 @@ end
 function H.ent(i)
     local m = mob(i);
     return { dist = math.sqrt(m.distance or 0), size = m.model_size or 0, name = m.name, server = m.id, hpp = m.hpp or 0,
-             flags = flags(m), claim = m.claim_id or 0, up = m.z or 0 };
+             flags = flags(m), claim = m.claim_id or 0, up = -(m.z or 0) };
 end
 
 function H.player()

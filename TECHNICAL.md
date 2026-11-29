@@ -119,8 +119,6 @@ settings window (Ranged tab).
 
 ## Open questions (to check in game)
 
-- **Height's sign**: xirange takes Ashita's Z (the game's vertical) as running down, so a target above you shows a
-  positive height. Check with `/xr status` below a target that is clearly higher.
 - **Where the game drops a target by itself**: no public source found. Walk away from a target until the game lets
   it go, a few times; `/xr status` lists the distances (the largest first).
 - **Model size**: Ashita's entity `ModelHitboxSize` is used, the size DistancePlus reads as Windower's `model_size`
@@ -130,11 +128,17 @@ settings window (Ranged tab).
   "hit squarely" at about 1.3 yalms there, inside DistancePlus's no-bonus range), so only retail hits say what the bands
   are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.
 - **Short and long bows**: one band for both, as in DistancePlus; the log will show whether they differ.
-- **Windower, in game**: checked on the private test server (2026-11-28): the game's letters read through
+- **Height's sign**: the game's vertical (Ashita's Z, Windower's `z`) runs down, so xirange turns it round on both
+  loaders and a target above you shows a positive height. Checked on the private test server (2026-11-29): on Ashita
+  a monster up a slope read +3.05; on Windower (before 0.3.6, which turns it round there too) a pet in a tree above
+  read -10, and two characters on Ashita and Windower each read the other as above. Not yet seen in game since 0.3.6.
+- **Windower, in game**: checked on the private test server (2026-11-28 and 29): the game's letters read through
   `windower.ffxi_path`, the number and the panel drawn and dragged, the distance and both sizes the same as Ashita's
-  for the same target, a monster seen as one. Still to compare: the ability ranges (DistancePlus's table) against
-  Ashita's, other spawn kinds (players, pets, NPCs). Windower places what addons draw in its interface's units (the
-  window over its UI scale), not screen pixels: xr_draw_windower.lua turns the settings' pixels into those.
+  for the same target, a monster, a player (alive and dead: green for magic) and a pet (the pet line, and as the
+  target) seen as such, the bow colours, the ability list. The game drops your target when it dies or when you are
+  moved far away, so a dead or frozen target never shows a number. Still to compare: the ability ranges
+  (DistancePlus's table) against Ashita's. Windower places what addons draw in its interface's units (the window over
+  its UI scale), not screen pixels: xr_draw_windower.lua turns the settings' pixels into those.
 
 ## Build, test, release
 

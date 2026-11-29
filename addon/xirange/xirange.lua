@@ -25,7 +25,7 @@
 
 addon.name      = 'xirange';
 addon.author    = 'petreman';
-addon.version   = '0.3.5';
+addon.version   = '0.3.6';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui.';
 addon.link      = 'https://github.com/petreman/xirange';
 

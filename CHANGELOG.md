@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6 (2026-11-29)
+
+- **Windower**: the height line had its sign the wrong way round (a target above you read as below, and the colour
+  for avoiding a ground area went by that). It now reads as on Ashita: positive when the target is above you.
+
 ## 0.3.5 (2026-11-29)
 
 - Asks xihdui through its new names (`xh_targetrow`, `xh_distance_on`): needs the xihdui released with this one.

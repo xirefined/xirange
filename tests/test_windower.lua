@@ -67,7 +67,7 @@ bit = require('bit')
 -- the game: you (index 1, size 0.6), a target (index 300), a pet (index 1800)
 local game = { logged_in = true, job = 17, sub = 13, level = 99, target = 0, sub_target = 0,
                mobs = { [1] = { index = 1, id = 0x0100ABCD, name = 'Me', distance = 0, model_size = 0.6, z = 0, hpp = 100, is_npc = false, spawn_type = 13, pet_index = nil, valid_target = true },
-                        [300] = { index = 300, id = 0x01000300, name = 'Olden Treant', distance = 25.0, model_size = 1.0, z = 9, hpp = 100, is_npc = true, spawn_type = 16, claim_id = 0, valid_target = true },
+                        [300] = { index = 300, id = 0x01000300, name = 'Olden Treant', distance = 25.0, model_size = 1.0, z = -9, hpp = 100, is_npc = true, spawn_type = 16, claim_id = 0, valid_target = true },
                         [1800] = { index = 1800, id = 0x01000700, name = 'Pet', distance = 9.0, model_size = 1.7, z = 0, hpp = 100, is_npc = true, spawn_type = 16, valid_target = true } },
                equip = {}, bags = {}, abilities = { 35, 36, 60 } }
 local events, said, chat_colours, prims = {}, {}, {}, {}
@@ -225,7 +225,7 @@ check(font.rgb[1] == 0x5A, 'claimed by you: coloured')
 -- the pet, height and ability lines
 cmd('height', 'on')
 frame()
-check(panel.shown and panel.t:find('Height  %+9.00') ~= nil, 'height: +9.00 (z larger is higher) (got ' .. tostring(panel.t) .. ')')
+check(panel.shown and panel.t:find('Height  %+9.00') ~= nil, 'height: +9.00 (the game\'s z runs down: -9 is above) (got ' .. tostring(panel.t) .. ')')
 check(panel.t:find('\\cs(80,224,80)', 1, true) ~= nil, 'far enough above: green')
 check(panel.t:find('Pet') == nil, 'no pet yet')
 game.mobs[1].pet_index = 1800
