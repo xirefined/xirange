@@ -66,9 +66,9 @@ bit = require('bit')
 
 -- the game: you (index 1, size 0.6), a target (index 300), a pet (index 1800)
 local game = { logged_in = true, job = 17, sub = 13, level = 99, target = 0, sub_target = 0,
-               mobs = { [1] = { index = 1, id = 0x0100ABCD, name = 'Me', distance = 0, model_size = 0.6, z = 0, hpp = 100, is_npc = false, spawn_type = 13, pet_index = nil },
-                        [300] = { index = 300, id = 0x01000300, name = 'Olden Treant', distance = 25.0, model_size = 1.0, z = 9, hpp = 100, is_npc = true, spawn_type = 16, claim_id = 0 },
-                        [1800] = { index = 1800, id = 0x01000700, name = 'Pet', distance = 9.0, model_size = 1.7, z = 0, hpp = 100, is_npc = true, spawn_type = 16 } },
+               mobs = { [1] = { index = 1, id = 0x0100ABCD, name = 'Me', distance = 0, model_size = 0.6, z = 0, hpp = 100, is_npc = false, spawn_type = 13, pet_index = nil, valid_target = true },
+                        [300] = { index = 300, id = 0x01000300, name = 'Olden Treant', distance = 25.0, model_size = 1.0, z = 9, hpp = 100, is_npc = true, spawn_type = 16, claim_id = 0, valid_target = true },
+                        [1800] = { index = 1800, id = 0x01000700, name = 'Pet', distance = 9.0, model_size = 1.7, z = 0, hpp = 100, is_npc = true, spawn_type = 16, valid_target = true } },
                equip = {}, bags = {}, abilities = { 35, 36, 60 } }
 local events, said, chat_colours, prims, sent = {}, {}, {}, {}, {}
 _addon = {}
@@ -349,6 +349,10 @@ k = #sent; game.mobs[300].distance = 36; frame(0.05)
 check(#sent == k, 'changed: no more than ten a second')
 frame(0.06)
 check(sent[#sent] == 'xm xrdist 300 6.00', 'changed: sent (' .. tostring(sent[#sent]) .. ')')
+game.mobs[300].valid_target = false; frame(0.2)
+check(sent[#sent] == 'xm xrdist 300', 'past the update range (frozen): an empty answer (' .. tostring(sent[#sent]) .. ')')
+game.mobs[300].valid_target = true; frame(0.2)
+check(sent[#sent] == 'xm xrdist 300 6.00', 'back in range: measured again (' .. tostring(sent[#sent]) .. ')')
 cmd('track', '1234'); frame()
 check(sent[#sent] == 'xm xrdist 1234', 'nothing there: an empty answer (' .. tostring(sent[#sent]) .. ')')
 cmd('track', '0'); k = #sent; frame(1.5)

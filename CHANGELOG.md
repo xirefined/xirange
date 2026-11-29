@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 (2026-11-29)
+
+- **Windower**: only what the game updates is measured (as on Ashita). Windower lists far entities too, with their
+  distance frozen where they were last seen, so a far tracked one (from a Wide Scan) showed a distance that no
+  longer changed. Now ximap gets no answer for it and shows its own, which follows you.
+
 ## 0.3.2 (2026-11-29)
 
 - **Windower**: the distance ximap shows beside the entity it tracks comes from xirange when both are loaded, as on

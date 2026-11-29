@@ -11,8 +11,14 @@ local H = { name = 'windower' };
 
 local function mob(i) return windower.ffxi.get_mob_by_index(i); end
 
--- an entity index inside the game's table, with an entity there (as on Ashita: none past it)
-function H.valid(i) return i ~= nil and i > 0 and i < 0x900 and mob(i) ~= nil; end
+-- an entity index inside the game's table, with an entity there the game updates (as on Ashita, whose GetEntity
+-- takes only what the game draws, render flag 0x200). Windower lists entities past the game's update range too,
+-- their distance and place frozen where they were last seen; valid_target is false for those.
+function H.valid(i)
+    if (i == nil or i <= 0 or i >= 0x900) then return false; end
+    local m = mob(i);
+    return m ~= nil and m.valid_target == true;
+end
 
 -- the game's spawn flags, as far as the colours go: 0x10 a monster, 0x01 a player (Windower says so in its own terms)
 local function flags(m)

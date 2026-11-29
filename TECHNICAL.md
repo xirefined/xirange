@@ -86,7 +86,8 @@ what it does and how to install it, see [README.md](README.md).
   resizing or removing one bumps version. A reader checks magic, version 1, and that size covers what it reads.
 - **ximap's tracked entity on Windower**: ximap sends `xr track <index>` (0: none) when the entity it tracks
   changes. While an index is asked for, xirange measures it as for track_text and sends `xm xrdist <index> <text>`
-  (just `xm xrdist <index>` when it cannot measure it now, such as when nothing is there): when the text changes, at
+  (just `xm xrdist <index>` when it cannot measure it now: nothing there, or past the game's update range, where
+  Windower still lists it but its `valid_target` is false and its distance is frozen): when the text changes, at
   most ten times a second, and at least once a second. ximap uses an answer for the index it asked about while it is
   under 2 seconds old, and otherwise measures the distance itself. `//xr track` says nothing in the chat (it is
   ximap's).
