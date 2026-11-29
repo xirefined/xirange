@@ -98,7 +98,7 @@ local rows = {}
 for y = 0, 1 do rows[y] = string.rep('\255\0\0\255', 2) end
 local png = gf.png(2, 2, rows)
 check(png:sub(1, 8) == '\137PNG\r\n\26\n' and png:sub(13, 16) == 'IHDR' and png:sub(-8, -5) == 'IEND', 'PNG: signature, header, end')
-local dat = '/mnt/f/Games/steamapps/common/FFXINA/SquareEnix/FINAL FANTASY XI/ROM/119/51.DAT'
+local dat = require('localenv').GAME .. 'ROM/119/51.DAT'   -- (local.env: this PC's game folder)
 local fdat = io.open(dat, 'rb')
 if fdat then
     fdat:close()

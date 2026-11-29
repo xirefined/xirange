@@ -9,7 +9,7 @@ os.execute(('rm -rf %s && mkdir -p %s'):format(install, install))
 local real_open = io.open
 io.open = function (p, m) return real_open((p:gsub('\\', '/')), m) end   -- (Windows paths, run on Linux)
 -- your game's folder, if this PC has it (WSL's view of it): the game's letters are read from it
-local GAME = '/mnt/f/Games/steamapps/common/FFXINA/SquareEnix/FINAL FANTASY XI/'
+local GAME = require('localenv').GAME   -- (local.env: this PC's game folder)
 local f0 = real_open(GAME .. 'ROM/119/51.DAT', 'rb')
 local have_game = f0 ~= nil
 if f0 then f0:close() end
