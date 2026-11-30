@@ -11,7 +11,7 @@ Bug reports, screenshots of something wrong, fixes and ideas are accepted.
 
 ## Bugs and ideas
 
-`/xr report` copies what a bug report needs; paste it into a [new issue](https://github.com/petreman/xirange/issues/new/choose). Ideas have a
+`/xr report` copies what a bug report needs; paste it into a [new issue](https://github.com/xirefined/xirange/issues/new/choose). Ideas have a
 form there too.
 
 ## Code

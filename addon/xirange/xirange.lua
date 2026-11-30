@@ -27,7 +27,7 @@ addon.name      = 'xirange';
 addon.author    = 'petreman';
 addon.version   = '0.3.7';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui.';
-addon.link      = 'https://github.com/petreman/xirange';
+addon.link      = 'https://github.com/xirefined/xirange';
 
 require 'common';
 local chat     = require 'chat';
@@ -121,7 +121,7 @@ local function why_line(out)
 end
 
 ashita.events.register('load', 'xr_load', function ()
-    xiupd.start('petreman/xirange');
+    xiupd.start('xirefined/xirange');
     ov.init(gf, host.font_dat(), host.config_dir() .. '\\gamefont.png', s.font, prims, fonts);
     place();
     settings.register('settings', 'xr_settings_update', function (n) if (n ~= nil) then s = n; A.s = n; place(); end end);

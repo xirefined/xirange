@@ -27,7 +27,7 @@ you're in range.
 
 ### Ashita
 
-1. Download `xirange-<version>.zip` from [Releases](https://github.com/petreman/xirange/releases) (not the green
+1. Download `xirange-<version>.zip` from [Releases](https://github.com/xirefined/xirange/releases) (not the green
    Code button).
 2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
    `HorizonXI\Game`). It lands in `addons\xirange`.
@@ -35,7 +35,7 @@ you're in range.
 
 ### Windower
 
-1. Download `xirange-<version>-windower.zip` from [Releases](https://github.com/petreman/xirange/releases).
+1. Download `xirange-<version>-windower.zip` from [Releases](https://github.com/xirefined/xirange/releases).
 2. Extract it into your Windower folder: the one with `Windower.exe` and `addons` in it. It lands in
    `addons\xirange`.
 3. In game: `//lua load xirange`. To load it every time, add `lua load xirange` to `Windower\scripts\init.txt`.
@@ -137,7 +137,7 @@ DistancePlus is the feature match on Windower, and xirange credits it for the ra
   xirange's "Controlled by xihdui" on. Without them, xirange shows the number on screen itself.
 - **The number is in a plain font, not the game's letters:** xirange couldn't read them from your game's files;
   `/xr status` says why.
-- **A problem to report:** type `/xr report`, open a [new issue](https://github.com/petreman/xirange/issues/new/choose)
+- **A problem to report:** type `/xr report`, open a [new issue](https://github.com/xirefined/xirange/issues/new/choose)
   and paste it (Ashita: it's on the clipboard, and in `addons\xirange\report.txt`; Windower: attach
   `addons\xirange\data\report.txt`). It holds the versions, your graphics setup and xirange's state, and no paths or
   names (not even your target's).
@@ -149,7 +149,7 @@ Ashita script (Windower: `scripts\init.txt`).
 
 ## Contributing
 
-Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](https://github.com/petreman/xirange/blob/main/CONTRIBUTING.md).
+Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](https://github.com/xirefined/xirange/blob/main/CONTRIBUTING.md).
 
 ## Credits and licence
 
