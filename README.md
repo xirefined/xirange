@@ -102,8 +102,8 @@ is open).
   /addon load xikeys
   ```
 
-  On Windower, add `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and `lua load xikeys`
-  to `Windower\scripts\init.txt`. xihdui and imguiscale are Ashita only.
+  On Windower, add `lua load xihdui`, `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and
+  `lua load xikeys` to `Windower\scripts\init.txt`, in that order. imguiscale is Ashita only.
 <!-- /xirefined:load -->
 
 - **xihdui** (Ashita; on Windower, its coming Windower build): with it loaded, xihdui draws the distance in the game's Target window and xirange's own number steps
