@@ -21,23 +21,35 @@ local function ui_scale()
 end
 ov.ui = 1;
 
---[[ Made once (with the device there): the game's letters from `dat`, written to `png`; the system font from
-* `fs` (fonts' settings). If the game's letters cannot be read, ov.why says why and the system font stands in. --]]
+--[[ At load: the game's letters read from `dat` and written to `png`. If they cannot be read, ov.why says why and the
+* system font (`fs`, fonts' settings) stands in. The objects that draw them are made at the first frame (ov.make),
+* not here: Ashita runs an addon's load on another thread than the one drawing, and a texture made from a file is
+* device work. --]]
+local pending = nil;
 function ov.init(gf, dat, png, fs, primitives, fonts)
     ov.ui = ui_scale();
     local g, why = nil, 'no game folder found';
     if (dat ~= nil) then g, why = gf.load(dat, png); end
     ov.glyphs, ov.why = g, g == nil and why or nil;
-    if (g ~= nil) then
+    pending = { png = png, fs = fs, primitives = primitives, fonts = fonts };
+end
+
+-- On the drawing thread (d3d_present), once: the primitives for the game's letters, the box behind them, the font.
+function ov.make()
+    local p = pending;
+    if (p == nil) then return; end
+    pending = nil;
+    if (ov.glyphs ~= nil) then
         -- (a plain quad, made before the letters: drawn under them)
-        bg = primitives.new({ visible = false, can_focus = false, locked = true, color = 0x00000000 });
-        for i = 1, MAX do prims[i] = primitives.new({ texture = png, visible = false, can_focus = false, locked = true }); end
+        bg = p.primitives.new({ visible = false, can_focus = false, locked = true, color = 0x00000000 });
+        for i = 1, MAX do prims[i] = p.primitives.new({ texture = p.png, visible = false, can_focus = false, locked = true }); end
     end
-    font = fonts.new(fs);
+    font = p.fonts.new(p.fs);
     font.visible, font_on = false, false;
 end
 
 function ov.destroy()
+    pending = nil;
     for _, p in ipairs(prims) do p:destroy(); end
     if (bg ~= nil) then bg:destroy(); bg = nil; end
     prims, shown, fset = {}, nil, {};

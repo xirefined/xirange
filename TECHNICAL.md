@@ -21,6 +21,15 @@ what it does and how to install it, see [README.md](README.md).
   reads, and the game's loaded modules, for finding xihdui (`xihdui-<version>-windower.dll`). `xr_xihdui.lua` is the
   same on both loaders: it asks a system layer for the modules, Ashita's ffi (`xr_xihdui_ffi.lua`) or that DLL. The
   suite's update check and clipboard report are Ashita's only.
+- **Threads.** Neither loader runs everything on the thread that draws. Ashita runs an addon's load, unload and
+  commands on another thread; only its `d3d_*` events (`d3d_present`) come on the drawing thread. Windower runs its
+  addons' Lua on a thread of its own. xirange hooks nothing, patches no game code and makes no device calls of its
+  own. On Ashita its load reads the game's letters (files only), and the font and primitives that draw them (a
+  texture from a file each) are made at the first `d3d_present`, on the drawing thread (`ov.make`); a test checks that
+  none is made elsewhere. Its unload destroys them through Ashita's font and primitive managers, as every Ashita addon
+  does; that part is Ashita's. Commands change settings, which the next frame draws. On Windower everything goes
+  through Windower's own text, image and primitive calls; its DLL only writes the shared block, lists the game's
+  modules and calls xihdui's two exports, which each read a number.
 - **Windower's drawing**: its images library draws whole images, not parts of one, so the game's letters are written
   one image each (`data\0.png` to `9.png`, `dot.png`) from the same sheet, each load. Windower places and sizes what
   addons draw in its interface's units (the window over its UI scale), not screen pixels: the settings keep screen

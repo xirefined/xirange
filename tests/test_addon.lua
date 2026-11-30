@@ -40,10 +40,12 @@ local on_settings, loaded_s
 package.loaded.settings = { load = function (d) loaded_s = d return d end, save = function () saved = saved + 1 end, register = function (_, _, fn) on_settings = fn end }
 package.loaded.scaling = { scaled = { w = 3.8, h = 3.8 }, window = { w = 3840, h = 2160 } }
 local font_obj
-package.loaded.fonts = { new = function (t) font_obj = { visible = true, text = '', color = 0,
+-- (whether the drawing thread is running: Ashita's d3d_present; fonts and primitives made off it are counted)
+local drawing, made_off = false, 0
+package.loaded.fonts = { new = function (t) if not drawing then made_off = made_off + 1 end font_obj = { visible = true, text = '', color = 0,
     get_text_size = function (self) return #self.text * 10, 20 end, destroy = function () font_obj.destroyed = true end }; return font_obj end }
 local prims = {}
-package.loaded.primitives = { new = function (t) local p = { visible = false, texture = t.texture, destroy = function (self) self.destroyed = true end }; prims[#prims + 1] = p; return p end }
+package.loaded.primitives = { new = function (t) if not drawing then made_off = made_off + 1 end local p = { visible = false, texture = t.texture, destroy = function (self) self.destroyed = true end }; prims[#prims + 1] = p; return p end }
 local function prims_shown() local k = 0 for _, p in ipairs(prims) do if p.visible and not p.destroyed and p.texture then k = k + 1 end end return k end
 local function bg_prim() for _, p in ipairs(prims) do if not p.texture then return p end end end
 -- xihdui: whether it is showing the distance in the Target window (its own setting)
@@ -114,8 +116,11 @@ AshitaCore = {
 dofile('../addon/xirange/xirange.lua')
 check(addon.version ~= nil and addon.name == 'xirange', 'loads: name and version')
 events.load()
-local function frame(dt) now_ms = now_ms + (dt or 16); events.d3d_present() end
-check(not have_game or #prims > 0, 'the game\'s letters read from the game\'s files: primitives made')
+local function frame(dt) now_ms = now_ms + (dt or 16); drawing = true; events.d3d_present(); drawing = false end
+-- (Ashita loads an addon on another thread than the one drawing: the objects that draw are made at the first frame)
+check(#prims == 0 and font_obj == nil, 'load: no font or primitives made (another thread than the drawing one)')
+frame()
+check(not have_game or #prims > 0, 'the game\'s letters read from the game\'s files: primitives made at the first frame')
 local s = package.loaded.settings
 check(have_game or table.concat(said, '\n'):find('could not be read') ~= nil, 'no game files: said so, the system font stands in')
 check(s ~= nil and on_settings ~= nil, 'settings: a callback registered')
@@ -409,6 +414,7 @@ if have_game then
     check(not b.visible, 'xihdui showing it in the Target window: no box')
 end
 
+check(made_off == 0, 'fonts and primitives made only on the drawing thread (got ' .. made_off .. ' made off it)')
 events.unload()
 check(share_closed and font_obj.destroyed and (not have_game or (prims[1].destroyed and prims[2].destroyed)), 'unload: the block let go, the overlay destroyed')
 

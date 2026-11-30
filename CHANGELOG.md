@@ -10,6 +10,8 @@
   Windower the target is read once a frame (it was read up to nine times, each a whole table of it). With no target,
   xirange no longer asks xihdui each frame. A new pet, or a target's change of claim or death, shows within a quarter
   second.
+- On Ashita, the on-screen number's font and letters are made at the first frame, on the thread that draws, not
+  while the addon loads (Ashita loads addons on another thread, and each letter is a texture made from a file).
 
 ## 0.4.0 (2026-11-29)
 
