@@ -66,7 +66,7 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 ## Settings
 
-Kept per character: in `ashita\config\addons\xirange` on Ashita, in `Windower\addons\xirange\data\settings.xml` on
+Kept per character: on Ashita in `config\addons\xirange\<character>\` in your Ashita folder, in `Windower\addons\xirange\data\settings.xml` on
 Windower. On Ashita, `/xr` opens a settings window, every setting with a tooltip. Windower has no settings window:
 `//xr list` shows every setting and its value, and `//xr set <name> <value>` changes one (`//xr set ov_size 2`,
 `//xr set font Segoe UI`).

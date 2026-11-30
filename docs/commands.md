@@ -71,7 +71,7 @@ What `/xr list`, `/xr get` and `/xr set` take. On/off settings also take `toggle
 
 ## The settings window (Ashita)
 
-Every setting has a tooltip. Settings are kept per character in `ashita\config\addons\xirange`.
+Every setting has a tooltip. Settings are kept per character in `config\addons\xirange\<character>\` in your Ashita folder.
 
 **Distance**
 - Colours: the mode, as above. With Auto, the mode in use now is shown under it.

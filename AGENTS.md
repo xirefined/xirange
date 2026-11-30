@@ -22,7 +22,7 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
 4. Add the change's lines for players at the end of `## Unreleased` in `CHANGELOG.md` (contributor-only lines start
    `- For contributors:`), and raise the build number: `bash tools/release.sh build` (0.4.0 -> 0.4.0.1). Releases are
-   the maintainer's (CONTRIBUTING.md, "Versions and releases").
+   the maintainer's; pushing a release tag makes the GitHub release (CONTRIBUTING.md, "Versions and releases").
 
 ## Checks
 
@@ -33,7 +33,7 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 | The tests, then copies the addon to Ashita (or Windower: `-Windower <folder>`, its DLL built) | `tools\install.ps1` | anyone with Ashita or Windower |
 | The release zips, from a release version only | `bash tools/release.sh` (Git Bash on Windows) | the maintainer |
 
-The tests that read the game's letters need `local.env` (`GAME=` this PC's game folder, as in `local.env.example`);
+The tests that read the game's letters need `local.env` (`GAME=` the game folder, as in `local.env.example`);
 without it they are skipped and say so.
 
 GitHub runs the checks marked anyone, and refuses game files and built files. Installing: `tools\install.ps1`.

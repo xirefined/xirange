@@ -132,11 +132,11 @@ settings window (Ranged tab).
   are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.
 - **Short and long bows**: one band for both, as in DistancePlus; the log will show whether they differ.
 - **Height's sign**: the game's vertical (Ashita's Z, Windower's `z`) runs down, so xirange turns it round on both
-  loaders and a target above you shows a positive height. Checked on the private test server (2026-11-29): on Ashita
+  loaders and a target above you shows a positive height. Checked on a test server (2026-11-29): on Ashita
   a monster up a slope read +3.05; on Windower (before 0.3.6, which turns it round there too) a pet in a tree above
   read -10, and two characters on Ashita and Windower each read the other as above. Since 0.3.6 Windower reads as
   Ashita does (a target above, +4.11, 2026-11-29).
-- **Windower, in game**: checked on the private test server (2026-11-28 and 29): the game's letters read through
+- **Windower, in game**: checked on a test server (2026-11-28 and 29): the game's letters read through
   `windower.ffxi_path`, the number and the panel drawn and dragged, the distance and both sizes the same as Ashita's
   for the same target, a monster, a player (alive and dead: green for magic) and a pet (the pet line, and as the
   target) seen as such, the bow colours, the ability list; with xihdui loaded there (0.17.19), the distance in its
@@ -153,19 +153,25 @@ tools\install.ps1 [-Ashita <ashita folder>] [-Windower <Windower folder>]
 
 runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`, or with `-Windower` (alone) to
 `Windower\addons\xirange` (both when both are given), there with its DLL, built by `dll/build.sh` (WSL, with
-i686-w64-mingw32-gcc). The tests alone: `bash tests/run.sh`. The tests that read the game's letters need this PC's
+i686-w64-mingw32-gcc). The tests alone: `bash tests/run.sh`. The tests that read the game's letters need the
 game folder in `local.env` (`GAME=...`, see `local.env.example`); without it they are skipped and say so.
 
 Versions and releases (the rules are in CONTRIBUTING.md): `bash tools/release.sh build` raises the build number after a
 change; `bash tools/release.sh release [--minor | --major | --version X]` makes a release (CHANGELOG's
 `## Unreleased` named for it, the version set, the tests, a commit and a local tag `vX`); `bash tools/release.sh`
-packs `build/release/xirange-<version>.zip` (Ashita) and `xirange-<version>-windower.zip` (Windower), the files to
-attach to the GitHub release, and refuses a build version or unreleased lines. On Windows these run from Git Bash
-(luajit and the DLL's compiler through WSL).
+packs `build/release/xirange-<version>.zip` (Ashita) and `xirange-<version>-windower.zip` (Windower), and refuses a
+build version or unreleased lines. On Windows these run from Git Bash (luajit and the DLL's compiler through WSL).
+
+Pushing the tag makes the GitHub release: push it on its own, `git push origin v<version>` (GitHub starts no workflow
+when more than three tags are pushed at once). The tag runs `.github/workflows/release.yml` (the same file in every
+xirefined repo) on GitHub's Ubuntu runner. It runs `bash tools/release.sh`, checks every zip is that version's, writes
+`SHA256SUMS.txt`, and creates the release `xirange <version>`: its notes are the `## <version> (date)` section of
+CHANGELOG.md and the SHA-256s, both zips and `SHA256SUMS.txt` are attached, and it is marked a pre-release while the
+workflow's `PRERELEASE` is `'true'`.
 
 ## What it costs
 
-Measured 2026-11-29 (0.3.7.2) on the private test server, on Ashita and Windower with the whole suite loaded:
+Measured 2026-11-29 (0.3.7.2) on a test server, on Ashita and Windower with the whole suite loaded:
 
 - **Per frame:** about 8 microseconds of Lua with a target, 5 to 6 without (the Windower build under LuaJIT, 20,000
   frames, with and without its compiler). Against a 16.7 ms frame at 60 fps that is under a tenth of a percent, too
@@ -204,7 +210,7 @@ Measured 2026-11-29 (0.3.7.2) on the private test server, on Ashita and Windower
 - `tests/test_windower.lua`: the Windower build under a stand-in Windower, ffi taken away. `tests/lua51_check.lua`:
   the Windower files use only plain Lua 5.1.
 - `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from
-  this PC's game files, when there); xihdui's newest copy and the shared block, Windows stood in for; and the addon
+  the game's files, when there); xihdui's newest copy and the shared block, Windows stood in for; and the addon
   under a stand-in Ashita.
 
 ## How AI was used
