@@ -12,6 +12,8 @@
 - For contributors: versions between releases carry a build number (0.3.7.1), raised by `bash tools/release.sh build`
   with each change; `bash tools/release.sh release` makes a release, and the zips are packed only from one
   (CONTRIBUTING.md, "Versions and releases").
+- For contributors: AGENTS.md, TECHNICAL.md and CONTRIBUTING.md brought up to today's code (the Windower DLL, the release
+  steps, what xirange costs per frame); GitHub's checks build the Windower DLL too.
 
 ## 0.3.7 (2026-11-29)
 

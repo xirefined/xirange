@@ -134,11 +134,13 @@ settings window (Ranged tab).
 - **Height's sign**: the game's vertical (Ashita's Z, Windower's `z`) runs down, so xirange turns it round on both
   loaders and a target above you shows a positive height. Checked on the private test server (2026-11-29): on Ashita
   a monster up a slope read +3.05; on Windower (before 0.3.6, which turns it round there too) a pet in a tree above
-  read -10, and two characters on Ashita and Windower each read the other as above. Not yet seen in game since 0.3.6.
+  read -10, and two characters on Ashita and Windower each read the other as above. Since 0.3.6 Windower reads as
+  Ashita does (a target above, +4.11, 2026-11-29).
 - **Windower, in game**: checked on the private test server (2026-11-28 and 29): the game's letters read through
   `windower.ffxi_path`, the number and the panel drawn and dragged, the distance and both sizes the same as Ashita's
   for the same target, a monster, a player (alive and dead: green for magic) and a pet (the pet line, and as the
-  target) seen as such, the bow colours, the ability list. The game drops your target when it dies or when you are
+  target) seen as such, the bow colours, the ability list; with xihdui loaded there (0.17.19), the distance in its
+  Target window and none of xirange's own. The game drops your target when it dies or when you are
   moved far away, so a dead or frozen target never shows a number. Still to compare: the ability ranges
   (DistancePlus's table) against Ashita's. Windower places what addons draw in its interface's units (the window over
   its UI scale), not screen pixels: xr_draw_windower.lua turns the settings' pixels into those.
@@ -151,9 +153,28 @@ tools\install.ps1 [-Ashita <ashita folder>] [-Windower <Windower folder>]
 
 runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`, or with `-Windower` (alone) to
 `Windower\addons\xirange` (both when both are given), there with its DLL, built by `dll/build.sh` (WSL, with
-i686-w64-mingw32-gcc). `bash tools/release.sh` (in WSL) runs the tests and packs
-`build/release/xirange-<version>.zip` (Ashita) and `xirange-<version>-windower.zip` (Windower), the files to attach to
-a GitHub release tagged `v<version>`.
+i686-w64-mingw32-gcc). The tests alone: `bash tests/run.sh`. The tests that read the game's letters need this PC's
+game folder in `local.env` (`GAME=...`, see `local.env.example`); without it they are skipped and say so.
+
+Versions and releases (the rules are in CONTRIBUTING.md): `bash tools/release.sh build` raises the build number after a
+change; `bash tools/release.sh release [--minor | --major | --version X]` makes a release (CHANGELOG's
+`## Unreleased` named for it, the version set, the tests, a commit and a local tag `vX`); `bash tools/release.sh`
+packs `build/release/xirange-<version>.zip` (Ashita) and `xirange-<version>-windower.zip` (Windower), the files to
+attach to the GitHub release, and refuses a build version or unreleased lines. On Windows these run from Git Bash
+(luajit and the DLL's compiler through WSL).
+
+## What it costs
+
+Measured 2026-11-29 (0.3.7.2) on the private test server, on Ashita and Windower with the whole suite loaded:
+
+- **Per frame:** about 8 microseconds of Lua with a target, 5 to 6 without (the Windower build under LuaJIT, 20,000
+  frames, with and without its compiler). Against a 16.7 ms frame at 60 fps that is under a tenth of a percent, too
+  small to show in a frame-time readout.
+- **Memory:** Ashita's `/addon list` shows about 4.5 MB for xirange through a long run (zones, reloads of every suite
+  addon, job and mode changes). Just after loading it can show 20 MB, garbage from reading the game's letters, gone at
+  the next collection.
+- **Reloads:** 40 reloads in a row on Windower left no handles of xirange's own (Windower's reload takes one handle
+  each, for any addon), and the shared block is let go at each unload.
 
 ## Files
 
@@ -179,6 +200,7 @@ a GitHub release tagged `v<version>`.
 - `windower/MANIFEST`: the files the Windower zip and install take (the shared ones from `addon/xirange/`).
 - `dll/windower/xr_native.c`, `dll/windower/luacore.def`, `dll/build.sh`: Windower's DLL (the shared block, the
   game's modules), built into `dll/xirange-<version>-windower.dll`; it calls Lua through Windower's LuaCore.dll.
+- `tools/install.ps1`: the tests, then a copy to a game. `tools/release.sh`: build numbers, releases, the release zips.
 - `tests/test_windower.lua`: the Windower build under a stand-in Windower, ffi taken away. `tests/lua51_check.lua`:
   the Windower files use only plain Lua 5.1.
 - `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from

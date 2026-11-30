@@ -15,9 +15,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit gcc-mingw-w64-i686
       - name: Lua tests
         run: bash tests/run.sh
+      - name: Windower's DLL builds
+        run: bash dll/build.sh
       - name: Nothing that must not be shared
         run: |
           bad=$(git ls-files | grep -iE '\.(tex|bin|dat|dll|exe|npz|bmp|log|ttf|otf|ttc)$' || true)
