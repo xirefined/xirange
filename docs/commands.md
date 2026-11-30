@@ -105,5 +105,5 @@ Every setting has a tooltip. Settings are kept per character in `ashita\config\a
   the pet, height and ability lines can be dragged too, and stay where they're left (`panel_x`, `panel_y`).
 - `//xr report` saves what a bug report needs to `data\report.txt` (no names in it); there is no clipboard copy and no
   update check.
-- With xihdui loaded, the distance sits in its Target window, as on Ashita (`by_xihdui`). xirange's Windower DLL,
+- With xihdui's coming Windower build loaded, the distance sits in its Target window, as on Ashita (`by_xihdui`). xirange's Windower DLL,
   `xirange-<version>-windower.dll`, shares it; it comes in the zip.

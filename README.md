@@ -17,7 +17,8 @@ you're in range.
   ground attack.
 - The number wherever you put it, in the game's own letters or a font you choose, on a black box so it reads over
   bright ground (it can be turned off).
-- With xihdui loaded, the distance sits in the game's Target window, under the target's name.
+- With xihdui loaded (Ashita), the distance sits in the game's Target window, under the target's name. On Windower,
+  with xihdui's coming Windower build.
 
 ## Requirements
 
@@ -105,7 +106,7 @@ is open).
   to `Windower\scripts\init.txt`. xihdui and imguiscale are Ashita only.
 <!-- /xirefined:load -->
 
-- **xihdui**: with it loaded, xihdui draws the distance in the game's Target window and xirange's own number steps
+- **xihdui** (Ashita; on Windower, its coming Windower build): with it loaded, xihdui draws the distance in the game's Target window and xirange's own number steps
   aside (xihdui's "Distance in the Target window", xirange's "Controlled by xihdui").
 - **DistancePlus** (Windower): both can run, but both show a number; unload one.
 - Linux/Wine: untested.
@@ -123,7 +124,7 @@ is open).
 | Colours from your jobs, support job included | yes | main job only | no | no |
 | Which abilities reach, pet distance, height | yes | yes | no | height inside the distance |
 | In the game's own letters | yes (or a chosen font) | no | no | ? |
-| In the game's Target window | yes, with xihdui | no | no | no |
+| In the game's Target window | yes, with xihdui (Ashita; Windower with xihdui's coming Windower build) | no | no | no |
 | Settings window | Ashita (commands on Windower) | commands | commands | commands |
 | Licence | MIT | BSD-3-Clause | GPL-3 | none stated |
 
