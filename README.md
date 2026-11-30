@@ -138,6 +138,9 @@ DistancePlus is the feature match on Windower, and xirange credits it for the ra
 - **Windower: `//xr status` says "xirange's DLL did not load":** `xirange-<version>-windower.dll` from the zip must
   be in `addons\xirange`, beside `xirange.lua`. Extract the whole zip again (an antivirus program may have held the
   DLL back). Without it, xirange still shows its own number, but not in xihdui's Target window.
+- **Ashita: no distance at all, even with a target selected:** update Ashita to its latest version. After a game
+  update in November 2026, older copies read the current target from the wrong place (fixed in Ashita's
+  `config\ashita\ashita.offsets.ini` on 11 November 2026).
 - **The number is in a plain font, not the game's letters:** xirange couldn't read them from your game's files;
   `/xr status` says why.
 - **A problem to report:** type `/xr report`, open a [new issue](https://github.com/xirefined/xirange/issues/new/choose)
