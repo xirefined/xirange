@@ -174,11 +174,12 @@ workflow's `PRERELEASE` is `'true'`.
 
 Measured on a test server with the whole suite loaded:
 
-- **Per frame (Ashita, 2026-11-30, 0.4.0.1):** xirange's frame (its `d3d_present`), timed inside the game with a
+- **Per frame (Ashita, 2026-11-30, 0.4.0.2):** xirange's frame (its `d3d_present`), timed inside the game with a
   target: 41 to 54 microseconds, down from 76 to 95 in 0.4.0, and about 0.8 KB of garbage a frame, down from 1.7 to
   1.9 KB. Most of it is calls into Ashita, a few microseconds each (`GetEntity`, the target, the distance), so a frame
   makes as few as it can: what changes seldom is read 4 times a second (xr_app.lua). Of the rest, the suite's update
-  check (`xiupdate.step`) is 6 to 10 microseconds, xihdui's two questions 4 to 6. (Under LuaJIT outside the game,
+  check (`xiupdate.step`) was 6 to 10 microseconds (made cheap in 0.4.0.1, not timed here since), xihdui's two
+  questions 4 to 6. (Under LuaJIT outside the game,
   with stand-ins for the loader, the same frame is about 8 microseconds: the stand-ins cost nothing.) xiperf's addon
   test (`/xp addons`), which compares the game thread with and without an addon, could not tell xirange's cost from
   its noise on a busy PC: two runs gave -0.53 and -0.37 ms (cheaper with it), an earlier one +0.47.
