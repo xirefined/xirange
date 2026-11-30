@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 (2026-11-29)
+
 - Links, the update check and the bug report point at the xirefined organisation on GitHub
   (github.com/xirefined/xirange).
 - **Windower**: older versions' DLLs (`xirange-<version>-windower.dll`) left in the addon's folder by installing over

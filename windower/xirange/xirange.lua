@@ -21,7 +21,7 @@
 
 _addon.name     = 'xirange';
 _addon.author   = 'petreman';
-_addon.version  = '0.3.7.4';
+_addon.version  = '0.4.0';
 _addon.commands = { 'xirange', 'xr' };
 
 -- (the files beside this one first: xr_core.lua and the rest)
