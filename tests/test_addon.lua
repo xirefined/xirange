@@ -310,38 +310,59 @@ end
 -- colours only for what the mode acts on: gun at a monster coloured, at an NPC or a player white; magic at a player
 -- coloured; the setting off, every target coloured
 do
+    local function later() frame(300) end   -- (a target's kind, HP and claim: read 4 times a second)
     events.command({ command = '/xr gun', blocked = false })
     game.target = 300; game.dist[300] = 25.0
     frame()
     check(shared.t.argb == 0xFF5AA0FF, 'gun at a monster: coloured')
-    game.flags[300] = 0x02; frame()
+    game.flags[300] = 0x02; later()
     check(shared.t.argb == 0xFFFFFFFF, 'gun at an NPC: white')
-    game.flags[300] = 0x01; frame()
+    game.flags[300] = 0x01; later()
     check(shared.t.argb == 0xFFFFFFFF, 'gun at a player: white')
-    events.command({ command = '/xr magic', blocked = false }); frame()
+    events.command({ command = '/xr magic', blocked = false }); later()
     check(shared.t.argb == 0xFF50E050, 'magic at a player: coloured')
-    game.flags[300] = 0x02; frame()
+    game.flags[300] = 0x02; later()
     check(shared.t.argb == 0xFFFFFFFF, 'magic at an NPC: white')
-    loaded_s.by_kind = false; frame()
+    loaded_s.by_kind = false; later()
     check(shared.t.argb == 0xFF50E050, 'setting off: an NPC coloured too')
-    loaded_s.by_kind = true; game.flags[300] = nil; frame()
+    loaded_s.by_kind = true; game.flags[300] = nil; later()
     check(shared.t.argb == 0xFF50E050, 'magic at a monster: coloured')
-    game.claim[300] = 0x01009999; frame()
+    game.claim[300] = 0x01009999; later()
     check(shared.t.argb == 0xFFFFFFFF, "another party's claimed monster: white")
-    game.claim[300] = 0x0100ABCD; frame()
+    game.claim[300] = 0x0100ABCD; later()
     check(shared.t.argb == 0xFF50E050, 'claimed by you: coloured')
-    game.hpp[300] = 0; frame()
+    game.hpp[300] = 0; later()
     check(shared.t.argb == 0xFFFFFFFF, 'a dead monster: white')
-    game.flags[300] = 0x01; frame()
+    game.flags[300] = 0x01; later()
     check(shared.t.argb == 0xFF50E050, 'magic at a dead player: coloured (Raise)')
     game.flags[300], game.claim[300], game.hpp[300] = nil, nil, 100
     -- the Abilities list: Provoke (an enemy's) green on a monster in reach, white on an NPC
     events.command({ command = '/xr abilities on', blocked = false })
-    texts = {}; frame()
+    texts = {}; later()
     check(texts.Provoke ~= nil and texts.Provoke[2] > 0.8 and texts.Provoke[1] < 0.5, 'Provoke on a monster in reach: green')
-    game.flags[300] = 0x02; texts = {}; frame()
+    game.flags[300] = 0x02; texts = {}; later()
     check(texts.Provoke ~= nil and texts.Provoke[1] > 0.9 and texts.Provoke[2] > 0.9 and texts.Provoke[3] > 0.9, 'Provoke on an NPC: white')
     game.flags[300] = nil
+end
+
+-- what a frame asks of the game: the target, not your job, party and pet (those 4 times a second)
+do
+    local mm, n = AshitaCore.GetMemoryManager, { party = 0, player = 0, all = 0 }
+    AshitaCore.GetMemoryManager = function ()
+        local m = mm()
+        n.all = n.all + 1
+        local gp, gpl = m.GetParty, m.GetPlayer
+        m.GetParty = function (...) n.party = n.party + 1; return gp(...) end
+        m.GetPlayer = function (...) n.player = n.player + 1; return gpl(...) end
+        return m
+    end
+    local was = game.target
+    game.target = 300; frame(300)
+    n.party, n.player, n.all = 0, 0, 0
+    for _ = 1, 10 do frame(16) end   -- (160 ms: inside one quarter second)
+    check(n.player <= 2 and n.party <= 2 and n.all <= 50, ('job and party not read each frame (in 10 frames: player %d, party %d, all %d)'):format(n.player, n.party, n.all))
+    AshitaCore.GetMemoryManager = mm
+    game.target = was; frame()
 end
 
 -- every setting by name, on Ashita too (xr_settings.lua): the window's settings and the commands' are one list

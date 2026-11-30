@@ -10,6 +10,7 @@ local S = require 'xr_settings';
 local ov = { glyphs = nil, why = nil, w = 0, h = 0 };
 local prims, font, bg = {}, nil, nil;            -- (bg: the box behind the game's letters)
 local shown, fset = nil, {};
+local font_on = false;                            -- (whether the font shows: kept here, as reading it is a call into Ashita)
 local MAX = 16;                                   -- (characters: 12 decimals and the number before them)
 
 -- screen pixels a game interface unit (the game's own scale: its window over its menu size), 1 without it
@@ -33,7 +34,7 @@ function ov.init(gf, dat, png, fs, primitives, fonts)
         for i = 1, MAX do prims[i] = primitives.new({ texture = png, visible = false, can_focus = false, locked = true }); end
     end
     font = fonts.new(fs);
-    font.visible = false;
+    font.visible, font_on = false, false;
 end
 
 function ov.destroy()
@@ -99,13 +100,14 @@ end
 --[[ Each frame: text ('' hides it) in colour argb, on the settings' kind ('game' or 'system'), right end ov_x, top
 * ov_y, size ov_size (game) or font_height (system). --]]
 function ov.draw(text, argb, s)
+    -- (nothing to show, as in most frames with xihdui: back before anything is made or set)
+    if (text == '') then hide_game(); if (font and font_on) then font.visible, font_on = false, false; end ov.w, ov.h = 0, 0; return; end
     local game = s.ov_font == 'game' and ov.glyphs ~= nil;
     local bga = s.ov_bg ~= false and math.floor(255 * (s.ov_bg_opacity or 0.7) + 0.5) or 0;   -- (the box behind it)
     local bgs = { color = s.ov_bg_color or '000000', pad = s.ov_bg_pad or 2 };
     bgs.key = bgs.color .. '/' .. bgs.pad;
-    if (text == '') then hide_game(); if (font) then font.visible = false; end ov.w, ov.h = 0, 0; return; end
     if (game) then
-        if (font) then font.visible = false; end
+        if (font and font_on) then font.visible, font_on = false, false; end
         ov.w, ov.h = draw_game(text, argb, s.ov_x, s.ov_y, s.ov_size, bga, bgs);
     else
         hide_game();
@@ -129,7 +131,7 @@ function ov.draw(text, argb, s)
                 fset.bga = bga;
             end
             if (fset.text ~= text or fset.argb ~= argb) then font.text, font.color, fset.text, fset.argb = text, argb, text, argb; end
-            font.visible = true;
+            if (not font_on) then font.visible, font_on = true, true; end
             -- (its right end at ov_x: placed by its measured width, last frame's for a new text)
             local w, h = font:get_text_size();
             ov.w, ov.h = w or 0, h or 0;

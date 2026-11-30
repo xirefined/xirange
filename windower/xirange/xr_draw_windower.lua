@@ -122,13 +122,14 @@ end
 --[[ Each frame: text ('' hides it) in colour c (ARGB), on the settings' kind ('game' or 'system'), right end ov_x,
 * top ov_y, size ov_size (game) or the font's height (system). --]]
 function D.draw(text, c, s)
+    -- (nothing to show, as in most frames with xihdui: back before anything is made or asked of Windower)
+    if (text == '') then hide_game(); if (font and font:visible()) then font:hide(); end D.w, D.h = 0, 0; return; end
     local game = s.ov_font == 'game' and D.glyphs ~= nil;
     local bga = s.ov_bg ~= false and math.floor(255 * (s.ov_bg_opacity or 0.7) + 0.5) or 0;   -- (the box behind it)
     local bgs = { color = s.ov_bg_color or '000000', pad = s.ov_bg_pad or 2 };
     bgs.key = bgs.color .. '/' .. bgs.pad;
-    if (text == '') then hide_game(); if (font) then font:hide(); end D.w, D.h = 0, 0; return; end
     if (game) then
-        if (font) then font:hide(); end
+        if (font and font:visible()) then font:hide(); end
         D.w, D.h = draw_game(text, c, s.ov_x, s.ov_y, s.ov_size, bga, bgs);
     elseif (font) then
         hide_game();
@@ -167,7 +168,7 @@ end
 * dragged elsewhere than the settings say (x, y), else nil. --]]
 function D.panel(lines, s)
     if (panel == nil) then return nil; end
-    if (#lines == 0) then panel:hide(); pshown = nil; return nil; end
+    if (#lines == 0) then if (pshown ~= nil) then panel:hide(); pshown = nil; end return nil; end
     local parts = {};
     for i, l in ipairs(lines) do
         local _, r, g, b = argb(l[2]);

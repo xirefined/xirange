@@ -32,7 +32,8 @@ function hd.newer(a, b)
     return false;
 end
 
--- the loaded xihdui DLLs, looked for again every few seconds (xihdui loads a new copy when reloaded). A copy that can say
+-- the loaded xihdui DLLs, looked for again every minute, and at once when there are more modules (xihdui loads a new
+-- copy when reloaded). A copy that can say
 -- whether it is at work (0.14.14 and later) is asked that, every one of them: the one at work is not always the newest (an
 -- older version put back, the newer copy still loaded, switched off). Of those that cannot say, the newest: an older one's
 -- frame count stopped where it was (it could say "just now" for good).
@@ -58,13 +59,14 @@ local function scan()
 end
 
 --[[ The answer (f: true if it shows the distance). A "no" may come from a copy just switched off by a
-* reload, the new one loaded beside it: while the answer is no, the modules are counted (4 times a second) and, if
-* there are more, looked through again at once rather than on the next scan. --]]
+* reload, the new one loaded beside it, or from no xihdui yet: while the answer is no, the modules are counted (once
+* a second) and, if there are more, looked through again at once rather than on the next scan. Counting them is a
+* few hundred microseconds (measured in the game), looking through them more: neither is done each frame. --]]
 local function ask(now, f)
-    if (now >= hd.next_scan) then scan(); hd.next_scan = now + (#hd.names > 0 and 10 or 3); end
+    if (now >= hd.next_scan) then scan(); hd.next_scan = now + 60; end
     local yes = f();
     if (not yes and now >= hd.next_count) then
-        hd.next_count = now + 0.25;
+        hd.next_count = now + 1;
         if (modules() ~= hd.count) then scan(); yes = f(); end
     end
     return yes;

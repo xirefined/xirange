@@ -7,11 +7,13 @@
 * host: name ('ashita' or 'windower'); say(msg); save(); clock() (seconds); config_dir() (made); player() (job, sub,
 * level; nil when not in); me() (your index, 0 when none); zone(); my_id() (your server id); target() (the target's
 * index as the loader gives it, the sub-target's while choosing one); valid(i) (an entity there, inside the game's
-* table); ent(i) ({ dist, size, name, server, hpp, flags, claim, up }: up is the height, larger is higher; flags as
-* the game's spawn flags, 0x10 a monster, 0x01 a player); pet(me) (its index, 0); party() ({ index = true },
+* table); ent(i) ({ dist, size, server, hpp, flags, claim, up }: up is the height, larger is higher; flags as
+* the game's spawn flags, 0x10 a monster, 0x01 a player); ent_name(i); pet(me) (its index, 0); party() ({ index = true },
 * { server ids }); gear() (the ranged weapon's skill, the ammunition's name, the weapon's item id); abilities() ({ name,
 * range (yalms), targets (the game's bits) }); claim_text(i) (for status). Optional: share ({ write }:
-* the block other addons read), hd ({ names, showing(now), controls(now) }: xihdui).
+* the block other addons read), hd ({ names, showing(now), controls(now) }: xihdui), frame() (called as each frame
+* begins), dist(i) and up(i) (those of ent(i) alone, where that costs less). Each call into the loader costs a few microseconds, so a frame makes as few as it can: what changes seldom
+* is looked at 4 times a second (slow, below).
 --]]
 
 local core = require 'xr_core';
@@ -46,8 +48,17 @@ function app.new(host, s)
         st.abilities = list;
     end
 
-    -- each frame: what is known, refreshed
-    function A.update(now)
+    -- the pet's distance and size (none for DRG's wyvern, as in DistancePlus)
+    local function read_pet()
+        local pe = st.pet_idx ~= 0 and host.valid(st.pet_idx) and host.ent(st.pet_idx) or nil;
+        st.pet_d, st.pet_size = pe and st.job ~= 14 and pe.dist or nil, pe and pe.size or 0;
+    end
+
+    --[[ What changes seldom (your job, your index and size, your pet's index, the party): looked at 4 times a
+    * second, not each frame. Each look is a call into the game's data (on Windower, a whole table made of it), and
+    * these were most of xirange's work in a frame. --]]
+    local SLOW = 0.25;
+    local function slow(now)
         local p = host.player();
         local job, sub, lv = p and p.job or 0, p and p.sub or 0, p and p.level or 0;
         if (job ~= st.job or sub ~= st.sub or lv ~= st.level) then
@@ -55,20 +66,29 @@ function app.new(host, s)
             st.scan_at = now + 2;                   -- (the game sends the new job's abilities a little after the job)
             st.gear_at = nil;
         end
-        st.mode = resolve_mode(now);
         st.me = host.me();
         st.raw_me = st.me;
         if (st.me >= 0x900) then st.me = 0; end
         local me = st.me ~= 0 and host.valid(st.me) and host.ent(st.me) or nil;
-        st.my_size = me and me.size or 0;
-        -- the pet (none for DRG's wyvern, as in DistancePlus); pet commands change with it
+        st.my_size, st.my_up = me and me.size or 0, me and me.up or nil;
+        -- the pet; pet commands change with it
         local pet = st.me ~= 0 and host.pet(st.me) or 0;
         st.raw_pet = pet;
         if (not host.valid(pet)) then pet = 0; end
         if (pet ~= st.pet_idx) then st.pet_idx = pet; st.scan_at = st.scan_at or now + 1; end
-        local pe = pet ~= 0 and host.ent(pet) or nil;
-        st.pet_d = pe and job ~= 14 and pe.dist or nil;
-        st.pet_size = pe and pe.size or 0;
+        read_pet();
+        st.members, st.ids = host.party();
+    end
+
+    local tgt, out = {}, {};                        -- (st.target and what is shared, refilled each frame)
+
+    -- each frame: what is known, refreshed
+    function A.update(now)
+        if (host.frame) then host.frame(); end
+        -- (a clock gone back, as after a reload of the loader's clock: at once)
+        if (st.slow_at == nil or now >= st.slow_at or now < st.slow_at - SLOW) then st.slow_at = now + SLOW; slow(now);
+        elseif (A.s.show_pet and st.pet_idx ~= 0) then read_pet(); end   -- (its line, each frame while it shows)
+        st.mode = resolve_mode(now);
         if (st.scan_at ~= nil and now >= st.scan_at) then
             st.scan_at = nil;
             if (not pcall(scan_abilities)) then st.scan_at = now + 5; end   -- (failed: tried again a little later)
@@ -80,27 +100,42 @@ function app.new(host, s)
         -- a target let go, still there: how far it was (the largest of these: one the game let go of itself, out of
         -- reach; see /xr status). The same one (its index not taken by another), alive, in the same zone: not one that
         -- died, despawned or was left behind.
-        local zone = host.zone();
         if (t == 0 and st.last_t ~= 0 and host.valid(st.last_t)) then
             local o = host.ent(st.last_t);
-            if (o.server == st.last_server and o.hpp > 0 and zone == st.last_zone) then
+            if (o.server == st.last_server and o.hpp > 0 and host.zone() == st.last_zone) then
                 table.insert(st.drops, 1, st.last_d);
                 if (#st.drops > 20) then table.remove(st.drops); end
             end
         end
         st.t = t;
         if (t == 0) then st.d, st.last_t, st.target = 0, 0, nil; return; end
-        local e = host.ent(t);
-        st.d = e.dist;
-        st.t_size = e.size;
-        st.t_name = e.name;
-        st.t_server = e.server;
-        local members, ids = host.party();
-        local kind = core.kind(e.flags, members[t] == true, t);
-        st.target = { kind = kind, dead = e.hpp == 0, foreign = kind == 'mob' and core.foreign_claim(e.claim, ids) };
-        st.t_kind = kind;
-        st.dh = me and (e.up - me.up) or 0;
-        st.last_t, st.last_d, st.last_server, st.last_zone = t, st.d, st.t_server, zone;
+        -- the target: its distance each frame; the rest (size, kind, HP, claim) when it is new and 4 times a second,
+        -- where the host can read the distance alone (Ashita: a call into it for each)
+        local height = A.s.show_height;
+        if (host.dist == nil or t ~= st.last_t or st.t_at == nil or now >= st.t_at or now < st.t_at - SLOW) then
+            st.t_at = now + SLOW;
+            local e = host.ent(t);
+            st.d, st.t_up = e.dist, e.up;
+            st.t_size = e.size;
+            st.t_server = e.server;
+            local kind = core.kind(e.flags, st.members ~= nil and st.members[t] == true, t);
+            tgt.kind, tgt.dead, tgt.foreign = kind, e.hpp == 0, kind == 'mob' and core.foreign_claim(e.claim, st.ids or {});
+            st.t_kind = kind;
+        else
+            st.d = host.dist(t);
+            if (height) then st.t_up = host.up(t); end
+        end
+        st.target = tgt;
+        -- the height: yours read each frame only while its line shows (else as of the last slow look)
+        local my_up = st.my_up;
+        if (height and st.me ~= 0 and host.valid(st.me)) then my_up = host.up and host.up(st.me) or host.ent(st.me).up; end
+        st.dh = my_up ~= nil and (st.t_up - my_up) or 0;
+        -- a new target: its name and zone (looked at once, not each frame)
+        if (t ~= st.last_t or st.t_server ~= st.last_server) then
+            st.t_name = host.ent_name(t);
+            st.last_zone = host.zone();
+        end
+        st.last_t, st.last_d, st.last_server = t, st.d, st.t_server;
     end
 
     --[[ This frame's number: the text, its colour and whether xirange draws it (false: xihdui does, or no target).
@@ -111,11 +146,22 @@ function app.new(host, s)
             or core.COLORS.white;
         st.color = c;
         local text = st.t ~= 0 and core.text(st.d, s.decimals) or '';
-        if (host.share) then host.share.write({ index = st.t, dist = st.d, argb = c, text = text }, s.by_xihdui and 1 or 0); end
-        st.xihdui = s.by_xihdui and hd.showing(now);
-        -- xihdui showing the distance at all ("Controlled by xihdui", and xihdui says it shows it): none of xirange's
-        -- own, ever, whatever window is on screen (an xihdui before 0.14.14 cannot say: then as below, by what it drew)
-        local ctl = s.by_xihdui and hd.controls(now);
+        if (host.share) then
+            out.index, out.dist, out.argb, out.text = st.t, st.d, c, text;
+            host.share.write(out, s.by_xihdui and 1 or 0);
+        end
+        -- xihdui asked each frame while there is a target; with none, nothing is drawn either way: once a second (for
+        -- /xr status)
+        if (not s.by_xihdui) then st.xihdui, st.ctl_v, st.hd_at = false, false, nil;
+        elseif (st.t ~= 0 or st.hd_at == nil or now >= st.hd_at or now < st.hd_at - 1) then
+            st.hd_at = now + 1;
+            st.xihdui = hd.showing(now);
+            -- xihdui showing the distance at all ("Controlled by xihdui", and xihdui says it shows it): none of
+            -- xirange's own, ever, whatever window is on screen (an xihdui before 0.14.14 cannot say (nil): then as
+            -- below, by what it drew)
+            st.ctl_v = hd.controls(now);
+        end
+        local ctl = st.ctl_v;
         st.ctl = ctl == true;
         -- (xihdui draws a new target's from the frame after: the overlay waits a moment before standing in)
         if (st.xihdui or st.t == 0) then st.undrawn = nil; elseif (st.undrawn == nil) then st.undrawn = now; end

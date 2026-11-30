@@ -30,6 +30,7 @@ local function obj(kind)
     local o = { shown = false, x = 0, y = 0 }
     function o:show() self.shown = true end
     function o:hide() self.shown = false end
+    function o:visible() return self.shown end
     function o:pos(x, y) if x == nil then return self.x, self.y end self.x, self.y = x, y end
     function o:destroy() self.destroyed = true end
     function o:color(r, g, b) self.rgb = { r, g, b } end
@@ -266,7 +267,7 @@ check(panel.shown and panel.t:find('Height  %+9.00') ~= nil, 'height: +9.00 (the
 check(panel.t:find('\\cs(80,224,80)', 1, true) ~= nil, 'far enough above: green')
 check(panel.t:find('Pet') == nil, 'no pet yet')
 game.mobs[1].pet_index = 1800
-frame()
+frame(0.3)   -- (a new pet is looked for 4 times a second, with the job and the party)
 check(panel.t:find('Pet  3.00', 1, true) ~= nil, 'the pet: 3.00 (got ' .. tostring(panel.t) .. ')')
 cmd('abilities', 'on')
 now = now + 3; frame()
@@ -373,6 +374,24 @@ cmd('status')
 check(said_has('On screen (xihdui not showing it'), 'status: xihdui found, not showing it (not "loaded": an unloaded one\'s DLL stays)')
 check(said_has(' on the list.') and not said_has('1 abilities'), 'status: "1 ability", not "1 abilities"')
 game.target = 0; frame()
+
+-- what a frame asks of Windower (each call makes a whole table): the target's mob once, the player, party and pet
+-- 4 times a second, not each frame
+do
+    local f, calls = windower.ffxi, {}
+    local real = {}
+    for _, k in ipairs({ 'get_player', 'get_party', 'get_mob_by_index', 'get_mob_by_target' }) do
+        real[k] = f[k]
+        f[k] = function (...) calls[k] = (calls[k] or 0) + 1; return real[k](...) end
+    end
+    game.target = 300; frame(0.3)
+    calls = {}
+    for _ = 1, 10 do frame(0.016) end   -- (160 ms: inside one quarter second)
+    check((calls.get_player or 0) <= 3 and (calls.get_party or 0) <= 1, 'player and party: not each frame (got ' .. (calls.get_player or 0) .. ', ' .. (calls.get_party or 0) .. ' in 10 frames)')
+    check((calls.get_mob_by_index or 0) <= 3 and (calls.get_mob_by_target or 0) <= 20, 'the target\'s mob read once a frame (got ' .. (calls.get_mob_by_index or 0) .. ' by index, ' .. (calls.get_mob_by_target or 0) .. ' by target in 10 frames)')
+    for k, fn in pairs(real) do f[k] = fn end
+    game.target = 0; frame()
+end
 
 -- logged out: nothing drawn
 game.logged_in = false

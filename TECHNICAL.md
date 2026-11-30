@@ -50,9 +50,10 @@ what it does and how to install it, see [README.md](README.md).
   one switched off), and the one that does is asked when it last drew it: it is not always the newest (an older version put
   back, the newer copy still loaded). Of those
   that cannot say, the newest (the highest version in its name, number by number): an older one is switched off, its count
-  stopped where it was. The modules are looked through every 10 s; while the copy asked says no, they are also
-  counted 4 times a second, and looked through at once when there are more (a reload's new copy, asked at once
-  rather than up to 10 s on, while the old one says off). While it is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus
+  stopped where it was. The modules are looked through every 60 s; while the copy asked says no, they are also
+  counted once a second, and looked through at once when there are more (a reload's new copy, or xihdui loaded
+  after xirange, found within a second). Counting them takes a few hundred microseconds in the game, so it is not
+  done each frame; with no target, xihdui is not asked at all, only once a second for `/xr status`. While it is, xirange draws nothing; when it has not for 0.3 s (its setting off, its menus
   off, an older xihdui), xirange's overlay shows the number. Off: the overlay always.
 - **The overlay**: the number's right end and top where it is placed (drag it while the settings window is
   open). In the game's letters: the sheet "font font" in `ROM\119\51.DAT` (a 256 by 256 DXT3 texture; the names'
@@ -171,11 +172,19 @@ workflow's `PRERELEASE` is `'true'`.
 
 ## What it costs
 
-Measured 2026-11-29 (0.3.7.2) on a test server, on Ashita and Windower with the whole suite loaded:
+Measured on a test server with the whole suite loaded:
 
-- **Per frame:** about 8 microseconds of Lua with a target, 5 to 6 without (the Windower build under LuaJIT, 20,000
-  frames, with and without its compiler). Against a 16.7 ms frame at 60 fps that is under a tenth of a percent, too
-  small to show in a frame-time readout.
+- **Per frame (Ashita, 2026-11-30, 0.4.0.1):** xirange's frame (its `d3d_present`), timed inside the game with a
+  target: 41 to 54 microseconds, down from 76 to 95 in 0.4.0, and about 0.8 KB of garbage a frame, down from 1.7 to
+  1.9 KB. Most of it is calls into Ashita, a few microseconds each (`GetEntity`, the target, the distance), so a frame
+  makes as few as it can: what changes seldom is read 4 times a second (xr_app.lua). Of the rest, the suite's update
+  check (`xiupdate.step`) is 6 to 10 microseconds, xihdui's two questions 4 to 6. (Under LuaJIT outside the game,
+  with stand-ins for the loader, the same frame is about 8 microseconds: the stand-ins cost nothing.) xiperf's addon
+  test (`/xp addons`), which compares the game thread with and without an addon, could not tell xirange's cost from
+  its noise on a busy PC: two runs gave -0.53 and -0.37 ms (cheaper with it), an earlier one +0.47.
+- **Windower:** each `windower.ffxi` call makes a whole table of what it returns. A frame now reads the target's mob
+  once (it read mobs up to 9 times, and the player twice), and the player, party and pet 4 times a second
+  (`tests/test_windower.lua` counts them). Not timed in the game.
 - **Memory:** Ashita's `/addon list` shows about 4.5 MB for xirange through a long run (zones, reloads of every suite
   addon, job and mode changes). Just after loading it can show 20 MB, garbage from reading the game's letters, gone at
   the next collection.

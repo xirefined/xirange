@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- About half the work each frame: what changes seldom (your job, your size, your pet, the party, the target's kind,
+  HP and claim) is read 4 times a second instead of every frame, and the target's distance alone each frame. On
+  Windower the target is read once a frame (it was read up to nine times, each a whole table of it). With no target,
+  xirange no longer asks xihdui each frame. A new pet, or a target's change of claim or death, shows within a quarter
+  second.
+
 ## 0.4.0 (2026-11-29)
 
 - Links, the update check and the bug report point at the xirefined organisation on GitHub

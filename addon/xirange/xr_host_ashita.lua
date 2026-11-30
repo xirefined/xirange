@@ -8,17 +8,27 @@ local bit = require 'bit';
 
 local H = { name = 'ashita' };
 
-local mm = function () return AshitaCore:GetMemoryManager(); end
+-- Ashita's managers, asked for once: each call into Ashita costs a few microseconds, and they stay the same objects
+-- for as long as the game runs
+local MM, ENT, TGT;
+local function mm() MM = MM or AshitaCore:GetMemoryManager(); return MM; end
+local function ent() ENT = ENT or mm():GetEntity(); return ENT; end
+local function tgt() TGT = TGT or mm():GetTarget(); return TGT; end
 
 -- an entity index the game's table has, with an entity there. The number is checked first: Ashita reads past the
 -- table for a larger one, a crash pcall does not catch (it stops the addon).
 function H.valid(i) return i ~= nil and i > 0 and i < 0x900 and GetEntity(i) ~= nil; end
 
+-- (no name: a new string each call; H.ent_name gives it, asked for when the target changes)
 function H.ent(i)
-    local e = mm():GetEntity();
-    return { dist = math.sqrt(e:GetDistance(i)), size = e:GetModelHitboxSize(i), name = e:GetName(i), server = e:GetServerId(i),
+    local e = ent();
+    return { dist = math.sqrt(e:GetDistance(i)), size = e:GetModelHitboxSize(i), server = e:GetServerId(i),
              hpp = e:GetHPPercent(i), flags = e:GetSpawnFlags(i), claim = e:GetClaimStatus(i), up = -e:GetLocalPositionZ(i) };
 end
+function H.ent_name(i) return ent():GetName(i); end
+-- the distance and the height alone: what a frame needs of the target (H.ent, all of it, 4 times a second)
+function H.dist(i) return math.sqrt(ent():GetDistance(i)); end
+function H.up(i) return -ent():GetLocalPositionZ(i); end
 
 function H.player()
     local p = mm():GetPlayer();
@@ -27,11 +37,11 @@ end
 function H.me() return mm():GetParty():GetMemberTargetIndex(0); end
 function H.zone() return mm():GetParty():GetMemberZone(0); end
 function H.my_id() return mm():GetParty():GetMemberServerId(0); end
-function H.pet(me) return mm():GetEntity():GetPetTargetIndex(me); end
+function H.pet(me) return ent():GetPetTargetIndex(me); end
 
 -- the target: the main one (index 1 while choosing a sub-target, else 0)
 function H.target()
-    local t = mm():GetTarget();
+    local t = tgt();
     if (t:GetIsSubTargetActive() ~= 0 and t:GetTargetIndex(1) ~= 0) then return t:GetTargetIndex(1); end
     return t:GetTargetIndex(0);
 end

@@ -21,7 +21,7 @@
 
 _addon.name     = 'xirange';
 _addon.author   = 'petreman';
-_addon.version  = '0.4.0';
+_addon.version  = '0.4.0.1';
 _addon.commands = { 'xirange', 'xr' };
 
 -- (the files beside this one first: xr_core.lua and the rest)
@@ -100,12 +100,15 @@ windower.register_event('unload', function ()
 end);
 
 local moved_at = nil;
+local NONE = {};
+-- (made once, not a new function each frame)
+local function draw_number(now) local text, c = A.decide(now); draw.draw(text, c, s); end
 windower.register_event('prerender', function ()
-    if (not windower.ffxi.get_info().logged_in) then draw.draw('', 0, s); draw.panel({}, s); return; end
+    if (not windower.ffxi.get_info().logged_in) then draw.draw('', 0, s); draw.panel(NONE, s); return; end
     local now = host.clock();
     local ok, err = pcall(A.update, now);
     if (not ok) then st.t, st.d = 0, 0; end
-    local ok2, err2 = pcall(function () local text, c = A.decide(now); draw.draw(text, c, s); end);
+    local ok2, err2 = pcall(draw_number, now);
     local e = (not ok and err) or (not ok2 and err2) or nil;
     st.err = e ~= nil and (st.err or e) or nil;
     -- the panel, and where it was dragged to: kept once it has stayed there a second

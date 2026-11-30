@@ -10,7 +10,15 @@ local bit = require('bit');
 
 local H = { name = 'windower' };
 
-local function mob(i) return windower.ffxi.get_mob_by_index(i); end
+-- a mob, read once a frame: Windower makes a whole table of it at each call, and a frame asks for the target's up to
+-- three times (H.target, H.valid, H.ent). H.frame (at each frame's start) reads them afresh.
+local seen = {};
+local function mob(i)
+    local m = seen[i];
+    if (m == nil) then m = windower.ffxi.get_mob_by_index(i) or false; seen[i] = m; end
+    return m or nil;
+end
+function H.frame() seen = {}; end
 
 -- an entity index inside the game's table, with an entity there the game updates (as on Ashita, whose GetEntity
 -- takes only what the game draws, render flag 0x200). Windower lists entities past the game's update range too,
@@ -34,6 +42,8 @@ function H.ent(i)
              flags = flags(m), claim = m.claim_id or 0, up = -(m.z or 0) };
 end
 
+function H.ent_name(i) local m = mob(i); return m and m.name; end
+
 function H.player()
     local p = windower.ffxi.get_player();
     if (p == nil) then return nil; end
@@ -47,6 +57,7 @@ function H.pet(me) local m = mob(me); return m and m.pet_index or 0; end
 -- the target: the sub-target while choosing one, else the target
 function H.target()
     local t = windower.ffxi.get_mob_by_target('st') or windower.ffxi.get_mob_by_target('t');
+    if (t ~= nil and t.index ~= nil) then seen[t.index] = t; end   -- (the same mob H.valid and H.ent read next)
     return t and t.index or 0;
 end
 function H.raw_target()
