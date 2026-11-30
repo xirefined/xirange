@@ -126,7 +126,23 @@ local real_clock = os.clock
 local now = 100
 os.clock = function () return now end
 
+-- older builds' DLLs left in the folder by installing over them: deleted as it loads, not this one's, nor another's
+local atext0 = (function () local f = real_open('../addon/xirange/xirange.lua', 'rb'); local t = f:read('*a'); f:close(); return t end)()
+local this_dll = ('xirange-%s-windower.dll'):format(atext0:match("addon.version%s*=%s*'([^']+)'"))
+for _, f in ipairs({ 'xirange-0.3.7-windower.dll', 'xirange-0.3.7.1-windower.dll', this_dll, 'xiwide-0.3.3-windower.dll' }) do
+    local h = real_open(addon_path .. f, 'wb'); h:write('x'); h:close()
+end
+windower.get_dir = function (d)
+    local t, p = {}, io.popen('ls "' .. (d:gsub('\\', '/')) .. '"')
+    for l in p:lines() do t[#t + 1] = l end
+    p:close()
+    return t
+end
 dofile('../windower/xirange/xirange.lua')
+local function exists(f) local h = real_open(addon_path .. f, 'rb'); if h then h:close() end return h ~= nil end
+check(exists(this_dll) and exists('xiwide-0.3.3-windower.dll'), 'old DLLs: this version\'s kept, another addon\'s kept')
+check(not exists('xirange-0.3.7-windower.dll') and (this_dll == 'xirange-0.3.7.1-windower.dll' or not exists('xirange-0.3.7.1-windower.dll')),
+      'old DLLs: other versions\' deleted')
 -- (Windower's config calls its refresh before the addon's load event: nothing placed yet)
 for _, fn in ipairs(conf_fns) do fn() end
 check(_addon.name == 'xirange' and _addon.commands[2] == 'xr', 'loads: name and the //xr command')

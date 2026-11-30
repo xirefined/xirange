@@ -124,7 +124,14 @@ end
 * xihdui reads (Local\xirange_<pid>) and the game's loaded modules, for finding xihdui. Windower's Lua has no ffi.
 * H.native(version): the module, or nil and why not. --]]
 function H.native(version)
-    local path = windower.addon_path .. ('xirange-%s-windower.dll'):format(version);
+    local name = ('xirange-%s-windower.dll'):format(version);
+    -- other versions' DLLs (each build has its own name, and installing one leaves the last): deleted, not this one's.
+    -- One the game still holds (loaded by an earlier version) fails to delete and goes at a later load.
+    for _, f in ipairs(windower.get_dir ~= nil and windower.get_dir(windower.addon_path) or {}) do
+        local l = f:lower();
+        if (l ~= name:lower() and l:match('^xirange%-[%d%.]+%-windower%.dll$')) then os.remove(windower.addon_path .. f); end
+    end
+    local path = windower.addon_path .. name;
     local open, why = package.loadlib(path, 'luaopen_xirange');
     if (open == nil) then return nil, tostring(why); end
     local ok, n = pcall(open);

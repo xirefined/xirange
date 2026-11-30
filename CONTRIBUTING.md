@@ -24,6 +24,22 @@ form there too.
 - A pull request says what it fixes or does better, how it was checked, and the lines for the changelog. AI-written code is accepted if it is stated
   and has been run.
 
+## Versions and releases
+
+Changes land on main one at a time; players get them in releases, made when the maintainer decides.
+
+- **A release** is three numbers (0.4.0), tagged `v0.4.0`. **A build between releases** is the last release and a
+  fourth number (0.4.0.1, 0.4.0.2), raised by each change on main with `bash tools/release.sh build`. Every build has
+  its own Windower DLL name, since a running game keeps a DLL of the same name loaded. Versions compare number by
+  number (0.4.0 < 0.4.0.2 < 0.4.1), so the update check never offers a build as a release.
+- Each change adds its lines for players at the end of `## Unreleased`, at the top of CHANGELOG.md. Lines only
+  contributors need start `- For contributors:`.
+- `bash tools/release.sh release` (`--minor`, `--major` or `--version X`) makes a release: it stops if
+  `## Unreleased` is empty, names that section `## X (date)`, sets X in both loaders' entry files, runs the tests,
+  commits `X: release` and tags `vX`. It pushes nothing. `bash tools/release.sh` then packs the zips; it refuses a
+  build or lines left under `## Unreleased`. On Windows, run these from Git Bash (they use WSL for luajit and the DLL's
+  compiler).
+
 ## Licence
 
 Code you contribute is MIT, as the project.

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Links, the update check and the bug report point at the xirefined organisation on GitHub
+  (github.com/xirefined/xirange).
+- **Windower**: older versions' DLLs (`xirange-<version>-windower.dll`) left in the addon's folder by installing over
+  them are deleted as xirange loads; its own is kept.
+- For contributors: versions between releases carry a build number (0.3.7.1), raised by `bash tools/release.sh build`
+  with each change; `bash tools/release.sh release` makes a release, and the zips are packed only from one
+  (CONTRIBUTING.md, "Versions and releases").
+
 ## 0.3.7 (2026-11-29)
 
 - **Windower**: with xihdui loaded there, the distance sits in its Target window, as on Ashita, and "Controlled by
