@@ -147,6 +147,13 @@ function core.height_color(dh)
     return (dh >= core.HEIGHT_UP or dh <= core.HEIGHT_DOWN) and C.green or C.red;
 end
 
+-- the height difference as shown, signed to two places: a hair below level reads +0.00, not -0.00
+function core.height_text(dh)
+    local r = math.floor(dh * 100 + 0.5) / 100;
+    if (r == 0) then r = 0; end   -- (-0 is 0 too: made plain 0, which prints unsigned)
+    return ('%+.2f'):format(r);
+end
+
 -- an ability in reach of the target: its range (the game's own, from Ashita's resources) plus both sizes
 function core.ability_in_range(d, range, my_size, t_size)
     return d > 0 and d < range + my_size + t_size;

@@ -132,7 +132,7 @@ function app.new(host, s)
             local c = (st.job == 9 or st.job == 15) and core.pet_color(st.pet_d, st.my_size, st.pet_size) or core.COLORS.white;
             lines[#lines + 1] = { ('Pet  %s'):format(core.text(st.pet_d, s.decimals)), c };
         end
-        if (s.show_height and st.t ~= 0) then lines[#lines + 1] = { ('Height  %+.2f'):format(st.dh), core.height_color(st.dh) }; end
+        if (s.show_height and st.t ~= 0) then lines[#lines + 1] = { 'Height  ' .. core.height_text(st.dh), core.height_color(st.dh) }; end
         if (s.show_abilities and st.t ~= 0) then
             for _, a in ipairs(st.abilities) do
                 local in_range = core.ability_in_range(st.d, a.range, st.my_size, st.t_size) and
@@ -186,9 +186,9 @@ function app.new(host, s)
     function A.where()
         if (st.xihdui) then return 'In the Target window, drawn by xihdui.'; end
         if (st.ctl) then return 'Shown by xihdui (its Target window or Network window: none of xirange\'s own).'; end
-        if (host.name ~= 'ashita') then return 'On screen.'; end
         if (not A.s.by_xihdui) then return 'On screen ("Controlled by xihdui" is off).'; end
-        return #hd.names > 0 and 'On screen (xihdui loaded, not showing it).' or 'On screen (xihdui not loaded).';
+        -- (an unloaded xihdui's DLL stays in the game, so "found" is all that can be said: off, or unloaded)
+        return #hd.names > 0 and 'On screen (xihdui not showing it: its setting off, or unloaded).' or 'On screen (xihdui not found).';
     end
 
     -- (out: where each line goes, the chat by default; private: the target's name left out, for /xr report)
@@ -196,7 +196,7 @@ function app.new(host, s)
         local say = out or say;
         say(('mode %s (%s), job %d/%d, your size %.2f.'):format(st.mode, A.s.mode, st.job, st.sub, st.my_size or 0));
         if (st.t ~= 0) then
-            say(('target%s: %.4f yalms, size %.2f, height %+.2f%s.'):format(private and '' or (' ' .. (st.t_name or '?')), st.d, st.t_size or 0, st.dh or 0,
+            say(('target%s: %.4f yalms, size %.2f, height %s%s.'):format(private and '' or (' ' .. (st.t_name or '?')), st.d, st.t_size or 0, core.height_text(st.dh or 0),
                 private and '' or (', server id %d'):format(st.t_server or 0)));
         else say('no target.'); end
         say(A.where());
@@ -210,7 +210,7 @@ function app.new(host, s)
             st.bad_t ~= nil and ('; last outside the table: %s'):format(tostring(st.bad_t)) or ''));
         if (st.err ~= nil) then say(('last error: %s'):format((tostring(st.err):gsub('^.*[\\/]', '')))); end
         if (extra) then extra(say); end
-        say(('%d abilities on the list.'):format(#st.abilities));
+        say(('%d %s on the list.'):format(#st.abilities, #st.abilities == 1 and 'ability' or 'abilities'));
         if (#st.drops > 0) then
             local d = {};
             for i, v in ipairs(st.drops) do d[i] = v; end

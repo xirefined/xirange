@@ -369,6 +369,9 @@ cmd('status')
 check(said_has('drawn by xihdui'), 'status: in the Target window, drawn by xihdui')
 native.on, native.row = 0, 100; frame(); frame()
 check(font.shown or shown_imgs() > 0, 'xihdui\'s setting off again: xirange\'s own number back')
+cmd('status')
+check(said_has('On screen (xihdui not showing it'), 'status: xihdui found, not showing it (not "loaded": an unloaded one\'s DLL stays)')
+check(said_has(' on the list.') and not said_has('1 abilities'), 'status: "1 ability", not "1 abilities"')
 game.target = 0; frame()
 
 -- logged out: nothing drawn

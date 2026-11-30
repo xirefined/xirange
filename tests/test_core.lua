@@ -51,6 +51,7 @@ check(core.auto_needs_gear(11, 13) and core.auto_needs_gear(1, 17) and not core.
 check(core.pet_color(4.9, 0.5, 0.5) == C.green and core.pet_color(5.0, 0.5, 0.5) == C.white, 'pet: 4 and both sizes')
 check(core.pet_color(6.15, 0.5, 1.7) == C.green, 'a big pet: 0.1 more')
 check(core.height_color(8.5) == C.green and core.height_color(-7.5) == C.green and core.height_color(0) == C.red, 'height: 8.5 above, 7.5 below')
+check(core.height_text(-0.003) == '+0.00' and core.height_text(-0.006) == '-0.01' and core.height_text(4.114) == '+4.11', 'height text: a hair below level is +0.00, not -0.00 (got ' .. core.height_text(-0.003) .. ')')
 check(core.ability_in_range(4.9, 4, 0.5, 0.5) and not core.ability_in_range(5.0, 4, 0.5, 0.5), 'ability: its range and both sizes')
 check(not core.ability_in_range(0, 4, 0.5, 0.5), 'ability: no distance, not in reach')
 

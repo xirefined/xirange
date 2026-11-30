@@ -6,6 +6,9 @@
   (github.com/xirefined/xirange).
 - **Windower**: older versions' DLLs (`xirange-<version>-windower.dll`) left in the addon's folder by installing over
   them are deleted as xirange loads; its own is kept.
+- `/xr status` (and the Status tab) says "xihdui not showing it" when xihdui is unloaded or its distance setting is
+  off (it said "xihdui loaded"), and says the same on Windower as on Ashita; "1 ability", not "1 abilities".
+- The height reads +0.00 level with the target, not -0.00.
 - For contributors: versions between releases carry a build number (0.3.7.1), raised by `bash tools/release.sh build`
   with each change; `bash tools/release.sh release` makes a release, and the zips are packed only from one
   (CONTRIBUTING.md, "Versions and releases").
