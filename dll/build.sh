@@ -10,6 +10,6 @@ out="$here/xirange-$v-windower.dll"
 # (an import library for Windower's LuaCore.dll, made from the list of what the module calls)
 i686-w64-mingw32-dlltool -d "$here/windower/luacore.def" -l "$here/windower/libluacore.a" -D LuaCore.dll
 i686-w64-mingw32-gcc -std=c11 -O2 -Wall -Wextra -shared -static-libgcc -s -o "$out" "$here/windower/xr_native.c" \
-    "$here/windower/libluacore.a" -lpsapi -Wl,--kill-at
+    "$here/windower/libluacore.a" -lpsapi -Wl,--kill-at -Wl,--no-insert-timestamp
 rm -f "$here/windower/libluacore.a"
 echo "built dll/xirange-$v-windower.dll"

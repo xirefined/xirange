@@ -14,6 +14,9 @@
   (CONTRIBUTING.md, "Versions and releases").
 - For contributors: AGENTS.md, TECHNICAL.md and CONTRIBUTING.md brought up to today's code (the Windower DLL, the release
   steps, what xirange costs per frame); GitHub's checks build the Windower DLL too.
+- For contributors: the suite's release workflow (`.github/workflows/release.yml`: a pushed tag `vX` packs the zips
+  on GitHub with `tools/release.sh` and makes the pre-release); the Windower DLL is built the same every time (no
+  time stamp), so a zip packed on GitHub holds the same DLL as one packed locally.
 
 ## 0.3.7 (2026-11-29)
 
