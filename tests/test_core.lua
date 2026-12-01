@@ -99,6 +99,17 @@ local rows = {}
 for y = 0, 1 do rows[y] = string.rep('\255\0\0\255', 2) end
 local png = gf.png(2, 2, rows)
 check(png:sub(1, 8) == '\137PNG\r\n\26\n' and png:sub(13, 16) == 'IHDR' and png:sub(-8, -5) == 'IEND', 'PNG: signature, header, end')
+-- a file written only when it changes (two games loading from one folder: the second must not cut it short)
+local tmp = (os.getenv('TMPDIR') or '/tmp') .. '/xr_put.png'
+os.remove(tmp)
+local real_open, writes = io.open, 0
+io.open = function (p, m) if m == 'wb' then writes = writes + 1 end return real_open(p, m) end
+check(gf.put(tmp, png) and gf.put(tmp, png) and writes == 1, 'put: written once, not again when it holds the same (got ' .. writes .. ' writes)')
+check(gf.put(tmp, png .. 'x') and writes == 2, 'put: written again when it differs')
+local f0 = real_open(tmp, 'rb'); local got = f0:read('*a'); f0:close()
+check(got == png .. 'x', 'put: the new bytes in the file')
+io.open = real_open
+os.remove(tmp)
 local dat = require('localenv').GAME .. 'ROM/119/51.DAT'   -- (local.env: this PC's game folder)
 local fdat = io.open(dat, 'rb')
 if fdat then

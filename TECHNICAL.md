@@ -116,7 +116,7 @@ workflows.
   through Windower's own text, image and primitive calls; its DLL only writes the shared block, lists the game's
   modules and calls xihdui's two exports, which each read a number.
 - **Windower's drawing**: its images library draws whole images, not parts of one, so the game's letters are written
-  one image each (`data\0.png` to `9.png`, `dot.png`) from the same sheet, each load. Windower places and sizes what
+  one image each (`data\0.png` to `9.png`, `dot.png`) from the same sheet, each load (each file only when it differs). Windower places and sizes what
   addons draw in its interface's units (the window over its UI scale), not screen pixels: the settings keep screen
   pixels, as on Ashita, and `xr_draw_windower.lua` turns them into units. The number is dragged through Windower's
   mouse event, as its text boxes are; it starts where DistancePlus puts its own (its right end 178 units from the
@@ -154,7 +154,8 @@ HD files yet, is freed at its unload, see Invariants). Every
   open). In the game's letters: the sheet "font font" in `ROM\119\51.DAT` (a 256 by 256 DXT3 texture; the names'
   letter cells in its lower half, listed by its records in row order, digits first; the period the small font's,
   4 by 11 at 23,13) is decoded when xirange loads and written as a PNG to `config\addons\xirange\gamefont.png`
-  (Ashita's primitives load textures from files; nothing is shipped). Each character is a primitive: a cell drawn at
+  (Ashita's primitives load textures from files; nothing is shipped), only when it differs from the file there: two
+  games started together from one folder would otherwise cut it short under each other's first frame. Each character is a primitive: a cell drawn at
   half its size times the game's interface scale (as the game draws names in its menus) times the size setting, a
   pixel over the one before; the period at full size; every glyph's ink bottom on the digits'. The game folder is
   found from Ashita's resource manager (`GetFilePath`). If it cannot be read, the system font stands in. In a system

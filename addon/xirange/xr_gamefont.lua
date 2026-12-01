@@ -76,6 +76,24 @@ function gf.png(w, h, rows)
     return '\137PNG\r\n\26\n' .. chunk('IHDR', be32(w) .. be32(h) .. '\8\6\0\0\0') .. chunk('IDAT', table.concat(z)) .. chunk('IEND', '');
 end
 
+--[[ `data` into `file`, unless it already holds exactly that: true, or nil and why. Two games started together from one
+* folder (multiboxing) both load: rewriting the file every load would cut it short under the other's first frame,
+* which makes its texture from it (blank digits until a reload). The same game files make the same bytes, so the
+* second finds them there and writes nothing. --]]
+function gf.put(file, data)
+    local f = io.open(file, 'rb');
+    if (f ~= nil) then
+        local had = f:read('*a');
+        f:close();
+        if (had == data) then return true; end
+    end
+    local out = io.open(file, 'wb');
+    if (out == nil) then return nil, 'cannot write ' .. file; end
+    out:write(data);
+    out:close();
+    return true;
+end
+
 -- the sheet's records: each letter cell's rectangle (x, y, w, h), in the game's order
 local function cells(s)
     local name, out, p = 'font    font    ', {}, 1;
@@ -132,10 +150,8 @@ function gf.load(dat, png, dir)
         end
         rows[y] = table.concat(r);
     end
-    local out = io.open(png, 'wb');
-    if (out == nil) then return nil, 'cannot write ' .. png; end
-    out:write(gf.png(w, h, rows));
-    out:close();
+    local ok, why = gf.put(png, gf.png(w, h, rows));
+    if (not ok) then return nil, why; end
     local cs = cells(s);
     if (#cs < 10) then return nil, ('%d letter cells found, not the digits'):format(#cs); end
     local glyphs = {};
@@ -154,10 +170,8 @@ function gf.load(dat, png, dir)
             local cut = {};
             for y = 0, g[4] - 1 do cut[y] = rows[g[2] + y]:sub(g[1] * 4 + 1, (g[1] + g[3]) * 4); end
             local file = ('%s/%s.png'):format(dir, c == '.' and 'dot' or c);
-            local o = io.open(file, 'wb');
-            if (o == nil) then return nil, 'cannot write ' .. file; end
-            o:write(gf.png(g[3], g[4], cut));
-            o:close();
+            local done, err = gf.put(file, gf.png(g[3], g[4], cut));
+            if (not done) then return nil, err; end
             g.file = file;
         end
     end

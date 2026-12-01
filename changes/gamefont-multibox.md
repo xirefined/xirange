@@ -1,0 +1,1 @@
+- Two games started together from one folder no longer risk blank digits: the game's letters are written to their files only when they change.
