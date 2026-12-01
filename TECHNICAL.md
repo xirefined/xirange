@@ -257,8 +257,8 @@ set, no CHANGELOG.md edit).
 
 Versions and releases (the rules are in CONTRIBUTING.md): the version in the repo is always the last release's, and a
 change's lines wait in `changes/<name>.md`. A build's version comes from git, never a commit (`tools/xiver.py build`:
-the release, or the release and how many commits along main's line it is from it, 0.4.0.7); `tools\install.ps1` gives
-it to `dll/build.sh` and writes it into the entries it installs (`tools/xiver.py stamp`).
+the release, or the release and how many commits it has since it, merged branches' too, 0.4.0.7);
+`tools\install.ps1` gives it to `dll/build.sh` and writes it into the entries it installs (`tools/xiver.py stamp`).
 
 A release is made on GitHub: Actions, **prepare release** (`.github/workflows/prepare-release.yml`) gathers the change
 files into CHANGELOG.md and sets the version (`tools/xiver.py release`), runs `tools/ci.sh` and `tools/release.sh` on
