@@ -1,0 +1,1 @@
+- The settings window's Where note says where the number really is, as `/xr status` does: no longer "the overlay below does" while xihdui shows it in a window that is not up.

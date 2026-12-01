@@ -75,7 +75,8 @@ local function tab_distance(env, s)
     head('Where');
     ch, v = check('Controlled by xihdui##xr_byx', s.by_xihdui, 'xihdui decides: with its "Distance in the Target window" on, it shows the number there and this overlay steps aside. Off: always this overlay.');
     if (ch) then s.by_xihdui = v; env.save(); end
-    if (s.by_xihdui) then note(env.st.xihdui and 'xihdui is showing it in the Target window now.' or 'xihdui is not showing it now: the overlay below does.'); end
+    -- (what /xr status says: xihdui may show it with nothing drawn, its Network window only or no Target window up)
+    if (s.by_xihdui) then note(env.where()); end
 
     head('Overlay');
     for _, o in ipairs({ { 'game', 'The game\'s letters', 'The game\'s own letters, read from your game\'s files.' },

@@ -56,7 +56,7 @@ package.loaded.xr_xihdui = { names = { 'xihdui-0.14.0.dll' }, showing = function
 local shared, share_closed = nil, false
 package.loaded.xr_share = { write = function (t, flags) shared = { t = t, flags = flags } return true end,
     close = function () share_closed = true end }
-local imgui_calls, texts = 0, {}
+local imgui_calls, texts, notes = 0, {}, {}
 ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav = 1, 2, 4, 8
 ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoSavedSettings = 16, 32, 64
 ImGuiCond_FirstUseEver, ImGuiCond_Always, ImGuiStyleVar_WindowMinSize = 4, 1, 5
@@ -65,6 +65,7 @@ package.loaded.imgui = setmetatable({}, { __index = function (_, k)
     return function (...)
         imgui_calls = imgui_calls + 1
         if k == 'TextColored' then local a = { ... }; texts[a[2]] = a[1] end
+        if k == 'TextDisabled' then notes[#notes + 1] = (...) end
         if k == 'Begin' or k == 'BeginTabBar' or k == 'BeginTabItem' then return true end
         if k == 'GetFontSize' then return 13 end
         if k == 'PushStyleVar' then style_pushed = style_pushed + 1 elseif k == 'PopStyleVar' then style_pushed = style_pushed - 1 end
@@ -190,6 +191,14 @@ check(style_pushed == 0, 'drag handle: its style pushed and popped')
 local saves = saved
 frame()
 check(saved == saves, 'settings window open, nothing changed: not saved each frame')
+-- the Where note says what /xr status says: xihdui showing it in no window on screen (its Network window only, or no
+-- Target window up) is not "the overlay below does"
+local function noted(p) for _, t in ipairs(notes) do if t:find(p, 1, true) then return true end end return false end
+xihdui_showing, xihdui_controls = false, true
+frame(); notes = {}; frame()
+check(noted('Shown by xihdui') and not noted('the overlay below does'), 'settings window: xihdui shows it, nothing drawn: not "the overlay below does"')
+xihdui_showing, xihdui_controls = true, nil
+frame()
 env_s.by_xihdui = false
 frame()
 check((prims_shown() == 4 or font_obj.visible) and shared.flags == 0, 'not controlled by xihdui: the overlay at once, flags 0')
