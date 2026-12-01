@@ -68,7 +68,7 @@ sentences, "you", plain words, and no one's name, path or PC; "the maintainer" w
 | When you change | Also update |
 |---|---|
 | A command, its arguments or its reply | `docs/commands.md`; the README's Commands table if listed there; the reply or help text in the code |
-| A setting or its default | `docs/commands.md`; the README's Settings table if it's there; its tooltip in the settings window |
+| A setting or its default | `addon/xirange/xr_settings.lua` (its help is the tooltip), then `luajit gen_commands.lua` in `tools/` to remake `docs/commands.md`'s table; the README's Settings table if it's there |
 | Anything a player sees or does differently | a `changes/<name>.md` line, and the README section that describes it |
 | A message the addon prints | the README's Troubleshooting, if it quotes the message |
 | A file, folder, build or test command | TECHNICAL.md (its Map and build section), CONTRIBUTING.md's steps, this file's Checks |

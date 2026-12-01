@@ -41,6 +41,8 @@ window, no report on the clipboard and no update check: see below).
 
 What `/xr list`, `/xr get` and `/xr set` take. On/off settings also take `toggle`.
 
+<!-- settings: made by tools/gen_commands.lua from xr_settings.lua; edit it there -->
+
 | Name | Takes | Default | What it does |
 |---|---|---|---|
 | `mode` | auto, bow, xbow, gun, magic, ninjutsu, plain | auto | The colours: auto (from your job), bow, xbow, gun, magic, ninjutsu or plain. |
@@ -68,6 +70,8 @@ What `/xr list`, `/xr get` and `/xr set` take. On/off settings also take `toggle
 | `panel_y` (Windower only) | a whole number from 0 to 4320 | 0 | The top of the pet, height and ability lines, from the screen's top edge. |
 | `log_hits` | on or off | on | Log your ranged hits (what the game said, how far the target was) to calib.csv, for /xr learn. |
 | `bow.true_lo`, `bow.true_hi`, `bow.sq_lo`, `bow.sq_hi`, and the same for `xbow.` and `gun.` | a number from 0 to 25 | DistancePlus's | the True Shot and Square Shot bands, in yalms before both sizes are added; each stops at its other end |
+
+<!-- /settings -->
 
 ## The settings window (Ashita)
 
