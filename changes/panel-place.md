@@ -1,0 +1,1 @@
+- Ashita: the pet, height and abilities window stays where you drag it, for each character, across reloads and game starts (`panel_x`, `panel_y`, as on Windower).

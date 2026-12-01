@@ -99,12 +99,28 @@ local function panel()
     local lines = A.panel_lines();
     if (#lines == 0) then return; end
     imgui.SetNextWindowBgAlpha(0.35);
-    local flags = bit.bor(ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav);
-    -- (first at 1600, 650, inside a smaller window; then where it is dragged: ImGui keeps it)
-    local sw, sh = window_size();
-    imgui.SetNextWindowPos({ math.max(0, math.min(1600, sw - 300)), math.max(0, math.min(650, sh - 200)) }, ImGuiCond_FirstUseEver);
+    local flags = bit.bor(ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav,
+                          ImGuiWindowFlags_NoSavedSettings);
+    -- (where the settings say, panel_x and panel_y, kept for each character as on Windower: not left to ImGui's own
+    -- file, which may not be saved. 0, 0: at 1600, 650, inside a smaller window. Dragged: kept once let go)
+    if (not st.panel_dragging) then
+        local x, y = s.panel_x or 0, s.panel_y or 0;
+        if (x == 0 and y == 0) then
+            local sw, sh = window_size();
+            x, y = math.max(0, math.min(1600, sw - 300)), math.max(0, math.min(650, sh - 200));
+        end
+        imgui.SetNextWindowPos({ x, y }, ImGuiCond_Always);
+    end
     if (imgui.Begin('xirange##xirange_panel', nil, flags)) then
         for _, l in ipairs(lines) do imgui.TextColored(core.rgba(l[2]), l[1]); end
+        st.panel_dragging = imgui.IsWindowFocused() and imgui.IsMouseDown(0);
+        local x, y = imgui.GetWindowPos();
+        if (type(x) == 'table') then x, y = x[1], x[2]; end
+        if (st.panel_dragging and type(x) == 'number') then
+            local nx, ny = math.max(0, math.floor(x + 0.5)), math.max(0, math.floor(y + 0.5));
+            if (nx == 0 and ny == 0) then nx = 1; end   -- (0, 0 is "placed for you")
+            if (nx ~= s.panel_x or ny ~= s.panel_y) then s.panel_x, s.panel_y = nx, ny; st.panel_moved = true; end
+        elseif (st.panel_moved) then st.panel_moved = false; save(); end
     end
     imgui.End();
 end

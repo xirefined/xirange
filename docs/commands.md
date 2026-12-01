@@ -66,8 +66,8 @@ What `/xr list`, `/xr get` and `/xr set` take. On/off settings also take `toggle
 | `show_pet` | on or off | on | Your pet's distance. Green within a command's reach (BST, SMN). Not for DRG's wyvern. |
 | `show_height` | on or off | off | How far the target is above you. Green when far enough to avoid a ground area; red when not. |
 | `show_abilities` | on or off | off | Your abilities that act on a target, green when it is in reach. |
-| `panel_x` (Windower only) | a whole number from 0 to 7680 | 0 | Where the pet, height and ability lines start, from the screen's left edge (0 with panel_y 0: placed for you). They can be dragged. |
-| `panel_y` (Windower only) | a whole number from 0 to 4320 | 0 | The top of the pet, height and ability lines, from the screen's top edge. |
+| `panel_x` | a whole number from 0 to 7680 | 0 | Where the pet, height and ability lines start, from the screen's left edge (0 with panel_y 0: placed for you). They can be dragged. |
+| `panel_y` | a whole number from 0 to 4320 | 0 | The top of the pet, height and ability lines, from the screen's top edge. |
 | `log_hits` | on or off | on | Log your ranged hits (what the game said, how far the target was) to calib.csv, for /xr learn. |
 | `bow.true_lo`, `bow.true_hi`, `bow.sq_lo`, `bow.sq_hi`, and the same for `xbow.` and `gun.` | a number from 0 to 25 | DistancePlus's | the True Shot and Square Shot bands, in yalms before both sizes are added; each stops at its other end |
 
@@ -89,7 +89,8 @@ Every setting has a tooltip. Settings are kept per character in `config\addons\x
   place it; or drag it while the settings window is open and you have a target.
 
 **More**
-- Pet's distance, Height and Abilities on or off. They show in a small window you can drag. With Abilities on, the
+- Pet's distance, Height and Abilities on or off. They show in a small window you can drag; it stays
+  where you leave it, for each character (`panel_x`, `panel_y`). With Abilities on, the
   list of your abilities and their reach.
 
 **Ranged**

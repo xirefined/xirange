@@ -57,6 +57,8 @@ local shared, share_closed = nil, false
 package.loaded.xr_share = { write = function (t, flags) shared = { t = t, flags = flags } return true end,
     close = function () share_closed = true end }
 local imgui_calls, texts, notes = 0, {}, {}
+-- (where each window was put: the last SetNextWindowPos before its Begin; what a call gives back, where a test says)
+local win_at, next_pos, imgui_ret = {}, nil, {}
 ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoFocusOnAppearing, ImGuiWindowFlags_NoNav = 1, 2, 4, 8
 ImGuiWindowFlags_NoResize, ImGuiWindowFlags_NoScrollbar, ImGuiWindowFlags_NoSavedSettings = 16, 32, 64
 ImGuiCond_FirstUseEver, ImGuiCond_Always, ImGuiStyleVar_WindowMinSize = 4, 1, 5
@@ -66,6 +68,9 @@ package.loaded.imgui = setmetatable({}, { __index = function (_, k)
         imgui_calls = imgui_calls + 1
         if k == 'TextColored' then local a = { ... }; texts[a[2]] = a[1] end
         if k == 'TextDisabled' then notes[#notes + 1] = (...) end
+        if k == 'SetNextWindowPos' then next_pos = (...) end
+        if k == 'Begin' then win_at[(...)] = next_pos; next_pos = nil end
+        if imgui_ret[k] ~= nil then return imgui_ret[k]() end
         if k == 'Begin' or k == 'BeginTabBar' or k == 'BeginTabItem' then return true end
         if k == 'GetFontSize' then return 13 end
         if k == 'PushStyleVar' then style_pushed = style_pushed + 1 elseif k == 'PopStyleVar' then style_pushed = style_pushed - 1 end
@@ -257,6 +262,30 @@ game.pet = 1800
 before = imgui_calls
 frame()
 check(imgui_calls > before, 'panel: drawn with height, abilities and a pet')
+-- the panel: where the settings say, kept for each character (not left to ImGui's own file); 0, 0: win_at for you
+win_at = {}; frame()
+local pp = win_at['xirange##xirange_panel']
+check(pp ~= nil and pp[1] == 1600 and pp[2] == 650, 'panel: win_at for you at first (got ' .. tostring(pp and pp[1]) .. ', ' .. tostring(pp and pp[2]) .. ')')
+events.command({ command = '/xr set panel_x 5', blocked = false })
+events.command({ command = '/xr set panel_y 40', blocked = false })
+win_at = {}; frame()
+pp = win_at['xirange##xirange_panel']
+check(loaded_s.panel_x == 5 and pp ~= nil and pp[1] == 5 and pp[2] == 40, 'panel: /xr set panel_x, panel_y on Ashita too: it goes there')
+-- dragged: not put back while held; kept and saved once let go
+local saves0 = saved
+imgui_ret.IsWindowFocused = function () return true end
+imgui_ret.IsMouseDown = function () return true end
+imgui_ret.GetWindowPos = function () return 300.4, 200.6 end
+win_at = {}; frame(); frame()
+check(win_at['xirange##xirange_panel'] == nil and loaded_s.panel_x == 300 and loaded_s.panel_y == 201, 'panel: dragged, followed (got ' .. loaded_s.panel_x .. ', ' .. loaded_s.panel_y .. ')')
+imgui_ret = {}
+frame()
+check(saved > saves0, 'panel: let go, saved')
+win_at = {}; frame()
+pp = win_at['xirange##xirange_panel']
+check(pp ~= nil and pp[1] == 300 and pp[2] == 201 and saved == saves0 + 1, 'panel: stays where it was left, saved once')
+events.command({ command = '/xr reset panel_x', blocked = false })
+events.command({ command = '/xr reset panel_y', blocked = false })
 
 -- every command says what it did, or what it takes
 local function reply(cmd) said = {}; events.command({ command = cmd, blocked = false }); return table.concat(said, '\n') end
@@ -400,8 +429,6 @@ check(loaded_s.bands.gun and loaded_s.bands.gun.sq_hi == 7.5, '/xr set gun.sq_hi
 events.command({ command = '/xr reset gun.sq_hi', blocked = false })
 check(loaded_s.bands.gun == nil, '/xr reset gun.sq_hi: back to the defaults, none kept')
 said = {}
-events.command({ command = '/xr set panel_x 5', blocked = false })
-check(table.concat(said, '\n'):find('No setting named panel_x') ~= nil, 'a Windower-only setting: not on Ashita')
 -- (each setting the window sets is one the list has)
 local S = require('xr_settings')
 local uf = real_open('../addon/xirange/xr_ui.lua', 'rb'); local uitext = uf:read('*a'); uf:close()
