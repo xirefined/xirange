@@ -153,6 +153,20 @@ DistancePlus is the feature match on Windower, and xirange credits it for the ra
 `/addon unload xirange` (Windower: `//lua unload xirange`), delete `addons\xirange`, and remove its line from your
 Ashita script (Windower: `scripts\init.txt`).
 
+## Build it yourself
+
+In Linux or WSL (Ubuntu: `sudo apt install luajit gcc-mingw-w64-i686 python3`), from a clone at a release tag (main
+carries a build number between releases, and the packer refuses it):
+
+```bash
+git checkout v<version>
+bash tools/release.sh       # tests, Windower's DLL, then build/release/xirange-<version>.zip and -windower.zip
+```
+
+`bash tests/run.sh` runs the tests alone. The ones that read the game's letters need the game's folder in `local.env`
+(`GAME=`, a WSL path; see `local.env.example`); without it they are skipped and say so. GitHub builds each release's
+zips the same way from its tag (`.github/workflows/release.yml`). More: [TECHNICAL.md](TECHNICAL.md#build-test-release).
+
 ## Contributing
 
 Reports, ideas and fixes are welcome: see CONTRIBUTING.md in the [repository](https://github.com/xirefined/xirange/blob/main/CONTRIBUTING.md).
