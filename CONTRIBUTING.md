@@ -16,17 +16,33 @@ form there too.
 
 ## Code
 
-**Using an AI assistant?** It reads [AGENTS.md](AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves; else point it there).
+**Using an AI assistant?** It reads [AGENTS.md](AGENTS.md) (Claude Code through CLAUDE.md; most others by themselves;
+else point it there).
 
-- **The addon** is Lua, one addon for Ashita and Windower (TECHNICAL.md, How it works): copy it to the game with
-  `tools\install.ps1`, then `/addon reload xirange` (Ashita) or `//lua reload xirange` (Windower).
-- **Tests:** `bash tools/ci.sh` (the Lua tests, Windower's DLL, nothing that must not be shared; needs LuaJIT and
-  i686-w64-mingw32-gcc). GitHub runs it on every pull request.
-- **What changes for players** goes in a small file of its own, `changes/<name>.md`, as the changelog's lines will read
-  ([how](changes/README.md)). Leave CHANGELOG.md and the version alone: a release writes them, and a pull request that
-  touches either is refused.
-- A pull request says what it fixes or does better and how it was checked. AI-written code is accepted if it is stated
-  and has been run.
+Open an issue before anything bigger than a fix, so no one's work is wasted. The maintainer reads every issue and pull
+request; a reply within a week is normal. How the code works, and where each part lives: [TECHNICAL.md](TECHNICAL.md).
+
+### Your first pull request
+
+1. Fork the repository on GitHub, clone your fork, and make a branch for your change.
+2. Install the tools, in Linux or WSL (Ubuntu): `sudo apt install luajit gcc-mingw-w64-i686 python3`.
+3. Run the tests: `bash tests/run.sh` (or `bash tools/ci.sh`: the tests, Windower's DLL and the other checks GitHub
+   runs). The ones that read the game's letters need the game's folder: copy `local.env.example` to
+   `local.env` and set `GAME=` (a WSL path). Without it they're skipped.
+4. Make your change. To build Windower's DLL alone: `bash dll/build.sh`.
+5. Try it in game: `tools\install.ps1 -Ashita <your Ashita folder>` (needs Python 3 on Windows) runs the tests and
+   copies xirange into `addons\xirange` (or `-Windower <folder>` for Windower, which also builds its DLL). Then
+   `/addon reload xirange`. The copy's version is your build's (0.4.0.7: below).
+6. Say what changes for players in a small file of its own, `changes/<name>.md`, as the changelog's lines will read
+   ([how](changes/README.md)). Lines only contributors care about start `- For contributors: `. Leave CHANGELOG.md and
+   the version alone: a release writes them.
+7. Open a pull request saying what it fixes or does better, and how you checked it. GitHub runs the tests on it, and
+   refuses a pull request that sets the version or edits CHANGELOG.md.
+
+For a change to the Lua alone, there's a quicker loop: edit the files in your game's `addons\xirange` folder, type
+`/addon reload xirange` (`//lua reload xirange` on Windower), then copy the files back to your clone.
+
+AI-written code is accepted if it is stated and has been run.
 
 ## Versions and releases
 
