@@ -389,6 +389,10 @@ end
 said = {}
 events.command({ command = '/xr set font Segoe UI', blocked = false })
 check(loaded_s.font.font_family == 'Segoe UI', '/xr set font: a name with a space (got ' .. tostring(loaded_s.font.font_family) .. ')')
+events.command({ command = '/xr set font "Segoe UI"', blocked = false })
+check(loaded_s.font.font_family == 'Segoe UI', '/xr set font "Segoe UI": the quotes taken off (got ' .. tostring(loaded_s.font.font_family) .. ')')
+events.command({ command = '/xr set font ""', blocked = false })
+check(loaded_s.font.font_family == 'Segoe UI', '/xr set font "": refused, the name kept')
 events.command({ command = '/xr set by_xihdui off', blocked = false })
 check(loaded_s.by_xihdui == false, '/xr set by_xihdui off: an Ashita setting')
 events.command({ command = '/xr set gun.sq_hi 7.5', blocked = false })

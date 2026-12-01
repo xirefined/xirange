@@ -20,7 +20,7 @@ window, no report on the clipboard and no update check: see below).
 | `/xr learn` | where your ranged hits struck true or squarely so far |
 | `/xr list [group]` | every setting and its value (groups: distance, overlay, more, ranged) |
 | `/xr get <name>` | what a setting does, what it takes and its default |
-| `/xr set <name> <value>` | set one (`/xr set ov_size 2`, `/xr set font Segoe UI`, `/xr set gun.sq_hi 7`) |
+| `/xr set <name> <value>` | set one (`/xr set ov_size 2`, `/xr set font Segoe UI`, `/xr set gun.sq_hi 7`; a name with spaces needs no quotes, and quotes round it are taken off) |
 | `/xr reset <name>` | put one back to its default (`/xr reset all`: every one) |
 | `/xr update [on\|off\|now]` | the check for a newer xirange on GitHub (once a day; it only tells you): on, off, or check now |
 

@@ -1,0 +1,1 @@
+- `/xr set font "Segoe UI"` works on Ashita too: quotes round a font name are taken off, as Windower does.

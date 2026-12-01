@@ -174,7 +174,11 @@ function S.set(s, e, text)
         v = t:gsub('^#', ''):gsub('^0x', ''):upper();
         if (not v:match('^%x%x%x%x%x%x$')) then return nil, S.takes(e); end
     else
+        -- (one pair of quotes round it taken off: "Segoe UI" as typed for a name with a space. Windower's command line
+        -- takes them off itself; Ashita's rest of the line keeps them, and no font is named with them)
         v = tostring(text);
+        v = v:match('^"(.*)"$') or v:match("^'(.*)'$") or v;
+        if (v == '') then return nil, S.takes(e); end
         if (#v > 64) then return nil, 'a name of 64 letters at most'; end
     end
     put(s, e, v);
