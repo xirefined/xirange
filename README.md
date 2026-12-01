@@ -1,88 +1,105 @@
 # xirange
 
-How far away your target is, for FINAL FANTASY XI on Ashita v4 or Windower 4, coloured so you can tell at a glance whether
-you're in range.
+How far away your target is, coloured so you can tell at a glance whether you're in range, for FINAL FANTASY XI.
+
+Ashita v4 and Windower 4 · pre-release · MIT · changes no game files · on Ashita, checks GitHub once a day for a newer
+version
 
 <!-- screenshots: the maintainer adds them here -->
 
 ## What you get
 
-- The distance to your target, to a hundredth of a yalm, counting your size and the target's as the game does.
-- Ranged colours for bow, crossbow and gun: blue where your shots strike true, green where they hit squarely,
+- **The distance to your target**, to a hundredth of a yalm, counting your size and the target's as the game does.
+- **Ranged colours** for bow, crossbow and gun: blue where your shots strike true, green where they hit squarely,
   yellow in range, white out of range.
-- Magic and ninjutsu colours: green while you're in casting range.
-- The right colours for your job on their own, from your support job too (WAR/NIN gets ninjutsu), or pick one.
-- Colours only on what you can act on: a monster you can fight (and for magic, players and pets); NPCs stay white.
-- Which of your abilities reach the target, your pet's distance, and whether you're high or low enough to dodge a
-  ground attack.
-- The number wherever you put it, in the game's own letters or a font you choose, on a black box so it reads over
-  bright ground (it can be turned off).
-- With xihdui loaded, the distance sits in the game's Target window, under the target's name.
+- **Magic and ninjutsu colours:** green while you're in casting range.
+- **The right colours for your job**, picked on their own, from your support job too (WAR/NIN gets ninjutsu). Or pick
+  them yourself.
+- **Colours only where they mean something:** on a monster you can fight, and for magic on players and pets too. NPCs
+  stay white.
+- **More on request:** which of your abilities reach the target, your pet's distance, and whether you're high or low
+  enough to dodge a ground attack.
+- **Readable anywhere.** The number goes wherever you drag it, in the game's letters or a font you choose, on a black
+  box so it reads over bright ground (the box can be turned off).
+- **In the Target window with xihdui:** the distance sits under your target's name.
 
 ## Requirements
 
-- [Ashita v4](https://www.ashitaxi.com/) or [Windower 4](https://www.windower.net/)
+- [Ashita v4](https://www.ashitaxi.com/) or [Windower 4](https://www.windower.net/). Nothing else.
+- Windows. Linux and Wine: untested.
+- Like every addon that changes the game, it's outside Square Enix's terms of service: use it at your own risk.
+  Private servers have their own rules for addons, so check yours first.
 
 ## Install
 
 ### Ashita
 
-1. Download `xirange-<version>.zip` from [Releases](https://github.com/xirefined/xirange/releases) (not the green
-   Code button).
-2. Extract it into your Ashita folder: the one with `ashita-cli.exe`, `addons` and `scripts` in it (on HorizonXI:
-   `HorizonXI\Game`). It lands in `addons\xirange`.
-3. In game: `/addon load xirange`. To load it every time, add that line to your Ashita script.
+1. Download `xirange-<version>.zip` from [Releases](https://github.com/xirefined/xirange/releases). Take the zip under
+   Assets, not the green Code button.
+2. Extract it into your Ashita folder, the one with `ashita-cli.exe` in it (on HorizonXI: `HorizonXI\Game`). The files
+   land in `addons\xirange`.
+3. In game, type `/addon load xirange`.
+4. Check it works: target something. The distance shows top right (in the Target window with xihdui), and
+   `/xr status` says what xirange sees.
+
+Optional: to load it every time, add `/addon load xirange` to your Ashita script. That's the `.txt` file in Ashita's
+`scripts` folder that your launcher profile runs (often `default.txt`). To load the whole suite, see
+[Works with](#works-with).
 
 ### Windower
 
 1. Download `xirange-<version>-windower.zip` from [Releases](https://github.com/xirefined/xirange/releases).
-2. Extract it into your Windower folder: the one with `Windower.exe` and `addons` in it. It lands in
-   `addons\xirange`.
-3. In game: `//lua load xirange`. To load it every time, add `lua load xirange` to `Windower\scripts\init.txt`.
+2. Extract it into your Windower folder, the one with `Windower.exe` in it. The files land in `addons\xirange`.
+3. In game, type `//lua load xirange`.
+4. Check it works: target something. The distance shows top right (in the Target window with xihdui), and
+   `//xr status` says what xirange sees.
+
+Optional: to load it every time, add `lua load xirange` to `Windower\scripts\init.txt`.
 
 ## Update
 
-Extract the new zip over your `addons\xirange` folder, then `/addon reload xirange` (Windower: `//lua reload
-xirange`). Your settings are kept.
+1. Download the new zip.
+2. Extract it where you extracted the first one, over the old files.
+3. Type `/addon reload xirange` (Windower: `//lua reload xirange`).
 
-On Ashita, xirange tells you in the chat when a newer release is out (it checks GitHub at most once a day and only
-reads the version number; nothing is downloaded). `/xr update off` turns the check off. Windower has no update check.
+Your settings are kept. On Ashita, xirange says in the chat log when a newer release is out. It checks GitHub at most
+once a day and reads only the version number. `/xr update off` turns the check off. Windower has no update check.
 
 ## Commands
 
-`/xirange` or `/xr` on Ashita, `//xirange` or `//xr` on Windower.
+Type `/xirange` or `/xr` on Ashita, `//xirange` or `//xr` on Windower.
 
 | Command | What it does |
 |---|---|
-| `/xr` | open the settings window (Ashita) |
-| `/xr status` | what xirange sees right now |
-| `/xr report` | a bug report: on the clipboard (Ashita), in `data\report.txt` (Windower) |
-| `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours (auto: from your job) |
-| `/xr decimals <0..12>` | digits after the point |
-| `/xr pet`, `/xr height`, `/xr abilities` `[on\|off]` | show or hide the extra lines |
-| `/xr list`, `/xr get <name>`, `/xr set <name> <value>`, `/xr reset <name>` | every setting by name |
+| `/xr` | Opens the settings window (Ashita) |
+| `/xr status` | Says what xirange sees right now |
+| `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | Chooses the colours (`auto` picks them from your job) |
+| `/xr decimals <0..12>` | Sets the digits after the point |
+| `/xr pet`, `/xr height`, `/xr abilities` `[on\|off]` | Shows or hides the extra lines |
+| `/xr list`, `/xr get <name>`, `/xr set <name> <value>`, `/xr reset <name>` | Reads or changes any setting by name |
+| `/xr report` | Makes a bug report (see [Troubleshooting](#troubleshooting)) |
 
 Every command and setting: [docs/commands.md](docs/commands.md).
 
 ## Settings
 
-Kept per character: on Ashita in `config\addons\xirange\<character>\` in your Ashita folder, in `Windower\addons\xirange\data\settings.xml` on
-Windower. On Ashita, `/xr` opens a settings window, every setting with a tooltip. Windower has no settings window:
-`//xr list` shows every setting and its value, and `//xr set <name> <value>` changes one (`//xr set ov_size 2`,
-`//xr set font Segoe UI`).
+- **Where they're kept:** for each character, in `config\addons\xirange\<character>\` in your Ashita folder, or in
+  `addons\xirange\data\settings.xml` in your Windower folder.
+- **How to change them:** on Ashita, `/xr` opens the settings window, with a tooltip on every setting. On Windower,
+  `//xr list` shows every setting, and `//xr set <name> <value>` changes one (`//xr set ov_size 2`,
+  `//xr set font Segoe UI`).
+- **Where the number goes:** it starts top right, where DistancePlus puts its own. Drag it anywhere (on Ashita, while
+  the settings window is open).
 
 | Setting | Default |
 |---|---|
 | Colours (`mode`) | auto: from your job and support job |
 | Digits after the point (`decimals`) | 2 |
-| Only for what you can act on (`by_kind`) | on |
-| Controlled by xihdui (`by_xihdui`): no number of xirange's own while xihdui shows it | on |
-| The number's letters (`ov_font`) | the game's own |
+| Colours only on what you can act on (`by_kind`) | on |
+| Hide xirange's own number while xihdui shows the distance (`by_xihdui`) | on |
+| The number's letters (`ov_font`) | the game's |
 | Black box behind the number (`ov_bg`) | on |
 | Pet's distance, height, abilities (`show_pet`, `show_height`, `show_abilities`) | on, off, off |
-
-The number starts top right, where DistancePlus puts its own; drag it anywhere (on Ashita, while the settings window
-is open).
 
 ## Works with
 
@@ -104,12 +121,10 @@ is open).
   On Windower, add `lua load xihdui`, `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and
   `lua load xikeys` to `Windower\scripts\init.txt`, in that order. imguiscale is Ashita only.
 <!-- /xirefined:load -->
-
-- **xihdui**: with it loaded, xihdui draws the distance in the game's Target window and xirange's own number steps
-  aside (xihdui's "Distance in the Target window", xirange's "Controlled by xihdui").
-- **DistancePlus** (Windower): both can run, but both show a number; unload one.
-- Linux/Wine: untested.
-- Like every addon that changes the game, it's outside Square Enix's terms of service. Use at your own risk.
+- **xihdui:** with it loaded, xihdui draws the distance in the game's Target window, and xirange's own number steps
+  aside. Both settings that do this are on by default: xihdui's "Distance in the Target window" and xirange's
+  `by_xihdui`.
+- **DistancePlus** (Windower): both can run, but both show a number. Unload one.
 
 ## Compared with other addons
 
@@ -131,27 +146,28 @@ DistancePlus is the feature match on Windower, and xirange credits it for the ra
 
 ## Troubleshooting
 
-- **Nothing happens after `/addon load xirange`:** check the folder is `addons\xirange` (not
-  `addons\xirange\xirange` or `addons\xirange-main`).
-- **No distance in the Target window:** load xihdui, turn on its "Distance in the Target window", and keep
-  xirange's "Controlled by xihdui" on. Without them, xirange shows the number on screen itself.
-- **Windower: `//xr status` says "xirange's DLL did not load":** `xirange-<version>-windower.dll` from the zip must
-  be in `addons\xirange`, beside `xirange.lua`. Extract the whole zip again (an antivirus program may have held the
-  DLL back). Without it, xirange still shows its own number, but not in xihdui's Target window.
-- **Ashita: no distance at all, even with a target selected:** update Ashita to its latest version. After a game
-  update in November 2026, older copies read the current target from the wrong place (fixed in Ashita's
-  `config\ashita\ashita.offsets.ini` on 11 November 2026).
-- **The number is in a plain font, not the game's letters:** xirange couldn't read them from your game's files;
+- **Nothing happens after loading it:** the folder must be `addons\xirange`, not `addons\xirange\xirange` or
+  `addons\xirange-main`. Move the files so `xirange.lua` is directly in `addons\xirange`.
+- **No distance in the Target window:** load xihdui, turn on its "Distance in the Target window", and keep xirange's
+  `by_xihdui` on. Without them, xirange shows the number on screen itself.
+- **Windower: `//xr status` says "xirange's DLL did not load":** `xirange-<version>-windower.dll` must be in
+  `addons\xirange`, beside `xirange.lua`. Extract the whole zip again; an antivirus may have held the DLL back. Without
+  it, xirange still shows its own number, but not in xihdui's Target window.
+- **Ashita: no distance at all, even with a target selected:** update Ashita. Copies from before 11 November 2026 read
+  the target from the wrong place after that month's game update.
+- **The number is in a plain font, not the game's letters:** xirange couldn't read them from your game's files.
   `/xr status` says why.
-- **A problem to report:** type `/xr report`, open a [new issue](https://github.com/xirefined/xirange/issues/new/choose)
-  and paste it (Ashita: it's on the clipboard, and in `addons\xirange\report.txt`; Windower: attach
-  `addons\xirange\data\report.txt`). It holds the versions, your graphics setup and xirange's state, and no paths or
-  names (not even your target's).
+- **To report a problem:** type `/xr report`, open a [new issue](https://github.com/xirefined/xirange/issues/new/choose)
+  and paste it. On Windower, attach `addons\xirange\data\report.txt` instead. The report holds the versions, your
+  graphics setup and xirange's state, and no paths or names (not even your target's).
 
 ## Uninstall
 
-`/addon unload xirange` (Windower: `//lua unload xirange`), delete `addons\xirange`, and remove its line from your
-Ashita script (Windower: `scripts\init.txt`).
+1. Type `/addon unload xirange` (Windower: `//lua unload xirange`).
+2. Delete `addons\xirange`.
+3. Remove its line from your Ashita script (Windower: `scripts\init.txt`).
+4. Optional, on Ashita: delete `config\addons\xirange` too. It holds your settings. On Windower they were in
+   `addons\xirange\data`, already gone.
 
 ## Build it yourself
 
