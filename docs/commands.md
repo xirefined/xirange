@@ -8,7 +8,7 @@ window, no report on the clipboard and no update check: see below).
 | Command | What it does |
 |---|---|
 | `/xr` | open or close the settings window |
-| `/xr status` | what xirange sees right now: mode, job, sizes, where the number shows, targets let go |
+| `/xr status` | the build running and when it loaded (`xirange 0.4.0.7 running, loaded at 10:41:07.`), then what xirange sees right now: mode, job, sizes, where the number shows, targets let go |
 | `/xr report` | copy a bug report (versions, your graphics setup, xirange's state and settings; no paths or names, not your target's) to the clipboard and save it to report.txt |
 | `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours |
 | `/xr auto`, `/xr bow`, `/xr xbow`, `/xr gun`, `/xr magic`, `/xr ninjutsu`, `/xr plain` | the same, shorter |

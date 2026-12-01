@@ -21,6 +21,14 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 1. Work on a branch. Check `git status` first, and leave uncommitted work that is not yours alone.
 2. Follow the style of the code around it (comment density, names, idiom). Comments say why.
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
+   - **Facts about the game come from the game, never a guess:** offsets, sizes, ranges, how a value behaves (while
+     you move, turn, zone or change target). Read them from it (`/xr status`, the calibration log, a log of the value
+     each frame on a private test server) before building on them, and say where each came from (TECHNICAL.md,
+     "Where the numbers come from"). Not measurable yet? Say so and measure first; don't ship a guess as a fact.
+   - **A picture or video of a fix is of the build that has it:** `/xr status` (`//xr status`) starts with the build
+     running and when it loaded. Reload after installing, and check that line before asking anyone to look.
+   - **Anything drawn into another addon's window** (the distance in xihdui's Target window) is checked with that
+     addon's current build: install and load xihdui's newest too, not whichever copy the game has.
 4. Describe it in `changes/<name>.md`: lines starting `- `, as they will read in the changelog (contributor-only lines
    start `- For contributors: `; `changes/README.md`). Never edit `CHANGELOG.md` or `addon.version`: a release writes
    them. A build's version (0.4.0.7) comes from git, never a commit. Releases are the maintainer's, made on GitHub
@@ -34,7 +42,7 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 | Lua tests (both builds) | `bash tests/run.sh` (needs luajit; WSL on Windows) | anyone |
 | Windower's DLL, `dll/xirange-<version>-windower.dll` | `bash dll/build.sh [version]` (needs i686-w64-mingw32-gcc; WSL on Windows) | anyone |
 | The version, the change files waiting, this checkout's build | `python tools/xiver.py check` (`pending`, `build`) | anyone |
-| The tests, then copies the addon to Ashita (or Windower: `-Windower <folder>`, its DLL built), named with this checkout's build | `tools\install.ps1` (needs Python 3) | anyone with Ashita or Windower |
+| The tests, then copies the addon to Ashita (or Windower: `-Windower <folder>`, its DLL built; both, with `XR_WINDOWER` in `local.env`), named with this checkout's build | `tools\install.ps1` (needs Python 3; `-AshitaOnly`: Ashita's alone) | anyone with Ashita or Windower |
 | The release zips, from a release as made only | `bash tools/release.sh` (Git Bash on Windows) | the maintainer, and GitHub |
 
 The tests that read the game's letters need `local.env` (`GAME=` the game folder, as in `local.env.example`);
@@ -42,6 +50,10 @@ without it they are skipped and say so.
 
 GitHub runs `tools/ci.sh` and `tools/xiver.py check` on every push and pull request, refuses game files and built
 files, and refuses a pull request that sets a version or edits CHANGELOG.md. Installing: `tools\install.ps1`.
+
+Install both loaders from one run, never two: the build's version comes from git, and a commit landing between two runs
+names the second's files with another version. Set the folders in `local.env` (`XR_ASHITA`, `XR_WINDOWER`: Windows
+paths): with `XR_WINDOWER` set, a plain `tools\install.ps1` installs both, one build and one version.
 
 ## Rules specific to xirange
 

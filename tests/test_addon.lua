@@ -115,7 +115,11 @@ AshitaCore = {
 
 dofile('../addon/xirange/xirange.lua')
 check(addon.version ~= nil and addon.name == 'xirange', 'loads: name and version')
+-- (the clock read as it loads: /xr status says when this build loaded, not the time it is asked)
+local real_date = os.date
+os.date = function (f, ...) if f == '%H:%M:%S' then return '10:41:07' end return real_date(f, ...) end
 events.load()
+os.date = real_date
 local function frame(dt) now_ms = now_ms + (dt or 16); drawing = true; events.d3d_present(); drawing = false end
 -- (Ashita loads an addon on another thread than the one drawing: the objects that draw are made at the first frame)
 check(#prims == 0 and font_obj == nil, 'load: no font or primitives made (another thread than the drawing one)')
@@ -203,6 +207,8 @@ events.command({ command = '/xr status', blocked = false })
 local all = table.concat(said, '\n')
 check(all:find('2 abilities') ~= nil, 'ability list: Provoke and Quick Draw, not Berserk (self)')
 check(all:find('Olden Treant: 5.0000') ~= nil, 'status: the target and its distance')
+check(said[1] == ('xirange %s running, loaded at 10:41:07.'):format(addon.version),
+      'status: starts with the build running and when it loaded (' .. tostring(said[1]) .. ')')
 
 -- a ranged hit of yours: logged with its message and distance
 local function pack(fields)

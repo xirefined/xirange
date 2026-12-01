@@ -52,7 +52,7 @@ what it does and how to install it, see [README.md](README.md).
 - `tests/test_addon.lua`: the addon under a stand-in Ashita.
 - `tests/run.sh`: every test and every Lua file's syntax.
 - `tests/localenv.lua`, `local.env.example`: the game's folder for the tests that read its letters (`GAME=` in
-  `local.env`, not committed).
+  `local.env`, not committed), and the folders `tools/install.ps1` installs into (`XR_ASHITA`, `XR_WINDOWER`).
 - `dll/xi_find.h`, `dll/xi_chain.c`: the suite's shared code, kept in step with the others; xirange builds neither.
 - `docs/commands.md`: every command and setting.
 
@@ -236,13 +236,19 @@ settings window (Ranged tab).
 ## Build, test, release
 
 ```
-tools\install.ps1 [-Ashita <ashita folder>] [-Windower <Windower folder>]
+tools\install.ps1 [-Ashita <ashita folder>] [-Windower <Windower folder>] [-AshitaOnly]
 ```
 
 runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`, or with `-Windower` (alone) to
-`Windower\addons\xirange` (both when both are given), there with its DLL, built by `dll/build.sh` (WSL, with
+`Windower\addons\xirange` (both when both are given, or when `XR_WINDOWER` is set; `-AshitaOnly`: Ashita's alone),
+there with its DLL, built by `dll/build.sh` (WSL, with
 i686-w64-mingw32-gcc). The tests alone: `bash tests/run.sh`. The tests that read the game's letters need the
 game folder in `local.env` (`GAME=...`, see `local.env.example`); without it they are skipped and say so.
+
+`local.env` can also hold the folders `install.ps1` installs into (Windows paths): `XR_ASHITA` (else
+`C:\Games\FFXI\ashita`) and `XR_WINDOWER`. Install both loaders from one run (set `XR_WINDOWER`, or give both
+folders), not two: the build's version comes from git once a run, and a commit landing between two runs names the
+second's files with another.
 
 `bash tools/ci.sh` runs what GitHub checks on every push and pull request (`.github/workflows/checks.yml`): the
 tests, Windower's DLL (`dll/build.sh [version]`: the addon's version unless given one) and that nothing that must not

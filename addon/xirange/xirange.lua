@@ -60,6 +60,7 @@ local function save() settings.save(); end
 
 host.say, host.save = say, save;
 host.share, host.hd = share, hd;
+host.version = addon.version;
 local A = xapp.new(host, s);
 local st = A.st;
 
@@ -121,6 +122,7 @@ local function why_line(out)
 end
 
 ashita.events.register('load', 'xr_load', function ()
+    A.load();
     xiupd.start('xirefined/xirange');
     ov.init(gf, host.font_dat(), host.config_dir() .. '\\gamefont.png', s.font, prims, fonts);
     place();

@@ -31,7 +31,9 @@ request; a reply within a week is normal. How the code works, and where each par
    `local.env` and set `GAME=` (a WSL path). Without it they're skipped.
 4. Make your change. To build Windower's DLL alone: `bash dll/build.sh`.
 5. Try it in game: `tools\install.ps1 -Ashita <your Ashita folder>` (needs Python 3 on Windows) runs the tests and
-   copies xirange into `addons\xirange` (or `-Windower <folder>` for Windower, which also builds its DLL). Then
+   copies xirange into `addons\xirange` (or `-Windower <folder>` for Windower, which also builds its DLL; with
+   `XR_ASHITA` and `XR_WINDOWER` in `local.env`, a plain run installs both, `-AshitaOnly` Ashita's alone). Install
+   both from one run, not two: a commit between two runs gives the second another version. Then
    `/addon reload xirange`. The copy's version is your build's (0.4.0.7: below).
 6. Say what changes for players in a small file of its own, `changes/<name>.md`, as the changelog's lines will read
    ([how](changes/README.md)). Lines only contributors care about start `- For contributors: `. Leave CHANGELOG.md and

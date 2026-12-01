@@ -72,7 +72,7 @@ Type `/xirange` or `/xr` on Ashita, `//xirange` or `//xr` on Windower.
 | Command | What it does |
 |---|---|
 | `/xr` | Opens the settings window (Ashita) |
-| `/xr status` | Says what xirange sees right now |
+| `/xr status` | Says the build running and when it loaded, then what xirange sees right now |
 | `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | Chooses the colours (`auto` picks them from your job) |
 | `/xr decimals <0..12>` | Sets the digits after the point |
 | `/xr pet`, `/xr height`, `/xr abilities` `[on\|off]` | Shows or hides the extra lines |

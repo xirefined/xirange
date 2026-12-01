@@ -4,13 +4,30 @@
 # and git). Loading it is your step:
 #   /addon load xirange      on Ashita (xihdui draws the distance in the Target window)
 #   //lua load xirange       on Windower
-#   tools\install.ps1 [-Ashita C:\Games\FFXI\ashita]
+#   tools\install.ps1 [-Ashita C:\Games\FFXI\ashita] [-AshitaOnly]
 #   tools\install.ps1 -Windower C:\Games\FFXI\Windower      (Windower only; add -Ashita for both)
-param([string]$Ashita = 'C:\Games\FFXI\ashita', [string]$Windower = '')
+# The folders can be set in local.env (beside README.md; not committed): XR_ASHITA, and XR_WINDOWER. With XR_WINDOWER
+# set, a plain run installs both loaders, from one run with one build and one version: two runs named the second's
+# files with another version when a commit landed in between (ximap, 2026-12-01). -AshitaOnly: Ashita's alone.
+param([string]$Ashita = '', [string]$Windower = '', [switch]$AshitaOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$local = Join-Path $root 'local.env'
+if (Test-Path $local) {                          # (its XR_ lines; the environment's own values win)
+    foreach ($line in Get-Content $local) {
+        if ($line -match '^\s*(XR_[A-Z_]+)\s*=\s*(.*?)\s*$' -and -not (Test-Path "env:$($Matches[1])")) {
+            Set-Item "env:$($Matches[1])" $Matches[2]
+        }
+    }
+}
+if ($AshitaOnly -and $Windower -ne '') { throw '-AshitaOnly and -Windower: give one or the other' }
+if (-not $Ashita) { $Ashita = $env:XR_ASHITA }
+if (-not $Ashita) { $Ashita = 'C:\Games\FFXI\ashita' }
+$both = $false                                   # (XR_WINDOWER and no -Windower: both loaders, from this one run)
+if ($Windower -eq '' -and $env:XR_WINDOWER -and -not $AshitaOnly) { $Windower = $env:XR_WINDOWER; $both = $true }
 # (this checkout's build: the release, or between releases the release and a fourth number from git (0.4.0.7), never
-# committed: tools\xiver.py build. It names Windower's DLL and goes into the entries installed)
+# committed: tools\xiver.py build. Read once, here: it names Windower's DLL and goes into every entry this run installs,
+# both loaders' alike)
 $version = "$(python -I (Join-Path $root 'tools\xiver.py') build)".Trim()
 if ($LASTEXITCODE -or -not $version) { throw 'tools\xiver.py build failed (it needs Python 3 and git)' }
 Push-Location "$root\tests"
@@ -26,7 +43,7 @@ try {
         if ($LASTEXITCODE) { throw "test failed (tests\$t)" }
     }
 } finally { Pop-Location }
-if ($Windower -eq '' -or $PSBoundParameters.ContainsKey('Ashita')) {
+if ($Windower -eq '' -or $both -or $PSBoundParameters.ContainsKey('Ashita')) {
     $dest = Join-Path $Ashita 'addons\xirange'
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     Copy-Item "$root\addon\xirange\*.lua", "$root\addon\xirange\LICENSE-DistancePlus.txt" $dest -Force

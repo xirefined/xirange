@@ -41,7 +41,7 @@ local hd     = require('xr_xihdui');
 local s = config.load(S.defaults('windower'));
 local function say(msg) windower.add_to_chat(207, '[xirange] ' .. msg); end
 local function save() config.save(s); end
-host.say, host.save = say, save;
+host.say, host.save, host.version = say, save, _addon.version;
 -- xirange's DLL: the shared block xihdui reads (the distance in its Target window) and finding xihdui; without it,
 -- xirange draws the number itself, as before
 local native, native_why = host.native(_addon.version);
@@ -83,6 +83,7 @@ A.changed = function (e)
 end;
 
 windower.register_event('load', function ()
+    A.load();
     draw.init(gf, host.font_dat(), host.config_dir(), s);
     place();
     say(('xirange %s is on. Type //xr list for its settings.'):format(_addon.version));

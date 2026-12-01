@@ -4,7 +4,8 @@
 * calibration log, the commands. It reads the game through `host` (xr_host_ashita.lua, xr_host_windower.lua), which
 * gives plain numbers; it draws nothing itself. No loader calls here.
 *
-* host: name ('ashita' or 'windower'); say(msg); save(); clock() (seconds); config_dir() (made); player() (job, sub,
+* host: name ('ashita' or 'windower'); version (this build's: the entry's, which the installer stamps);
+* say(msg); save(); clock() (seconds); config_dir() (made); player() (job, sub,
 * level; nil when not in); me() (your index, 0 when none); zone(); my_id() (your server id); target() (the target's
 * index as the loader gives it, the sub-target's while choosing one); valid(i) (an entity there, inside the game's
 * table); ent(i) ({ dist, size, server, hpp, flags, claim, up }: up is the height, larger is higher; flags as
@@ -238,8 +239,13 @@ function app.new(host, s)
     end
 
     -- (out: where each line goes, the chat by default; private: the target's name left out, for /xr report)
+    -- (the loader's load event: when this build started, for /xr status)
+    function A.load() st.loaded_at = os.date('%H:%M:%S'); end
+
     function A.status(out, private, extra)
         local say = out or say;
+        -- (the build running, and since when: a picture or video of a fix is of the build that has it)
+        say(('xirange %s running, loaded at %s.'):format(tostring(host.version or '?'), st.loaded_at or '?'));
         say(('mode %s (%s), job %d/%d, your size %.2f.'):format(st.mode, A.s.mode, st.job, st.sub, st.my_size or 0));
         if (st.t ~= 0) then
             say(('target%s: %.4f yalms, size %.2f, height %s%s.'):format(private and '' or (' ' .. (st.t_name or '?')), st.d, st.t_size or 0, core.height_text(st.dh or 0),

@@ -150,7 +150,10 @@ check(_addon.name == 'xirange' and _addon.commands[2] == 'xr', 'loads: name and 
 -- (one version: the Windower file says the Ashita file's)
 local af = real_open('../addon/xirange/xirange.lua', 'rb'); local atext = af:read('*a'); af:close()
 check(atext:match("addon.version%s*=%s*'([^']+)'") == _addon.version, 'the version is the Ashita file\'s (' .. _addon.version .. ')')
+local real_date = os.date   -- (the clock as it loads: //xr status says when this build loaded, not when asked)
+os.date = function (f, ...) if f == '%H:%M:%S' then return '10:41:07' end return real_date(f, ...) end
 events.load()
+os.date = real_date
 local function frame(dt) now = now + (dt or 0.016); events.prerender() end
 local function said_has(p) for _, m in ipairs(said) do if m:find(p, 1, true) then return true end end return false end
 local function cmd(...) said = {}; events['addon command'](...) end
@@ -319,6 +322,8 @@ game.bags['0:1'] = { id = 17188 }; game.bags['0:2'] = { id = 17320 }
 now = now + 1; frame()
 cmd('status')
 check(said_has('mode bow (auto)'), 'RNG with a bow: bow mode (' .. tostring(said[1]) .. ')')
+check(said[1] == ('[xirange] xirange %s running, loaded at 10:41:07.'):format(_addon.version),
+      'status: starts with the build running and when it loaded (' .. tostring(said[1]) .. ')')
 
 -- an action packet: a ranged hit of yours, logged for /xr learn
 local core = require('xr_core')
