@@ -3,6 +3,84 @@
 How xirange works, where its numbers come from, open questions, and how to build, test and release it. For
 what it does and how to install it, see [README.md](README.md).
 
+## Map
+
+### Contents
+
+- [How it works](#how-it-works): the two loaders, the threads, what is read each frame, the overlay and the shared
+  block.
+- [Where the numbers come from](#where-the-numbers-come-from): each range and its source.
+- [Open questions (to check in game)](#open-questions-to-check-in-game): what is not yet confirmed in the game.
+- [Build, test, release](#build-test-release): the install script, the tests and the release flow.
+- [What it costs](#what-it-costs): time per frame, memory and reloads, as measured.
+- [How AI was used](#how-ai-was-used): what AI wrote, and what it did not.
+
+### Codemap
+
+- `addon/xirange/xirange.lua`: Ashita's entry (events, the window's panel and drag handle, drawing).
+- `addon/xirange/xr_app.lua`: the addon itself, on both loaders (no loader calls).
+- `addon/xirange/xr_host_ashita.lua`: the game as Ashita gives it.
+- `addon/xirange/xr_settings.lua`: every setting, declared once (no loader calls).
+- `addon/xirange/xr_core.lua`: the numbers and rules (no loader calls).
+- `addon/xirange/xr_ui.lua`: the settings window.
+- `addon/xirange/xr_share.lua`: the shared block.
+- `addon/xirange/xr_xihdui.lua`: finds xihdui's DLL among the game's modules, and asks whether it is showing the
+  distance (both loaders).
+- `addon/xirange/xr_xihdui_ffi.lua`: the modules on Ashita (ffi).
+- `addon/xirange/xr_overlay.lua`, `addon/xirange/xr_gamefont.lua`: the on-screen number; the game's letters read
+  from its files.
+- `addon/xirange/xiupdate.lua`: the suite's update check (the same file in every suite addon; copied unchanged
+  from xihdui, edit it there). Its state is kept in `config\addons\xirange\update.txt`, with `roots.pem` beside it.
+- `addon/xirange/xireport.lua`: the suite's bug report, `/xr report` (the same file in every suite addon, with
+  `tests/test_xireport.lua`; copied unchanged from xihdui, edit it there). Paths, the Windows user name and your
+  character's name are taken out of every line; xirange leaves the target's name and id out itself.
+- `windower/xirange/xirange.lua`: Windower's entry (events, commands, its settings file).
+- `windower/xirange/xr_host_windower.lua`: the game as Windower gives it.
+- `windower/xirange/xr_draw_windower.lua`: drawing on Windower (its images and texts libraries).
+- `windower/MANIFEST`: the files the Windower zip and install take (the shared ones from `addon/xirange/`).
+- `dll/windower/xr_native.c`, `dll/windower/luacore.def`, `dll/build.sh`: Windower's DLL (the shared block, the
+  game's modules), built into `dll/xirange-<version>-windower.dll`; it calls Lua through Windower's LuaCore.dll.
+- `tools/install.ps1`: the tests, then a copy to a game, named with this checkout's build.
+- `tools/release.sh`: the release zips.
+- `tools/ci.sh`: GitHub's checks.
+- `tools/xiver.py`, `tools/test_xiver.py`: the version, the change files, the changelog; its tests.
+- `changes/`: what each change does for players, waiting for the next release (`changes/README.md`).
+- `tests/test_windower.lua`: the Windower build under a stand-in Windower, ffi taken away.
+- `tests/lua51_check.lua`: the Windower files use only plain Lua 5.1.
+- `tests/test_core.lua`: the rules, and the game's letters read from the game's files when they are there.
+- `tests/test_share.lua`: xihdui's newest copy and the shared block, Windows stood in for.
+- `tests/test_addon.lua`: the addon under a stand-in Ashita.
+- `tests/run.sh`: every test and every Lua file's syntax.
+- `tests/localenv.lua`, `local.env.example`: the game's folder for the tests that read its letters (`GAME=` in
+  `local.env`, not committed).
+- `dll/xi_find.h`, `dll/xi_chain.c`: the suite's shared code, kept in step with the others; xirange builds neither.
+- `docs/commands.md`: every command and setting.
+
+### Invariants
+
+**Invariant:** xirange hooks nothing, patches no game code and makes no Direct3D calls of its own. Its only DLL,
+Windower's (`dll/windower/xr_native.c`), writes the shared block, lists the game's modules and asks xihdui two
+questions. `dll/build.sh` builds nothing else.
+
+**Invariant:** on Ashita, the fonts and primitives that draw the number are made only at `d3d_present`, on the thread
+that draws (`ov.make`). Ashita runs load, unload and commands on another thread. `tests/test_addon.lua` counts any
+made off the drawing thread.
+
+**Invariant:** `xr_app.lua`, `xr_core.lua` and `xr_settings.lua` make no loader calls. They reach the game only
+through the host (`xr_host_ashita.lua` or `xr_host_windower.lua`), so they run unchanged on both loaders.
+
+**Invariant:** the files Windower gets are plain Lua 5.1, with no ffi and nothing of Ashita's. `windower/MANIFEST`
+lists them, and `tests/lua51_check.lua` checks them.
+
+**Invariant:** the shared block is laid out twice, in `xr_share.lua` (Ashita's ffi) and `dll/windower/xr_native.c`
+(Windower's DLL). Change both. Fields are only added at the end, and `size` grows with them. Moving, resizing or
+removing a field bumps the version.
+
+**Invariant:** the suite's shared files are changed only in xihdui. Its `tools/suite.py sync` copies them here. They
+are `addon/xirange/xiupdate.lua`, `addon/xirange/xireport.lua`, `dll/xi_find.h`, `dll/xi_chain.c`,
+`tests/lua51_check.lua`, `tests/test_xireport.lua`, `tools/xiver.py`, `tools/test_xiver.py` and the three
+workflows.
+
 ## How it works
 
 - **Two loaders, one addon.** The addon itself is `xr_app.lua`, the same on Ashita v4 and Windower 4: what is known
@@ -208,39 +286,6 @@ Measured on a test server with the whole suite loaded:
   the next collection.
 - **Reloads:** 40 reloads in a row on Windower left no handles of xirange's own (Windower's reload takes one handle
   each, for any addon), and the shared block is let go at each unload.
-
-## Files
-
-- `addon/xirange/xirange.lua`: Ashita's entry: events, the window's panel and drag handle, drawing.
-- `addon/xirange/xr_app.lua`: the addon itself, on both loaders (no loader calls).
-- `addon/xirange/xr_host_ashita.lua`: the game as Ashita gives it.
-- `addon/xirange/xr_settings.lua`: every setting, declared once (no loader calls).
-- `addon/xirange/xr_core.lua`: the numbers and rules (no loader calls).
-- `addon/xirange/xr_ui.lua`: the settings window.
-- `addon/xirange/xr_share.lua`: the shared block.
-- `addon/xirange/xr_xihdui.lua`: finds xihdui's DLL among the game's modules; whether it is showing the distance
-  (both loaders). `addon/xirange/xr_xihdui_ffi.lua`: the modules on Ashita (ffi).
-- `addon/xirange/xr_overlay.lua`, `addon/xirange/xr_gamefont.lua`: the on-screen number; the game's letters read
-  from its files.
-- `addon/xirange/xiupdate.lua`: the suite's update check (the same file in every suite addon; copied unchanged
-  from xihdui, edit it there). Its state is kept in `config\addons\xirange\update.txt`, with `roots.pem` beside it.
-- `addon/xirange/xireport.lua`: the suite's bug report, `/xr report` (the same file in every suite addon, with
-  `tests/test_xireport.lua`; copied unchanged from xihdui, edit it there). Paths, the Windows user name and your
-  character's name are taken out of every line; xirange leaves the target's name and id out itself.
-- `windower/xirange/xirange.lua`: Windower's entry: events, commands, its settings file.
-- `windower/xirange/xr_host_windower.lua`: the game as Windower gives it.
-- `windower/xirange/xr_draw_windower.lua`: drawing on Windower (its images and texts libraries).
-- `windower/MANIFEST`: the files the Windower zip and install take (the shared ones from `addon/xirange/`).
-- `dll/windower/xr_native.c`, `dll/windower/luacore.def`, `dll/build.sh`: Windower's DLL (the shared block, the
-  game's modules), built into `dll/xirange-<version>-windower.dll`; it calls Lua through Windower's LuaCore.dll.
-- `tools/install.ps1`: the tests, then a copy to a game, named with this checkout's build. `tools/release.sh`: the
-  release zips. `tools/ci.sh`: GitHub's checks. `tools/xiver.py`: the version, the change files, the changelog.
-- `changes/`: what each change does for players, waiting for the next release (`changes/README.md`).
-- `tests/test_windower.lua`: the Windower build under a stand-in Windower, ffi taken away. `tests/lua51_check.lua`:
-  the Windower files use only plain Lua 5.1.
-- `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from
-  the game's files, when there); xihdui's newest copy and the shared block, Windows stood in for; and the addon
-  under a stand-in Ashita.
 
 ## How AI was used
 
