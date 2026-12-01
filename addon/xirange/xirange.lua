@@ -156,7 +156,7 @@ ashita.events.register('unload', 'xr_unload', function ()
 end);
 
 -- (made once, not a new function each frame; the overlay's objects made at the first frame, on the drawing thread)
-local function draw_number(now) ov.make(); local text, c = A.decide(now); ov.draw(text, c, s); end
+local function draw_number(now) ov.make(); ov.rescale(now); local text, c = A.decide(now); ov.draw(text, c, s); end
 
 ashita.events.register('d3d_present', 'xr_present', function ()
     xiupd.step();

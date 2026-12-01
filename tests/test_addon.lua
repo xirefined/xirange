@@ -25,10 +25,17 @@ function string.args(s) local t = {} for w in s:gmatch('%S+') do t[#t + 1] = w e
 local events = {}
 addon = { path = '../addon/xirange' }
 local now_ms = 1000
+local ymdb_h = { 2160, 0 }   -- (the window's height and the menus': 0, as if unknown at first: the scaling library's 3.8 kept)
 ashita = {
     events = { register = function (ev, name, fn) events[ev] = fn end },
     fs = { exists = function () return false end, create_directory = function (d) os.execute('mkdir -p "' .. (d:gsub('\\', '/')) .. '"') return true end },
     time = { clock = function () return { ms = now_ms } end },
+    -- (the game's YMDB manager, as Ashita's scaling library finds it: its window's height at +0x12, its menus' at +0x16)
+    memory = {
+        find = function (_, _, pat) return pat == 'A1????????85C05E74????80' and 0x1000 or 0 end,
+        read_uint32 = function (a) return ({ [0x1000] = 0x2000, [0x2000] = 0x3000 })[a] or 0 end,
+        read_uint16 = function (a) return ({ [0x3012] = ymdb_h[1], [0x3016] = ymdb_h[2] })[a] or 0 end,
+    },
 }
 package.loaded.common = true
 local said = {}
@@ -168,6 +175,18 @@ if have_game then
 else
     check(font_obj.visible == true and font_obj.text == '5.00', 'overlay in the system font')
 end
+-- the interface scale changed while running (3.8 to 3): followed within a second, not at the next load
+local ovm = require('xr_overlay')
+local function biggest() local k = 0; for _, p in ipairs(prims) do if p.visible and p.texture then k = math.max(k, p.scale_x) end end return k end
+local k0 = biggest()
+check(math.abs(ovm.ui - 3.8) < 1e-6, 'interface scale: the scaling library\'s at first (the game\'s read giving none)')
+ymdb_h[2] = 720
+frame(1100)
+check(math.abs(ovm.ui - 3) < 1e-6, 'interface scale: read again within a second (got ' .. ovm.ui .. ')')
+check(not have_game or math.abs(biggest() / k0 - 3 / 3.8) < 1e-6, 'interface scale: the letters redrawn at the new size')
+ymdb_h[1], ymdb_h[2] = 1900, 500
+frame(1100)
+check(math.abs(ovm.ui - 3.8) < 1e-6 and (not have_game or math.abs(biggest() - k0) < 1e-6), 'interface scale: and back')
 
 -- xihdui says it shows the distance (0.14.14+), its window not on screen (nothing drawn): none of xirange's own, ever
 xihdui_controls = true

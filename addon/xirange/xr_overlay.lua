@@ -21,6 +21,37 @@ local function ui_scale()
 end
 ov.ui = 1;
 
+--[[ The same scale read again while running (a live interface scale, a resize: the letters' size and the box follow
+* within a second). Ashita's scaling library reads it once, at its load; this reads the same fields of the game's
+* YMDB manager, found the same way (Ashita's addons\libs\scaling.lua: its window's height at +0x12, its menus' at
+* +0x16). Found once at load (a search of the game's code); nil, or a read that fails, keeps the scale it has. --]]
+local ymdb, next_scale = false, 0;
+local function find_ymdb()
+    local ok, p = pcall(function () return ashita.memory.find(0, 0, 'A1????????85C05E74????80', 0x01, 0x00); end);
+    ymdb = ok and type(p) == 'number' and p ~= 0 and p or false;
+end
+local function live_scale()
+    if (not ymdb) then return nil; end
+    local ok, k = pcall(function ()
+        local mem = ashita.memory;
+        local at = mem.read_uint32(ymdb);
+        local m = at ~= 0 and mem.read_uint32(at) or 0;
+        if (m == 0) then return nil; end
+        local wh, mh = mem.read_uint16(m + 0x12), mem.read_uint16(m + 0x16);
+        if (wh == 0 or mh == 0) then return nil; end
+        return wh / mh;
+    end);
+    return ok and k or nil;
+end
+
+-- once a second, on the drawing thread: the scale read again; a change redraws the number at its new size
+function ov.rescale(now)
+    if (now < next_scale) then return; end
+    next_scale = now + 1;
+    local k = live_scale();
+    if (k ~= nil and k > 0 and math.abs(k - ov.ui) > 1e-6) then ov.ui = k; end
+end
+
 --[[ At load: the game's letters read from `dat` and written to `png`. If they cannot be read, ov.why says why and the
 * system font (`fs`, fonts' settings) stands in. The objects that draw them are made at the first frame (ov.make),
 * not here: Ashita runs an addon's load on another thread than the one drawing, and a texture made from a file is
@@ -28,6 +59,7 @@ ov.ui = 1;
 local pending = nil;
 function ov.init(gf, dat, png, fs, primitives, fonts)
     ov.ui = ui_scale();
+    find_ymdb();
     local g, why = nil, 'no game folder found';
     if (dat ~= nil) then g, why = gf.load(dat, png); end
     ov.glyphs, ov.why = g, g == nil and why or nil;
@@ -69,7 +101,7 @@ end
 -- the text in the game's letters, its right end at x, its top at y, size times the game's; returns its width, height
 local function draw_game(text, argb, x, y, size, bga, bgs)
     local o = shown;
-    if (o ~= nil and o.text == text and o.argb == argb and o.x == x and o.y == y and o.size == size and o.bga == bga and o.bgk == bgs.key) then return o.w, o.h; end
+    if (o ~= nil and o.text == text and o.argb == argb and o.x == x and o.y == y and o.size == size and o.bga == bga and o.bgk == bgs.key and o.ui == ov.ui) then return o.w, o.h; end
     local g, kd = ov.glyphs, ov.ui * 0.5 * size;   -- (a name cell's texel on screen)
     local list, w = {}, 0;
     for i = 1, math.min(#text, MAX) do
@@ -105,7 +137,7 @@ local function draw_game(text, argb, x, y, size, bga, bgs)
             bg.color = bga * 0x1000000 + tonumber(bgs.color, 16);
         end
     end
-    shown = { text = text, argb = argb, x = x, y = y, size = size, bga = bga, bgk = bgs.key, w = w, h = d[4] * kd };
+    shown = { text = text, argb = argb, x = x, y = y, size = size, bga = bga, bgk = bgs.key, ui = ov.ui, w = w, h = d[4] * kd };
     return shown.w, shown.h;
 end
 

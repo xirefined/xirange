@@ -1,0 +1,1 @@
+- The number follows a change of the interface scale or window size within a second, not at the next load (and on Windower, the pet, height and abilities lines too).

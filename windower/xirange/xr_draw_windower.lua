@@ -34,6 +34,20 @@ function D.window_size()
     return 1920, 1080;
 end
 
+--[[ Once a second: the scale read again (a window resized, Windower's UI scale changed: the number's size, place and
+* drag box, and the panel's place follow). Windower's units are screen pixels over it, so all of them move with it.
+* `s`: the settings, for the panel's place. --]]
+local next_scale = 0;
+function D.rescale(now, s)
+    if (now < next_scale) then return; end
+    next_scale = now + 1;
+    local k = ui_scale();
+    if (k <= 0 or math.abs(k - D.ui) < 1e-6) then return; end
+    D.ui = k;
+    fshown.family = nil;                          -- (the font's size again: it is in units)
+    if (panel ~= nil and s ~= nil) then D.panel_at(s.panel_x, s.panel_y); end
+end
+
 --[[ Made once: the game's letters from `dat` into `dir` (sheet.png, and each letter's own); the system font and the
 * panel. If the game's letters cannot be read, D.why says why and the system font stands in. --]]
 function D.init(gf, dat, dir, s)
@@ -77,7 +91,7 @@ end
 -- width, height (screen pixels)
 local function draw_game(text, c, sx, sy, size, bga, bgs)
     local o = shown;
-    if (o ~= nil and o.text == text and o.c == c and o.x == sx and o.y == sy and o.size == size and o.bga == bga and o.bgk == bgs.key) then return o.w, o.h; end
+    if (o ~= nil and o.text == text and o.c == c and o.x == sx and o.y == sy and o.size == size and o.bga == bga and o.bgk == bgs.key and o.ui == D.ui) then return o.w, o.h; end
     local x, y = sx / D.ui, sy / D.ui;            -- (in Windower's units from here)
     local g, kd = D.glyphs, 0.5 * size;           -- (a name cell's texel, in units: the game's interface's own)
     local list, w = {}, 0;
@@ -115,7 +129,7 @@ local function draw_game(text, c, sx, sy, size, bga, bgs)
     else
         windower.prim.set_visibility(BG, false);
     end
-    shown = { text = text, c = c, x = sx, y = sy, size = size, bga = bga, bgk = bgs.key, w = w * D.ui, h = d[4] * kd * D.ui };
+    shown = { text = text, c = c, x = sx, y = sy, size = size, bga = bga, bgk = bgs.key, ui = D.ui, w = w * D.ui, h = d[4] * kd * D.ui };
     return shown.w, shown.h;
 end
 

@@ -73,6 +73,8 @@ local game = { logged_in = true, job = 17, sub = 13, level = 99, target = 0, sub
                equip = {}, bags = {}, abilities = { 35, 36, 60 } }
 local events, said, chat_colours, prims = {}, {}, {}, {}
 _addon = {}
+-- (Windower's settings: the window and its interface, changed by a test to stand for a resize or a new UI scale)
+local wset = { x_res = 3840, y_res = 2160, ui_x_res = 1280, ui_y_res = 720 }
 windower = {
     addon_path = addon_path,
     ffxi_path = have_game and (GAME:gsub('/', '\\')) or nil,
@@ -80,7 +82,7 @@ windower = {
     add_to_chat = function (c, m) said[#said + 1] = m; chat_colours[c] = true end,
     dir_exists = function () return false end,
     create_dir = function (d) os.execute('mkdir -p "' .. (d:gsub('\\', '/')) .. '"') return true end,
-    get_windower_settings = function () return { x_res = 3840, y_res = 2160, ui_x_res = 1280, ui_y_res = 720 } end,
+    get_windower_settings = function () return wset end,
     prim = { create = function (n) prims[n] = { shown = false } end, delete = function (n) prims[n].deleted = true end,
              set_color = function (n, a, r, g, b) prims[n].a, prims[n].rgb = a, { r, g, b } end,
              set_visibility = function (n, v) prims[n].shown = v end,
@@ -291,6 +293,14 @@ cmd('get', 'panel_x')
 check(said_has('panel_x: 999'), 'panel_x is where it was dragged, in screen pixels (' .. tostring(said[1]) .. ')')
 cmd('set', 'panel_y', '500')
 check(panel.y == 166, 'panel_y 500 set by command: the panel goes there (166 units)')
+-- the interface scale changed while running (2 pixels a unit now, not 3): followed within a second, not at the next load
+wset = { x_res = 3840, y_res = 2160, ui_x_res = 1920, ui_y_res = 1080 }
+frame(1.1); frame()
+check(panel.y == 250, 'a new interface scale: the panel at the same screen pixels (250 units, got ' .. tostring(panel.y) .. ')')
+check(font.fsize == math.floor(32 * 0.75 / 2 + 0.5), 'a new interface scale: the font\'s size in the new units (got ' .. tostring(font.fsize) .. ')')
+wset = { x_res = 3840, y_res = 2160, ui_x_res = 1280, ui_y_res = 720 }
+frame(1.1); frame()
+check(panel.y == 166 and font.fsize == math.floor(32 * 0.75 / 3 + 0.5), 'and back')
 cmd('pet', 'off'); cmd('height', 'off'); cmd('abilities', 'off')
 frame()
 check(not panel.shown, 'all three off: no panel')

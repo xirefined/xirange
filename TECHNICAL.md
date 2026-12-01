@@ -121,6 +121,12 @@ workflows.
   pixels, as on Ashita, and `xr_draw_windower.lua` turns them into units. The number is dragged through Windower's
   mouse event, as its text boxes are; it starts where DistancePlus puts its own (its right end 178 units from the
   right edge, 21 down).
+- **The interface scale, while running**: read again once a second on the drawing thread, so a change (a window
+  resized, a live interface scale) moves and resizes the number within a second, not at the next load. Ashita's
+  scaling library reads it once, at its load; `xr_overlay.lua` reads the same two fields of the game's YMDB manager
+  itself (found once at load, as that library finds it: Ashita's `addons\libs\scaling.lua`, the window's height at
+  +0x12 and the menus' at +0x16). A read that fails keeps the scale it has. On Windower, `xr_draw_windower.lua` asks
+  `windower.get_windower_settings()` again, and the panel is put back at its place in the new units.
 - **The box behind the number** (`ov_bg`): a plain quad drawn under the game's letters (made before them, so drawn
   first), 2 interface units round their cells, black at `ov_bg_opacity`; for the system font, the font's own
   background. Only behind xirange's own number: xihdui's Target window has its own.
@@ -156,7 +162,8 @@ HD files yet, is freed at its unload, see Invariants). Every
   4 by 11 at 23,13) is decoded when xirange loads and written as a PNG to `config\addons\xirange\gamefont.png`
   (Ashita's primitives load textures from files; nothing is shipped), only when it differs from the file there: two
   games started together from one folder would otherwise cut it short under each other's first frame. Each character is a primitive: a cell drawn at
-  half its size times the game's interface scale (as the game draws names in its menus) times the size setting, a
+  half its size times the game's interface scale (as the game draws names in its menus; read again once a second, see
+  below) times the size setting, a
   pixel over the one before; the period at full size; every glyph's ink bottom on the digits'. The game folder is
   found from Ashita's resource manager (`GetFilePath`). If it cannot be read, the system font stands in. In a system
   font: Ashita's fonts, placed by their measured width. Either is written only when the text, colour, place or font
@@ -227,6 +234,10 @@ settings window (Ranged tab).
 - **Calibrating on a private server**: LandSandBoat decides True Shot and Square Shot by its own rules (a bow's shot
   "hit squarely" at about 1.3 yalms there, inside DistancePlus's no-bonus range), so only retail hits say what the bands
   are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.
+- **The interface scale changing while running**: whether the game's YMDB fields (Ashita) and
+  `get_windower_settings()` (Windower) change while the game runs (xihdui's live interface scale, a window resized)
+  is not yet seen. xirange reads them again once a second, which is right either way. To check: with a target, change
+  the scale while watching the number; it should take its new size within a second.
 - **Short and long bows**: one band for both, as in DistancePlus; the log will show whether they differ.
 - **Height's sign**: the game's vertical (Ashita's Z, Windower's `z`) runs down, so xirange turns it round on both
   loaders and a target above you shows a positive height. Checked on a test server (2026-11-29): on Ashita

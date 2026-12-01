@@ -103,7 +103,7 @@ end);
 local moved_at = nil;
 local NONE = {};
 -- (made once, not a new function each frame)
-local function draw_number(now) local text, c = A.decide(now); draw.draw(text, c, s); end
+local function draw_number(now) draw.rescale(now, s); local text, c = A.decide(now); draw.draw(text, c, s); end
 windower.register_event('prerender', function ()
     if (not windower.ffxi.get_info().logged_in) then draw.draw('', 0, s); draw.panel(NONE, s); return; end
     local now = host.clock();
