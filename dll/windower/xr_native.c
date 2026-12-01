@@ -7,8 +7,9 @@
  *                                                 nil if Windows says no
  *   count()                                       how many modules are loaded, nil if Windows says no
  *   proc(h, name)                                 a module's export (light userdata), nil if it has none
- *   call(p)                                       that export called with nothing (xihdui's xh_targetrow,
- *                                                 xh_distance_on): its result as a number
+ *   call(p, name)                                 that export (name: its name) called with nothing (xihdui's
+ *                                                 xh_targetrow, xh_distance_on): its result as a number, nil if
+ *                                                 its module is no longer loaded
  * Windower's addons load native code with package.loadlib; this calls Lua through Windower's LuaCore.dll (an import
  * library made from luacore.def at build time; nothing of Windower's is in the repository). Built by build.sh into
  * xirange-<version>-windower.dll: a new name each version, as Windower keeps a loaded DLL until the game closes. */
@@ -137,10 +138,22 @@ static int proc(lua_State *L) {
     return 1;
 }
 
+/* The export's module is held for the call, and only while it is still the module that gives that export: xirange
+ * takes no lasting reference on xihdui's DLL, and an xihdui that never installed (no HD files yet) never pins it, so
+ * unloading or reloading xihdui can free it under a kept address. A call there would crash the game, past any pcall.
+ * Gone (or another module mapped there now): nil, and xirange looks for xihdui again. Held across the call, as
+ * Windower's addons run their Lua off the game's thread. */
 static int call(lua_State *L) {
     unsigned (*f)(void) = (unsigned (*)(void))lua_touserdata(L, 1);
-    if (!f) { lua_pushnil(L); return 1; }
-    lua_pushnumber(L, (lua_Number)(int32_t)f());  /* (xh_targetrow: frames, small; xh_distance_on: 0 or 1) */
+    const char *name = lua_tolstring(L, 2, NULL);
+    HMODULE m = NULL;
+    if (!f || !name || !GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCSTR)f, &m) || !m) {
+        lua_pushnil(L); return 1;
+    }
+    if (GetProcAddress(m, name) != (FARPROC)f) { FreeLibrary(m); lua_pushnil(L); return 1; }
+    uint32_t r = f();
+    FreeLibrary(m);
+    lua_pushnumber(L, (lua_Number)r);             /* (unsigned: xh_targetrow's "never drawn" is ~0u, not -1) */
     return 1;
 }
 

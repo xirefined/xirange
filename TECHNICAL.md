@@ -62,6 +62,13 @@ what it does and how to install it, see [README.md](README.md).
 Windower's (`dll/windower/xr_native.c`), writes the shared block, lists the game's modules and asks xihdui two
 questions. `dll/build.sh` builds nothing else.
 
+**Invariant:** xirange keeps no lasting hold on xihdui's DLL, and never calls a kept address blind. Each call of an
+xihdui export first takes a reference on the module at that address and checks that it still gives that export; it
+lets go after the call (`xr_xihdui_ffi.lua`, `xr_native.c`'s `call`). An xihdui that never installed (no HD files yet)
+does not pin its DLL, so unloading or reloading it frees the DLL, and a call there would crash the game past any
+`pcall`. A call that finds the DLL gone gives no answer, and the modules are looked through again.
+`tests/test_share.lua` checks it.
+
 **Invariant:** on Ashita, the fonts and primitives that draw the number are made only at `d3d_present`, on the thread
 that draws (`ov.make`). Ashita runs load, unload and commands on another thread. `tests/test_addon.lua` counts any
 made off the drawing thread.
@@ -132,7 +139,8 @@ workflows.
   update range, with their distance and place frozen where they were last seen; those count as not there.
 - **Controlled by xihdui** (the default): xirange asks xihdui whether it is drawing the distance in the Target window
   (`unsigned xh_targetrow(void)`: frames since it last did), finding xihdui's DLL among the game's loaded modules
-  (`xihdui-<version>.dll`; a running game keeps older copies loaded, never freed). Every
+  (`xihdui-<version>.dll`; a running game keeps older copies loaded once they have installed: one that never did, with no
+HD files yet, is freed at its unload, see Invariants). Every
   copy that can say is asked whether it shows the distance (`int xh_distance_on(void)`, xihdui 0.14.14 and later: 0 from
   one switched off), and the one that does is asked when it last drew it: it is not always the newest (an older version put
   back, the newer copy still loaded). Of those

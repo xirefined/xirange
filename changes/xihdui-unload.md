@@ -1,0 +1,2 @@
+- Fixed a game crash after unloading or reloading xihdui before its HD files were built, with xirange loaded.
+- Windower: `//xr status` no longer says xihdui draws the distance in the Target window when it has not drawn it.

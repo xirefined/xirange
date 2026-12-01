@@ -9,26 +9,48 @@ local function stand_in(C) package.loaded.ffi = setmetatable({ C = C }, { __inde
 -- xihdui's versions, from its DLLs' names, compared number by number
 local mods = { { 'ashita.dll' }, { 'xihdui-0.12.39.dll', 0 }, { 'xihdui-0.14.9.dll', 0 }, { 'XIHDUI-0.14.10.DLL', 500 } }
 local cbs = {}
+-- a module unloaded (gone: no longer listed, its exports freed) or another mapped where it was (other); the module
+-- references taken and let go, and any call made into a freed copy
+local held, freed, called_gone = 0, 0, false
+local function export(i, k)
+    return function () if mods[i].gone or mods[i].other then called_gone = true end return mods[i][k] end
+end
 stand_in({
     GetCurrentProcess = function () return nil end,
     K32EnumProcessModules = function (_, m, _, need)
-        for i = 1, #mods do m[i - 1] = real.cast('void*', i) end
-        need[0] = #mods * real.sizeof('void*')
+        local k = 0
+        for i = 1, #mods do if not mods[i].gone then m[k] = real.cast('void*', i); k = k + 1 end end
+        need[0] = k * real.sizeof('void*')
         return 1
     end,
     K32GetModuleBaseNameA = function (_, m, name) local s = mods[tonumber(real.cast('intptr_t', m))][1]; real.copy(name, s); return #s end,
     GetProcAddress = function (m, fn)
         local i, f = tonumber(real.cast('intptr_t', m)), real.string(fn)
         if f == 'xh_targetrow' and mods[i][2] ~= nil then
-            cbs[i] = cbs[i] or real.cast('xr_export_t', function () return mods[i][2] end)
+            cbs[i] = cbs[i] or real.cast('xr_export_t', export(i, 2))
             return real.cast('void*', cbs[i])
         end
         if f == 'xh_distance_on' and mods[i][3] ~= nil then
-            cbs[-i] = cbs[-i] or real.cast('xr_export_t', function () return mods[i][3] end)
+            cbs[-i] = cbs[-i] or real.cast('xr_export_t', export(i, 3))
             return real.cast('void*', cbs[-i])
         end
         return nil
     end,
+    -- the module an address is in, a reference taken: none for a freed copy's; ashita.dll's where another now is
+    GetModuleHandleExA = function (flags, addr, out)
+        out[0] = nil
+        if flags ~= 4 then return 0 end
+        for k, cb in pairs(cbs) do
+            if real.cast('void*', cb) == real.cast('void*', addr) then
+                local i = math.abs(k)
+                if mods[i].gone then return 0 end
+                out[0] = real.cast('void*', mods[i].other and 1 or i); held = held + 1
+                return 1
+            end
+        end
+        return 0
+    end,
+    FreeLibrary = function () freed = freed + 1; return 1 end,
 })
 local hd = require 'xr_xihdui'
 hd.use(require 'xr_xihdui_ffi')
@@ -59,6 +81,17 @@ mods[4][2], mods[4][3], hd.next_scan = 1, 1, 0
 check(hd.controls(3) == true and hd.showing(3) == true, 'controls: an older copy at work beside a newer one switched off')
 mods[4][2] = 500
 check(hd.controls(3.1) == true and hd.showing(3.1) == false, 'showing: the copy at work asked, not the newer one\'s frozen count')
+check(held > 0 and held == freed, 'each call: its module held, then let go (got ' .. held .. ' held, ' .. freed .. ' let go)')
+-- the copy at work unloaded before it ever installed (its DLL not pinned, so freed): never called into, looked for
+-- again at once, the others still asked
+mods[4].gone = true
+check(hd.controls(3.2) == false and not called_gone, 'unloaded: no call into the freed DLL, not "controls"')
+check(#hd.names == 4 and held == freed, 'unloaded: looked for again (got ' .. #hd.names .. ' names), every module let go')
+-- another module mapped where a copy was: not called, let go
+mods[6][3], mods[6].other = 1, true
+check(hd.controls(3.3) == false and not called_gone and held == freed, 'another module at its address: not called, let go')
+mods[6].other = nil
+check(hd.controls(3.4) == true, 'the copy there again: asked')
 
 -- the shared block, found odd (a write cut short, the block kept by its readers): even again, then written whole
 local mem, unmapped = real.new('uint8_t[4096]'), nil

@@ -119,7 +119,11 @@ package.loadlib = function (path, fn)
                 if h ~= XH then return nil end
                 if name == 'xh_distance_on' then return 'on' elseif name == 'xh_targetrow' then return 'row' end
             end,
-            call = function (p) return p == 'on' and native.on or native.row end,
+            -- (its export's name passed too, so the DLL can check its module is still the one that gives it)
+            call = function (p, name)
+                if (p == 'on' and name ~= 'xh_distance_on') or (p == 'row' and name ~= 'xh_targetrow') then native.misnamed = true end
+                return p == 'on' and native.on or native.row
+            end,
         }
     end
 end
@@ -377,6 +381,15 @@ native.on, native.row = 0, 100; frame(); frame()
 check(font.shown or shown_imgs() > 0, 'xihdui\'s setting off again: xirange\'s own number back')
 cmd('status')
 check(said_has('On screen (xihdui not showing it'), 'status: xihdui found, not showing it (not "loaded": an unloaded one\'s DLL stays)')
+check(not native.misnamed, 'each export called with its own name')
+-- xihdui's "never drawn" (0xFFFFFFFF, as the DLL now gives it: unsigned), its row off: not "drawn by xihdui"
+native.on, native.row = 0, 4294967295; frame(); frame()
+cmd('status')
+check(said_has('On screen (xihdui not showing it') and not said_has('drawn by xihdui'), 'status: "never drawn" is not "drawn by xihdui"')
+-- its DLL gone (unloaded before it ever installed): the DLL's call gives nil; xirange's own number, no error
+native.on, native.row = nil, nil; frame(); frame()
+check(font.shown or shown_imgs() > 0, 'xihdui\'s DLL gone: xirange\'s own number')
+native.on, native.row = 0, 100
 check(said_has(' on the list.') and not said_has('1 abilities'), 'status: "1 ability", not "1 abilities"')
 game.target = 0; frame()
 

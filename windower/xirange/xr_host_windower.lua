@@ -157,7 +157,7 @@ function H.attach(n, hd)
         modules = n.modules,
         proc = function (h, name)
             local p = n.proc(h, name);
-            return p ~= nil and function () return n.call(p); end or nil;
+            return p ~= nil and function () return n.call(p, name); end or nil;   -- (nil once its DLL is gone)
         end,
     });
     H.hd = hd;

@@ -2,10 +2,11 @@
 * xirange - xihdui, when loaded: whether it is drawing your target's distance in the game's Target window (its own
 * setting; it reads the distance from xirange's shared block), so xirange's overlay steps aside. xihdui is another
 * addon, so its DLL is found among the game's loaded modules (xihdui-<version>.dll on Ashita,
-* xihdui-<version>-windower.dll on Windower; a running game keeps older copies loaded, switched off, and never frees
-* them: xihdui names each build anew). The same on both loaders: plain Lua 5.1. The modules come from a system layer
-* the loader gives with hd.use(sys): sys.modules() (the loaded modules, { { name, h } }), sys.count() (how many),
-* sys.proc(h, name) (that module's export as a Lua function, nil if it has none). Ashita's is xr_xihdui_ffi.lua;
+* xihdui-<version>-windower.dll on Windower; a running game keeps older copies loaded, switched off, once they have
+* installed: xihdui names each build anew. One that never installed, with no HD files yet, is freed at its unload).
+* The same on both loaders: plain Lua 5.1. The modules come from a system layer the loader gives with hd.use(sys):
+* sys.modules() (the loaded modules, { { name, h } }), sys.count() (how many), sys.proc(h, name) (that module's export
+* as a Lua function, nil if it has none; the function gives nil once its DLL is gone). Ashita's is xr_xihdui_ffi.lua;
 * Windower's is in xr_host_windower.lua (xirange's own DLL there).
 --]]
 
@@ -40,6 +41,17 @@ end
 -- how many modules the game has loaded, nil if it cannot be said (no system layer, or Windows says no)
 local function modules() return hd.sys ~= nil and hd.sys.count() or nil; end
 
+-- an export as the system layer gives it, nil (its DLL gone: unloaded, or reloaded at another address) also asking
+-- for a fresh look at the next question
+local function kept(f)
+    if (f == nil) then return nil; end
+    return function ()
+        local v = f();
+        if (v == nil) then hd.next_scan = 0; end
+        return v;
+    end
+end
+
 local function scan()
     hd.row, hd.on, hd.copies, hd.names = nil, nil, {}, {};
     local list = hd.sys ~= nil and hd.sys.modules() or nil;
@@ -50,8 +62,8 @@ local function scan()
         local v = hd.version(m.name);
         if (v ~= nil) then
             hd.names[#hd.names + 1] = m.name:lower();
-            local r = hd.sys.proc(m.h, 'xh_targetrow');
-            local o = hd.sys.proc(m.h, 'xh_distance_on');   -- (xihdui 0.14.14 and later)
+            local r = kept(hd.sys.proc(m.h, 'xh_targetrow'));
+            local o = kept(hd.sys.proc(m.h, 'xh_distance_on'));   -- (xihdui 0.14.14 and later)
             if (o ~= nil) then hd.copies[#hd.copies + 1] = { row = r, on = o }; end
             if (best == nil or hd.newer(v, best)) then best, hd.row, hd.on = v, r, o; end
         end
@@ -81,7 +93,8 @@ local function on() return working() ~= nil; end
 local function drawn()
     local c = working();
     local row = c ~= nil and c.row or hd.row;
-    return row ~= nil and row() <= 3;
+    local n = row ~= nil and row() or nil;   -- (nil: its DLL gone)
+    return n ~= nil and n <= 3;
 end
 
 -- true if xihdui (the copy at work, or else its newest) drew the distance in the Target window in one of the last few frames

@@ -11,10 +11,14 @@ ffi.cdef[[
     unsigned long __stdcall K32GetModuleBaseNameA(void *process, void *module, char *name, unsigned long size);
     void * __stdcall GetCurrentProcess(void);
     void * __stdcall GetProcAddress(void *module, const char *name);
+    int __stdcall GetModuleHandleExA(unsigned long flags, const char *name, void **module);
+    int __stdcall FreeLibrary(void *module);
 ]]
 
 local sys = {};
 local MODS, NEED, NAME = ffi.new('void*[1024]'), ffi.new('unsigned long[1]'), ffi.new('char[260]');
+local HELD = ffi.new('void*[1]');
+local FROM_ADDRESS = 4;   -- (GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS)
 
 -- how many modules the game has loaded (the list in MODS), nil if Windows says no
 function sys.count()
@@ -34,12 +38,24 @@ function sys.modules()
     return list;
 end
 
--- a module's export taking nothing and giving back a number (xihdui's xh_targetrow, xh_distance_on), nil if none
+--[[ a module's export taking nothing and giving back a number (xihdui's xh_targetrow, xh_distance_on), nil if none.
+* Its module is held for each call, and only while it is still the module that gives that export: xirange takes no
+* lasting reference on xihdui's DLL, and an xihdui that never installed (no HD files yet) never pins it, so unloading
+* or reloading xihdui can free it under the kept address. A call there would crash the game, past any pcall. Gone (or
+* another module mapped there now): the function gives nil, and xirange looks for xihdui again. --]]
 function sys.proc(h, name)
     local p = ffi.C.GetProcAddress(h, name);
     if (p == nil) then return nil; end
     local f = ffi.cast('xr_export_t', p);
-    return function () return tonumber(f()); end
+    return function ()
+        HELD[0] = nil;
+        if (ffi.C.GetModuleHandleExA(FROM_ADDRESS, ffi.cast('const char *', p), HELD) == 0 or HELD[0] == nil) then return nil; end
+        local m = HELD[0];
+        if (ffi.C.GetProcAddress(m, name) ~= p) then ffi.C.FreeLibrary(m); return nil; end
+        local r = tonumber(f());
+        ffi.C.FreeLibrary(m);
+        return r;
+    end
 end
 
 return sys;
