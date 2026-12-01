@@ -1,5 +1,6 @@
 *.bak
-.claude/
+.claude/*
+!.claude/settings.json
 build/
 local.env
 # the Windower module and its import library (dll/build.sh makes them)
