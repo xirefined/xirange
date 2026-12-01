@@ -166,18 +166,26 @@ runs the tests (LuaJIT in WSL) and copies the addon to `ashita\addons\xirange`, 
 i686-w64-mingw32-gcc). The tests alone: `bash tests/run.sh`. The tests that read the game's letters need the
 game folder in `local.env` (`GAME=...`, see `local.env.example`); without it they are skipped and say so.
 
-Versions and releases (the rules are in CONTRIBUTING.md): `bash tools/release.sh build` raises the build number after a
-change; `bash tools/release.sh release [--minor | --major | --version X]` makes a release (CHANGELOG's
-`## Unreleased` named for it, the version set, the tests, a commit and a local tag `vX`); `bash tools/release.sh`
-packs `build/release/xirange-<version>.zip` (Ashita) and `xirange-<version>-windower.zip` (Windower), and refuses a
-build version or unreleased lines. On Windows these run from Git Bash (luajit and the DLL's compiler through WSL).
+`bash tools/ci.sh` runs what GitHub checks on every push and pull request (`.github/workflows/checks.yml`): the
+tests, Windower's DLL (`dll/build.sh [version]`: the addon's version unless given one) and that nothing that must not
+be shared was added; GitHub also runs `tools/xiver.py check`, and on a pull request `tools/xiver.py pr` (no version
+set, no CHANGELOG.md edit).
 
-Pushing the tag makes the GitHub release: push it on its own, `git push origin v<version>` (GitHub starts no workflow
-when more than three tags are pushed at once). The tag runs `.github/workflows/release.yml` (the same file in every
-xirefined repo) on GitHub's Ubuntu runner. It runs `bash tools/release.sh`, checks every zip is that version's, writes
+Versions and releases (the rules are in CONTRIBUTING.md): the version in the repo is always the last release's, and a
+change's lines wait in `changes/<name>.md`. A build's version comes from git, never a commit (`tools/xiver.py build`:
+the release, or the release and how many commits along main's line it is from it, 0.4.0.7); `tools\install.ps1` gives
+it to `dll/build.sh` and writes it into the entries it installs (`tools/xiver.py stamp`).
+
+A release is made on GitHub: Actions, **prepare release** (`.github/workflows/prepare-release.yml`) gathers the change
+files into CHANGELOG.md and sets the version (`tools/xiver.py release`), runs `tools/ci.sh` and `tools/release.sh` on
+that, and pushes the commit `X: release` with its tag `vX`. `.github/workflows/release.yml` then runs
+`bash tools/release.sh` from the tag on GitHub's Ubuntu runner, checks every zip is that version's, writes
 `SHA256SUMS.txt`, and creates the release `xirange <version>`: its notes are the `## <version> (date)` section of
 CHANGELOG.md and the SHA-256s, both zips and `SHA256SUMS.txt` are attached, and it is marked a pre-release while the
-workflow's `PRERELEASE` is `'true'`.
+workflow's `PRERELEASE` is `'true'`. `bash tools/release.sh` packs `build/release/xirange-<version>.zip` (Ashita) and
+`xirange-<version>-windower.zip` (Windower) only from a release as made (`tools/xiver.py packable`: nothing waiting in
+`changes/`); on Windows it runs from Git Bash (luajit and the DLL's compiler through WSL). `tools/xiver.py`,
+`tools/test_xiver.py` and the three workflows are the same files in every xirefined repo.
 
 ## What it costs
 
@@ -225,7 +233,9 @@ Measured on a test server with the whole suite loaded:
 - `windower/MANIFEST`: the files the Windower zip and install take (the shared ones from `addon/xirange/`).
 - `dll/windower/xr_native.c`, `dll/windower/luacore.def`, `dll/build.sh`: Windower's DLL (the shared block, the
   game's modules), built into `dll/xirange-<version>-windower.dll`; it calls Lua through Windower's LuaCore.dll.
-- `tools/install.ps1`: the tests, then a copy to a game. `tools/release.sh`: build numbers, releases, the release zips.
+- `tools/install.ps1`: the tests, then a copy to a game, named with this checkout's build. `tools/release.sh`: the
+  release zips. `tools/ci.sh`: GitHub's checks. `tools/xiver.py`: the version, the change files, the changelog.
+- `changes/`: what each change does for players, waiting for the next release (`changes/README.md`).
 - `tests/test_windower.lua`: the Windower build under a stand-in Windower, ffi taken away. `tests/lua51_check.lua`:
   the Windower files use only plain Lua 5.1.
 - `tests/test_core.lua`, `tests/test_share.lua`, `tests/test_addon.lua`: the rules (and the game's letters read from

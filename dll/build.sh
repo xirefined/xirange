@@ -1,11 +1,14 @@
 #!/bin/bash
 # Builds xirange's Windower module, dll/xirange-<version>-windower.dll (Linux or WSL: needs i686-w64-mingw32-gcc).
-# Ashita's xirange needs no DLL (LuaJIT's ffi does the same there). The version is the addon's, so each build has a
-# new name: Windower keeps a loaded DLL until the game closes, and a reload would otherwise get the old one.
+# Ashita's xirange needs no DLL (LuaJIT's ffi does the same there). The version names it, so each build has a new
+# name: Windower keeps a loaded DLL until the game closes, and a reload would otherwise get the old one.
+#   bash dll/build.sh [version]     the version given (tools\install.ps1 gives this checkout's build, from
+#                                   tools/xiver.py build: 0.4.0.7), else the addon's (the release's)
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
-v="$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$here/../addon/xirange/xirange.lua")"
+v="${1:-$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$here/../addon/xirange/xirange.lua")}"
 [ -n "$v" ] || { echo "no addon.version in addon/xirange/xirange.lua"; exit 1; }
+[[ "$v" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "dll/build.sh takes a version (numbers and dots), not $v"; exit 1; }
 out="$here/xirange-$v-windower.dll"
 # (an import library for Windower's LuaCore.dll, made from the list of what the module calls)
 i686-w64-mingw32-dlltool -d "$here/windower/luacore.def" -l "$here/windower/libluacore.a" -D LuaCore.dll

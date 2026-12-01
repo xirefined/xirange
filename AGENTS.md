@@ -12,31 +12,36 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 | `addon/xirange/` | Ashita's build (LuaJIT) and the shared files: `xr_app.lua` the addon (both loaders), `xr_core.lua` the rules, `xr_settings.lua` every setting, `xr_gamefont.lua` the game's letters; Ashita's own: `xirange.lua` the entry, `xr_host_ashita.lua` the game, `xr_ui.lua` the window, `xr_overlay.lua` drawing, `xr_xihdui.lua` (both loaders), `xr_xihdui_ffi.lua` and `xr_share.lua` the link to xihdui |
 | `windower/xirange/`, `windower/MANIFEST` | Windower 4's build (plain Lua 5.1): `xirange.lua` the entry, `xr_host_windower.lua` the game, `xr_draw_windower.lua` drawing; MANIFEST lists every file its zip takes |
 | `dll/` | Windower's DLL: `windower/xr_native.c` (the shared block, the game's modules), `windower/luacore.def` (the Lua calls it imports from Windower's LuaCore.dll), `build.sh` (i686-w64-mingw32-gcc) |
-| `tests/`, `tools/` | tests; `install.ps1` (tests, then a copy to a game); `release.sh` (build numbers, releases, the zips) |
-| `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua`, `tests/lua51_check.lua`, `dll/xi_find.h`, `dll/xi_chain.c`, the README's load block | shared by the suite, the same file in each: change them in xihdui, then run `python tools/suite.py sync` there |
+| `tests/`, `tools/` | tests; `install.ps1` (tests, then a copy to a game); `ci.sh` (what GitHub checks); `release.sh` (the release zips); `xiver.py` (the version, the change files, the changelog) |
+| `changes/` | what each change does for players, one file each, waiting for the next release (`changes/README.md`) |
+| `xireport.lua`, `xiupdate.lua`, `tests/test_xireport.lua`, `tests/lua51_check.lua`, `dll/xi_find.h`, `dll/xi_chain.c`, `tools/xiver.py`, `tools/test_xiver.py`, `.github/workflows/` (`checks.yml`, `prepare-release.yml`, `release.yml`), the README's load block | shared by the suite, the same file in each: change them in xihdui, then run `python tools/suite.py sync` there |
 
 ## Making a change
 
 1. Work on a branch. Check `git status` first, and leave uncommitted work that is not yours alone.
 2. Follow the style of the code around it (comment density, names, idiom). Comments say why.
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
-4. Add the change's lines for players at the end of `## Unreleased` in `CHANGELOG.md` (contributor-only lines start
-   `- For contributors:`), and raise the build number: `bash tools/release.sh build` (0.4.0 -> 0.4.0.1). Releases are
-   the maintainer's; pushing a release tag makes the GitHub release (CONTRIBUTING.md, "Versions and releases").
+4. Describe it in `changes/<name>.md`: lines starting `- `, as they will read in the changelog (contributor-only lines
+   start `- For contributors: `; `changes/README.md`). Never edit `CHANGELOG.md` or `addon.version`: a release writes
+   them. A build's version (0.4.0.7) comes from git, never a commit. Releases are the maintainer's, made on GitHub
+   (Actions, "prepare release": CONTRIBUTING.md, "Versions and releases").
 
 ## Checks
 
 | Check | Command | Who |
 |---|---|---|
+| What GitHub checks: the Lua tests, Windower's DLL, nothing that must not be shared | `bash tools/ci.sh` (WSL on Windows) | anyone |
 | Lua tests (both builds) | `bash tests/run.sh` (needs luajit; WSL on Windows) | anyone |
-| Windower's DLL, `dll/xirange-<version>-windower.dll` | `bash dll/build.sh` (needs i686-w64-mingw32-gcc; WSL on Windows) | anyone |
-| The tests, then copies the addon to Ashita (or Windower: `-Windower <folder>`, its DLL built) | `tools\install.ps1` | anyone with Ashita or Windower |
-| The release zips, from a release version only | `bash tools/release.sh` (Git Bash on Windows) | the maintainer |
+| Windower's DLL, `dll/xirange-<version>-windower.dll` | `bash dll/build.sh [version]` (needs i686-w64-mingw32-gcc; WSL on Windows) | anyone |
+| The version, the change files waiting, this checkout's build | `python tools/xiver.py check` (`pending`, `build`) | anyone |
+| The tests, then copies the addon to Ashita (or Windower: `-Windower <folder>`, its DLL built), named with this checkout's build | `tools\install.ps1` (needs Python 3) | anyone with Ashita or Windower |
+| The release zips, from a release as made only | `bash tools/release.sh` (Git Bash on Windows) | the maintainer, and GitHub |
 
 The tests that read the game's letters need `local.env` (`GAME=` the game folder, as in `local.env.example`);
 without it they are skipped and say so.
 
-GitHub runs the checks marked anyone, and refuses game files and built files. Installing: `tools\install.ps1`.
+GitHub runs `tools/ci.sh` and `tools/xiver.py check` on every push and pull request, refuses game files and built
+files, and refuses a pull request that sets a version or edits CHANGELOG.md. Installing: `tools\install.ps1`.
 
 ## Rules specific to xirange
 
@@ -60,7 +65,7 @@ GitHub runs the checks marked anyone, and refuses game files and built files. In
 - Commit or share anything of Square Enix's, a capture, or a built file.
 - Write to the game's files, or automate play on the live servers. Game input is for a private test server only.
 - Put anyone's name, e-mail, path or chat in the repo. `/xr report` strips them.
-- Rewrite history, push or publish. `tools/release.sh release` only when the maintainer asks for a release.
+- Rewrite history, push or publish. Releases are the maintainer's, made on GitHub.
 - Say something works that was not run.
 
 ## Pitfalls

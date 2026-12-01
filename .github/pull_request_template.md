@@ -1,6 +1,6 @@
 **What this changes, and why**
 
-**For the changelog** (as it should read)
+- [ ] What changes for a player is in a file in `changes/` (not CHANGELOG.md)
 
 **How it was checked** (in game, tests)
 

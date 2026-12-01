@@ -172,7 +172,7 @@ DistancePlus is the feature match on Windower, and xirange credits it for the ra
 ## Build it yourself
 
 In Linux or WSL (Ubuntu: `sudo apt install luajit gcc-mingw-w64-i686 python3`), from a clone at a release tag (main
-carries a build number between releases, and the packer refuses it):
+holds changes waiting for the next release between releases, and the packer refuses it):
 
 ```bash
 git checkout v<version>
