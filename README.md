@@ -168,7 +168,7 @@ DistancePlus is the feature match on Windower, and xirange credits it for the ra
 ## Uninstall
 
 1. Type `/addon unload xirange` (Windower: `//lua unload xirange`).
-2. Delete `addons\xirange`.
+2. Close the game, then delete `addons\xirange`: on Windower its DLL stays in use until the game closes.
 3. Remove its line from your Ashita script (Windower: `scripts\init.txt`).
 4. Optional, on Ashita: delete `config\addons\xirange` too. It holds your settings. On Windower they were in
    `addons\xirange\data`, already gone.

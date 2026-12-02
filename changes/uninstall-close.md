@@ -1,0 +1,1 @@
+- Uninstall says to close the game before deleting the folder (Windower keeps the DLL in use until then).
