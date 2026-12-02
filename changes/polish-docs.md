@@ -1,0 +1,1 @@
+- The README's report entry says the report is on the clipboard on Ashita, and the DLL entry says where to extract the zip again.
