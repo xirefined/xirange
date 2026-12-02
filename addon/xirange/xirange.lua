@@ -8,8 +8,9 @@
 * from your game's files) or a system font.
 *
 *   /xr                         opens the settings window
-*   /xr status                  what xirange sees: the target, sizes, mode, where it draws
+*   /xr status [all]            the build, the target and its distance, where the number shows (all: the rest)
 *   /xr report                  what a bug report needs (no paths or names), on the clipboard and in report.txt
+*   /xr help                    the main commands
 *   /xr mode <auto | bow | xbow | gun | magic | ninjutsu | plain>   the colour mode (auto: from your job)
 *   /xr pet | height | abilities   the pet's distance, the height, the ability list on or off
 *   /xr decimals <0..12>        digits after the point (12: the test mode)
@@ -24,7 +25,7 @@
 --]]
 
 addon.name      = 'xirange';
-addon.author    = 'petreman';
+addon.author    = 'xirefined';
 addon.version   = '0.4.0';
 addon.desc      = 'The distance to your target, coloured for ranged attacks, magic and abilities; shared with xihdui.';
 addon.link      = 'https://github.com/xirefined/xirange';
@@ -133,8 +134,12 @@ local function place()
     s.ov_x, s.ov_y = math.floor(w * 0.62), math.floor(h * 0.30);
 end
 
-local function why_line(out)
-    if (ov.why ~= nil) then out(('the game\'s letters could not be read (%s): the system font stands in.'):format(ov.why)); end
+-- /xr status's own lines: what isn't working (all false), and why (all true: /xr status all and the report)
+local LETTERS = "Couldn't read the game's letters, so a system font shows the number. /xr status all says why.";
+local function why_line(out, all)
+    if (ov.why == nil) then return; end
+    if (not all) then out(LETTERS);
+    else out(('the game\'s letters could not be read (%s): the system font stands in.'):format(ov.why)); end
 end
 
 ashita.events.register('load', 'xr_load', function ()
@@ -143,15 +148,16 @@ ashita.events.register('load', 'xr_load', function ()
     ov.init(gf, host.font_dat(), host.config_dir() .. '\\gamefont.png', s.font, prims, fonts);
     place();
     settings.register('settings', 'xr_settings_update', function (n) if (n ~= nil) then s = n; A.s = n; place(); end end);
-    say(('xirange %s is on. Type /xr for its settings.'):format(addon.version));
-    if (ov.why ~= nil) then warn(('The game\'s letters could not be read (%s): a system font shows the number.'):format(ov.why)); end
+    -- (one line; a second only when something is wrong)
+    say(('%s on. /xr for settings.'):format(addon.version));
+    if (ov.why ~= nil) then warn(LETTERS); end
 end);
 
 ashita.events.register('unload', 'xr_unload', function ()
     -- (each on its own: one that fails does not keep the others from running)
     for _, f in ipairs({ save, ov.destroy, share.close }) do
         local ok, e = pcall(f);
-        if (not ok) then warn(('Unloading: %s'):format(tostring(e))); end
+        if (not ok) then warn(("Couldn't unload cleanly: %s"):format(tostring(e))); end
     end
 end);
 
@@ -176,6 +182,8 @@ end);
 
 ashita.events.register('packet_in', 'xr_packet_in', function (e) A.packet(e.id, e.data); end);
 
+-- the main commands, and where every one is
+local HELP = "/xr opens the settings. Also: status, mode, pet, height, abilities, list, set, report. Every command: the README's Commands.";
 ashita.events.register('command', 'xr_command', function (e)
     local args = e.command:args();
     local name = #args > 0 and args[1]:lower() or '';
@@ -184,13 +192,16 @@ ashita.events.register('command', 'xr_command', function (e)
     local c, v = args[2] and args[2]:lower(), args[3] and args[3]:lower();
     if (xiupd.command({ c, v }, say)) then return; end
     if (c == nil) then ui.open[1] = not ui.open[1];
-    elseif (c == 'status') then A.status(nil, false, why_line);
+    elseif (c == 'status') then
+        if (v ~= nil and v ~= 'all') then say('/xr status takes all, or nothing.'); return; end
+        A.status(nil, false, why_line, v == 'all');
     elseif (c == 'report') then
         local lines = {};
-        A.status(function (l) lines[#lines + 1] = l; end, true, why_line);
+        A.status(function (l) lines[#lines + 1] = l; end, true, why_line, true);   -- (all of it)
         for _, l in ipairs(report.settings(s)) do lines[#lines + 1] = 'setting ' .. l; end
         say(report.run({ name = 'xirange', version = addon.version, dir = addon.path, lines = lines }));
+    elseif (c == 'help') then say(HELP);
     elseif (not A.command(c, v, e.command:match('^%S+%s+%S+%s*(.-)%s*$'))) then
-        say('/xr | status | report | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | list | get <name> | set <name> <value> | reset <name|all> | update [on|off|now]');
+        say(('No command %s. %s'):format(c, HELP));
     end
 end);

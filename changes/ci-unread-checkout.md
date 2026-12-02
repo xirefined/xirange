@@ -1,0 +1,1 @@
+- For contributors: `tools/ci.sh` says when it skipped the check for files that must not be shared (git can't read a worktree made on Windows from WSL), instead of passing it in silence; on GitHub that fails.

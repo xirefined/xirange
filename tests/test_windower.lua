@@ -167,7 +167,13 @@ local function shown_imgs() local k = 0 for _, i in ipairs(made.images) do if i.
 local font, panel = made.texts[1], made.texts[2]
 check(font ~= nil and panel ~= nil, 'the system font and the panel made')
 check(not have_game or #made.images == 16, 'the game\'s letters read from the game\'s files: 16 images made')
-check(have_game or said_has('could not be read'), 'no game files: said so, the system font stands in')
+check(have_game or said_has("Couldn't read the game's letters"), 'no game files: said so, the system font stands in')
+-- the load: one line (the build, on, where the settings are), a second only for something wrong
+check(said[1] == ('[xirange] %s on. //xr list for settings.'):format(_addon.version), 'load: one short line (' .. tostring(said[1]) .. ')')
+check(#said == (have_game and 1 or 2), 'load: nothing more unless something is wrong (' .. #said .. ' lines)')
+check(_addon.author == 'xirefined', 'by xirefined')
+for _, m in ipairs(said) do check(m:sub(1, 10) == '[xirange] ', 'every line starts [xirange] (' .. m .. ')') end
+check(chat_colours[207] and not next(chat_colours, 207) and next(chat_colours) == 207, 'in one colour, 207')
 local s = package.loaded.config and nil
 -- (the overlay placed: right of the middle, a third down)
 -- (placed where DistancePlus puts its number: its right end 178 units from the right edge, 21 down; 3 pixels a unit)
@@ -326,7 +332,9 @@ cmd('set', 'by_xihdui', 'on')
 cmd('mode', 'magic'); frame()
 check(font.rgb[1] == 0x50 and font.rgb[2] == 0xE0, 'mode magic: in casting range, green')
 cmd('bogus')
-check(said_has('No command bogus'), 'an unknown command: said so')
+check(#said == 1 and said_has('No command bogus.') and said_has("README's Commands"), 'an unknown command: said so, with the main ones')
+cmd()
+check(#said == 1 and said_has('//xr status') and said_has("README's Commands"), '//xr: one line of the main commands')
 
 -- RNG: the mode from the ranged weapon
 cmd('mode', 'auto')
@@ -335,9 +343,16 @@ game.equip = { range = 1, range_bag = 0, ammo = 2, ammo_bag = 0 }
 game.bags['0:1'] = { id = 17188 }; game.bags['0:2'] = { id = 17320 }
 now = now + 1; frame()
 cmd('status')
-check(said_has('mode bow (auto)'), 'RNG with a bow: bow mode (' .. tostring(said[1]) .. ')')
 check(said[1] == ('[xirange] xirange %s running, loaded at 10:41:07.'):format(_addon.version),
       'status: starts with the build running and when it loaded (' .. tostring(said[1]) .. ')')
+-- //xr status: short, for a player (at most 6 lines with the first); no "drawn:", indexes or mode details
+check(#said <= 6 and said[2] == '[xirange] Target: Olden Treant, 5.00 yalms.' and not said_has('drawn:') and not said_has('indexes') and not said_has('mode bow'),
+      'status: short (' .. table.concat(said, ' | ') .. ')')
+cmd('status', 'all')
+check(said_has('mode bow (auto)'), 'RNG with a bow: bow mode (' .. tostring(said[1]) .. ')')
+check(said_has('drawn: ') and said_has('indexes: '), 'status all: what is drawn ("drawn:", as the maintainer\'s tests read it) and the indexes')
+cmd('status', 'bogus')
+check(#said == 1 and said_has('takes all'), '//xr status bogus: says what it takes')
 
 -- an action packet: a ranged hit of yours, logged for /xr learn
 local core = require('xr_core')
@@ -366,7 +381,27 @@ local rf = real_open(addon_path .. 'data/report.txt', 'r')
 local rtext = rf and rf:read('*a') or ''
 if rf then rf:close() end
 check(rtext:find('Windower 4', 1, true) and rtext:find('setting decimals = 3', 1, true), 'report: written, with the settings')
+check(rtext:find('drawn: ', 1, true) and rtext:find('indexes: ', 1, true) and rtext:find('mode bow (auto)', 1, true), 'report: all of the status')
 check(not rtext:find('Olden Treant', 1, true), 'report: no target name')
+-- ... and no path: the letters' reason names the game's file, which can hold the Windows user's name
+do
+    local dw = package.loaded.xr_draw_windower
+    local why = dw.why
+    dw.why = [[cannot open C:\Users\John Smith\PlayOnline\FINAL FANTASY XI\ROM\119\51.DAT]]
+    cmd('report')
+    local rf3 = real_open(addon_path .. 'data/report.txt', 'r'); local r3 = rf3 and rf3:read('*a') or ''; if rf3 then rf3:close() end
+    check(r3:find('(cannot open 51.DAT)', 1, true) and not r3:find('John', 1, true) and not r3:find('Users', 1, true),
+        'report: a path cut to its file\'s name: ' .. r3)
+    dw.why = why
+    local scrub = require('xr_app').scrub
+    for _, c in ipairs({
+        { [[...ers\John Smith\Windower\addons\xirange\xr_app.lua:51: boom]], 'xr_app.lua:51: boom' },   -- (Lua 5.1's cut-down path)
+        { [[\\server\share\bob\x.lua:3: y]], 'x.lua:3: y' },
+        { [[no file 'D:/Win dower/addons/x.lua'; no file 'E:\a\b\']], [[no file 'x.lua'; no file '<path>']] },
+        { [[drawn: "5.00" in Arial at 10,20 (Windower's units, 3.00 pixels each)]], [[drawn: "5.00" in Arial at 10,20 (Windower's units, 3.00 pixels each)]] },
+        { [[targets let go at (largest first): 24.90...]], [[targets let go at (largest first): 24.90...]] },
+    }) do check(scrub(c[1]) == c[2], 'scrub: ' .. c[1] .. ' -> ' .. scrub(c[1])) end
+end
 
 -- a target past the game's update range (Windower still lists it, its distance frozen): no number, as on Ashita
 game.logged_in, game.target = true, 300
@@ -382,11 +417,19 @@ frame(); frame()
 local w = native.writes[#native.writes]
 check(native.asked ~= nil and native.asked:find('xirange-' .. _addon.version .. '-windower.dll', 1, true) ~= nil, 'its DLL, by version (' .. tostring(native.asked) .. ')')
 check(w ~= nil and w.i == 300 and w.t:match('^5%.00') ~= nil and w.f == 1, 'the shared block: the target, its text, "Controlled by xihdui" (got ' .. tostring(w and w.t) .. ')')
+-- choosing a sub-target: its distance (as on Ashita), the target's again once chosen
+game.sub_target = 1800; frame()
+w = native.writes[#native.writes]
+check(w.i == 1800 and w.t:match('^3%.00') ~= nil, 'choosing a sub-target: its distance (got ' .. tostring(w.i) .. ', ' .. tostring(w.t) .. ')')
+game.sub_target = 0; frame()
+w = native.writes[#native.writes]
+check(w.i == 300, 'done choosing: the target\'s again')
 check(font.shown or shown_imgs() > 0, 'xihdui loaded, not showing it: xirange\'s own number')
 native.on, native.row = 1, 1; frame(); frame()
 check(shown_imgs() == 0 and not font.shown, 'xihdui showing it in its Target window: none of xirange\'s own')
 cmd('status')
 check(said_has('drawn by xihdui'), 'status: in the Target window, drawn by xihdui')
+check(said[2] == '[xirange] Target: Olden Treant, 5.00 yalms.', 'status: the target and its distance (' .. tostring(said[2]) .. ')')
 native.on, native.row = 0, 100; frame(); frame()
 check(font.shown or shown_imgs() > 0, 'xihdui\'s setting off again: xirange\'s own number back')
 cmd('status')
@@ -394,7 +437,7 @@ check(said_has('On screen (xihdui not showing it'), 'status: xihdui found, not s
 check(not native.misnamed, 'each export called with its own name')
 -- xihdui's "never drawn" (0xFFFFFFFF, as the DLL now gives it: unsigned), its row off: not "drawn by xihdui"
 native.on, native.row = 0, 4294967295; frame(); frame()
-cmd('status')
+cmd('status', 'all')
 check(said_has('On screen (xihdui not showing it') and not said_has('drawn by xihdui'), 'status: "never drawn" is not "drawn by xihdui"')
 -- its DLL gone (unloaded before it ever installed): the DLL's call gives nil; xirange's own number, no error
 native.on, native.row = nil, nil; frame(); frame()

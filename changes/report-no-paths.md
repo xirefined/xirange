@@ -1,0 +1,1 @@
+- On Windower, `//xr report` cuts any path in it down to the file's name, so a folder (and with it a Windows user name) can't end up in the report.

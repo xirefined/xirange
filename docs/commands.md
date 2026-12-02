@@ -7,8 +7,10 @@ window, no report on the clipboard and no update check: see below).
 
 | Command | What it does |
 |---|---|
-| `/xr` | open or close the settings window |
-| `/xr status` | the build running and when it loaded (`xirange 0.4.0 running, loaded at 10:41:07.`), then what xirange sees right now: mode, job, sizes, where the number shows, targets let go |
+| `/xr` | open or close the settings window (on Windower: the main commands) |
+| `/xr help` | the main commands, in one line |
+| `/xr status` | the build running and when it loaded (`xirange 0.4.0 running, loaded at 10:41:07.`), then a few short lines: your target and its distance, where the number shows, and anything that isn't working |
+| `/xr status all` | the same, then everything a bug report needs: the mode, your job, both sizes and the height, the target's claim, the indexes the game gives, the last error, how many of your abilities are on the list, the targets let go (largest first); on Windower also what is drawn (`drawn:`) |
 | `/xr report` | copy a bug report (versions, your graphics setup, xirange's state and settings; no paths or names, not your target's) to the clipboard and save it to report.txt |
 | `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours |
 | `/xr auto`, `/xr bow`, `/xr xbow`, `/xr gun`, `/xr magic`, `/xr ninjutsu`, `/xr plain` | the same, shorter |
@@ -108,7 +110,7 @@ Every setting has a tooltip. Settings are kept per character in `config\addons\x
   `//xr set` changes it. Settings are kept per character in `Windower\addons\xirange\data\settings.xml`.
 - The number starts where DistancePlus puts its own (top right). Drag it with the mouse, or set `ov_x` and `ov_y`;
   the pet, height and ability lines can be dragged too, and stay where they're left (`panel_x`, `panel_y`).
-- `//xr report` saves what a bug report needs to `data\report.txt` (no names in it); there is no clipboard copy and no
+- `//xr report` saves what a bug report needs to `data\report.txt` (no paths or names in it); there is no clipboard copy and no
   update check.
 - With xihdui loaded, the distance sits in its Target window, as on Ashita (`by_xihdui`). xirange's Windower DLL,
   `xirange-<version>-windower.dll`, shares it; it comes in the zip.

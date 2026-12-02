@@ -34,7 +34,8 @@ what it does and how to install it, see [README.md](README.md).
 - `addon/xirange/xireport.lua`: the suite's bug report, `/xr report` (the same file in every suite addon, with
   `tests/test_xireport.lua`; copied unchanged from xihdui, edit it there). Paths, the Windows user name and your
   character's name are taken out of every line; xirange leaves the target's name and id out itself.
-- `windower/xirange/xirange.lua`: Windower's entry (events, commands, its settings file).
+- `windower/xirange/xirange.lua`: Windower's entry (events, commands, its settings file). Its `//xr report` writes
+  each line through `xr_app.scrub` (plain Lua 5.1: xireport.lua needs ffi), which cuts every path to its file's name.
 - `windower/xirange/xr_host_windower.lua`: the game as Windower gives it.
 - `windower/xirange/xr_draw_windower.lua`: drawing on Windower (its images and texts libraries).
 - `windower/MANIFEST`: the files the Windower zip and install take (the shared ones from `addon/xirange/`).
@@ -91,7 +92,7 @@ workflows.
 ## How it works
 
 - **Two loaders, one addon.** The addon itself is `xr_app.lua`, the same on Ashita v4 and Windower 4: what is known
-  each frame, the colour, who draws it, the panel's lines, `/xr status`, the calibration log, the commands. It reads
+  each frame, the colour, who draws it, the panel's lines, `/xr status` (a few short lines; `all`: the rest, and the report), the calibration log, the commands. It reads
   the game through a host: `xr_host_ashita.lua` (Ashita's managers) or `xr_host_windower.lua` (Windower's mobs and
   resources), which give it the same plain numbers (distances in yalms, sizes, the height with larger higher, spawn
   kinds as the game's flags, ability ranges in yalms and targets as the game's bits). Each loader's entry file
@@ -131,8 +132,10 @@ workflows.
   first), 2 interface units round their cells, black at `ov_bg_opacity`; for the system font, the font's own
   background. Only behind xirange's own number: xihdui's Target window has its own.
 
-- Each frame xirange reads your target (Ashita's target manager: the main target, index 1 while choosing a
-  sub-target, else index 0), its distance (the entity's distance, squared, centre to centre: its square root is
+- Each frame xirange reads your target, or the sub-target while you choose one (what you are about to use; both
+  loaders the same). Windower: `get_mob_by_target('st')`, else `'t'`. Ashita: its target manager's index 0, and while
+  a sub-target is chosen, of its two indexes the one that isn't the target as it was before choosing began (which
+  slot holds which is not yet seen in the game, so neither is assumed). Then its distance (the entity's distance, squared, centre to centre: its square root is
   shown), both model sizes (the entity's `ModelHitboxSize`), the height between you (the entities' Z), your job and pet.
 - The colour comes from the mode (see the rules below); the mode from your main job, checked again on every job change.
   A main job with no mode of its own takes its support job's (DistancePlus reads only the main job).
@@ -192,7 +195,7 @@ HD files yet, is freed at its unload, see Invariants). Every
   notes mirror it). Fields are only added at the end, size growing with them and version staying 1; moving,
   resizing or removing one bumps version. A reader checks magic, version 1, and that size covers what it reads.
 - **Targets let go**: when your target goes to none while the entity is still there (the same server id, HP above
-  0, you in the same zone), its last distance is kept (the last 20); `/xr status` lists the largest first.
+  0, you in the same zone), its last distance is kept (the last 20); `/xr status all` lists the largest first.
 
 ## Where the numbers come from
 
@@ -226,11 +229,17 @@ settings window (Ranged tab).
 
 ## Open questions (to check in game)
 
+- **Ashita's two target indexes while you choose a sub-target**: which holds the sub-target and which the main
+  target is not yet seen (the community's reading: the sub-target in 0, the main target moved to 1). xirange takes the
+  one that isn't the target from before choosing, so it is right either way. To check: with a monster targeted, start
+  a cure on `<stpc>` and move the cursor over party members at different distances; the number should follow the
+  cursor, on both loaders, and `/xr status all`'s indexes line shows both slots.
+
 - **Where the game drops a target by itself**: no public source found. Walk away from a target until the game lets
-  it go, a few times; `/xr status` lists the distances (the largest first).
+  it go, a few times; `/xr status all` lists the distances (the largest first).
 - **Model size**: Ashita's entity `ModelHitboxSize` is used, the size DistancePlus reads as Windower's `model_size`
   (xirange on Windower reads `model_size` itself).
-  (`ModelSize` can read -1.00 for every entity; the hitbox size reads 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status` shows both sizes.
+  (`ModelSize` can read -1.00 for every entity; the hitbox size reads 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status all` shows both sizes.
 - **Calibrating on a private server**: LandSandBoat decides True Shot and Square Shot by its own rules (a bow's shot
   "hit squarely" at about 1.3 yalms there, inside DistancePlus's no-bonus range), so only retail hits say what the bands
   are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.
@@ -272,7 +281,8 @@ second's files with another.
 
 `bash tools/ci.sh` runs what GitHub checks on every push and pull request (`.github/workflows/checks.yml`): the
 tests, Windower's DLL (`dll/build.sh [version]`: the addon's version unless given one) and that nothing that must not
-be shared was added; GitHub also runs `tools/xiver.py check`, and on a pull request `tools/xiver.py pr` (no version
+be shared was added (where git can't read the checkout, a worktree made on Windows run from WSL, it says it skipped
+that check, and on GitHub it fails); GitHub also runs `tools/xiver.py check`, and on a pull request `tools/xiver.py pr` (no version
 set, no CHANGELOG.md edit).
 
 Versions and releases (the rules are in CONTRIBUTING.md): the version in the repo is always the last release's, and a

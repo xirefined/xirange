@@ -5,8 +5,8 @@
 * file is Windower's: its events, commands, settings file and drawing. Windower has no settings window: every
 * setting has a command (//xr list), and data\settings.xml holds them (per character, as Windower's addons do).
 *
-*   //xr                        what it takes
-*   //xr status                 what xirange sees: the target, sizes, mode, where it draws
+*   //xr, //xr help             the main commands
+*   //xr status [all]           the build, the target and its distance, where the number shows (all: the rest)
 *   //xr list [group] | get <name> | set <name> <value> | reset <name|all>   every setting, by name
 *   //xr mode <auto | bow | xbow | gun | magic | ninjutsu | plain>   the colour mode (auto: from your job)
 *   //xr pet | height | abilities   the pet's distance, the height, the ability list on or off
@@ -20,7 +20,7 @@
 --]]
 
 _addon.name     = 'xirange';
-_addon.author   = 'petreman';
+_addon.author   = 'xirefined';
 _addon.version  = '0.4.0';
 _addon.commands = { 'xirange', 'xr' };
 
@@ -69,7 +69,16 @@ windower.register_event('mouse', function (kind, x, y, delta, blocked)
     return draw.mouse(kind, x, y, s, function (nx, ny) s.ov_x, s.ov_y = nx, ny; end, save);
 end);
 
-local function why_line(out)
+-- //xr status's own lines: what isn't working (all false), and why, and what is drawn (all true: //xr status all and
+-- the report)
+local NO_DLL = ("Couldn't load xirange-%s-windower.dll, so xihdui can't show the distance. Extract the whole zip again."):format(_addon.version);
+local LETTERS = "Couldn't read the game's letters, so a system font shows the number. //xr status all says why.";
+local function why_line(out, all)
+    if (not all) then
+        if (native == nil) then out(NO_DLL); end
+        if (draw.why ~= nil) then out(LETTERS); end
+        return;
+    end
     if (native == nil) then out(('xirange\'s DLL did not load (%s): nothing shared with xihdui.'):format(tostring(native_why))); end
     if (draw.why ~= nil) then out(('the game\'s letters could not be read (%s): the system font stands in.'):format(draw.why)); end
     local ok, d = pcall(draw.describe);
@@ -86,8 +95,10 @@ windower.register_event('load', function ()
     A.load();
     draw.init(gf, host.font_dat(), host.config_dir(), s);
     place();
-    say(('xirange %s is on. Type //xr list for its settings.'):format(_addon.version));
-    if (draw.why ~= nil) then say(('The game\'s letters could not be read (%s): a system font shows the number.'):format(draw.why)); end
+    -- (one line; one more for each thing that is wrong)
+    say(('%s on. //xr list for settings.'):format(_addon.version));
+    if (native == nil) then say(NO_DLL); end
+    if (draw.why ~= nil) then say(LETTERS); end
 end);
 
 -- (another character's settings, read again by Windower's config: placed as on load)
@@ -96,7 +107,7 @@ config.register(s, function () place(); end);
 windower.register_event('unload', function ()
     for _, f in ipairs({ draw.destroy, host.share and host.share.close or nil }) do
         local ok, e = pcall(f);
-        if (not ok) then say(('Unloading: %s'):format(tostring(e))); end
+        if (not ok) then say(("Couldn't unload cleanly: %s"):format(tostring(e))); end
     end
 end);
 
@@ -122,22 +133,27 @@ end);
 
 windower.register_event('incoming chunk', function (id, original) A.packet(id, original); end);
 
+-- the main commands, and where every one is
+local HELP = "//xr status, mode, pet, height, abilities, list, set, report. Every command: the README's Commands.";
 windower.register_event('addon command', function (...)
     local args = { ... };
     local c, v = args[1] and args[1]:lower(), args[2] and args[2]:lower();
     local rest = table.concat(args, ' ', 2);
-    if (c == nil or c == 'help') then
-        say('//xr status | list [group] | get <name> | set <name> <value> | reset <name|all> | mode <auto|bow|xbow|gun|magic|ninjutsu|plain> | pet | height | abilities | decimals <n> | learn | report');
-    elseif (c == 'status') then A.status(nil, false, why_line);
+    if (c == nil or c == 'help') then say(HELP);
+    elseif (c == 'status') then
+        if (v ~= nil and v ~= 'all') then say('//xr status takes all, or nothing.'); return; end
+        A.status(nil, false, why_line, v == 'all');
     elseif (c == 'report') then
         local f = io.open(host.config_dir() .. '/report.txt', 'w');
-        if (f == nil) then say('Could not write data\\report.txt.'); return; end
+        if (f == nil) then say("Couldn't write addons\\xirange\\data\\report.txt."); return; end
         f:write(('xirange %s on Windower 4\n'):format(_addon.version));
-        A.status(function (l) f:write(l, '\n'); end, true, why_line);
-        for _, e in ipairs(S.entries('windower')) do f:write(('setting %s = %s\n'):format(e.key, S.show(e, S.get(s, e)))); end
+        -- (every line with its paths cut to file names: a caught error starts with its file's, and a DLL that did not
+        -- load is named by its path; either can hold the Windows user's name)
+        A.status(function (l) f:write(xapp.scrub(l), '\n'); end, true, why_line, true);   -- (all of it)
+        for _, e in ipairs(S.entries('windower')) do f:write(xapp.scrub(('setting %s = %s'):format(e.key, S.show(e, S.get(s, e)))), '\n'); end
         f:close();
-        say('What a bug report needs is in Windower\\addons\\xirange\\data\\report.txt (no names in it). Attach it to the issue.');
+        say('Report saved to addons\\xirange\\data\\report.txt, with no paths or names. Attach it to a new issue.');
     elseif (not A.command(c, v, rest)) then
-        say(('No command %s. //xr help lists them.'):format(c));
+        say(('No command %s. %s'):format(c, HELP));
     end
 end);

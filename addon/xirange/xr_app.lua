@@ -7,7 +7,7 @@
 * host: name ('ashita' or 'windower'); version (this build's: the entry's, which the installer stamps);
 * say(msg); save(); clock() (seconds); config_dir() (made); player() (job, sub,
 * level; nil when not in); me() (your index, 0 when none); zone(); my_id() (your server id); target() (the target's
-* index as the loader gives it, the sub-target's while choosing one); valid(i) (an entity there, inside the game's
+* index; the sub-target's while you choose one, on both loaders: what you are about to use); valid(i) (an entity there, inside the game's
 * table); ent(i) ({ dist, size, server, hpp, flags, claim, up }: up is the height, larger is higher; flags as
 * the game's spawn flags, 0x10 a monster, 0x01 a player); ent_name(i); pet(me) (its index, 0); party() ({ index = true },
 * { server ids }); gear() (the ranged weapon's skill, the ammunition's name, the weapon's item id); abilities() ({ name,
@@ -22,12 +22,47 @@ local S    = require 'xr_settings';
 
 local app = {};
 
+-- A line with every path in it cut to its last part, a file's name ('xr_app.lua:118: ...'): a caught Lua error starts
+-- with its file's path, which can hold the Windows user's name, and a DLL that did not load is named by its path. Lua
+-- 5.1 cuts a long one from the front ('...me\addons\xirange\xr_app.lua'). Windower's report goes through this (plain
+-- Lua 5.1); Ashita's through the suite's xireport.scrub. (xikeys' xk_app.scrub, the same.)
+local HEADS = { '%a:[\\/]', '\\\\', '%.%.%.' };   -- (a drive, a share, Lua's cut-down path)
+function app.scrub(s)
+    s = tostring(s);
+    local out, at = {}, 1;
+    while true do
+        local i, j;
+        for _, h in ipairs(HEADS) do
+            local a, b = s:find(h, at);
+            if (a ~= nil and (i == nil or a < i)) then i, j = a, b; end
+        end
+        if (i == nil) then break; end
+        -- (its folders, spaces allowed, up to what a path cannot hold; then its last part)
+        local e, dirs = j, 0;
+        while true do
+            local _, n = s:find('^[^\\/:*?"<>|\'\n;,]*[\\/]', e + 1);
+            if (n == nil) then break; end
+            e, dirs = n, dirs + 1;
+        end
+        local _, n = s:find('^[^\\/:*?"<>|\'\n;,%s]*', e + 1);
+        if (dirs == 0 and s:sub(i, j) == '...') then      -- (three dots, not a path)
+            out[#out + 1] = s:sub(at, j); at = j + 1;
+        else
+            local last = s:sub(e + 1, n);
+            out[#out + 1] = s:sub(at, i - 1) .. (last ~= '' and last or '<path>'); at = n + 1;
+        end
+    end
+    out[#out + 1] = s:sub(at);
+    return table.concat(out);
+end
+
 function app.new(host, s)
     local A = { host = host, s = s };
     local st = { mode = 'plain', job = 0, sub = 0, level = 0, xihdui = false, d = 0, abilities = {}, scan_at = nil, pet_idx = 0,
                  drops = {}, last_t = 0, last_d = 0 };
     A.st = st;
     local say = function (m) host.say(m); end
+    local CMD = host.name == 'windower' and '//xr' or '/xr';   -- (the command as you type it there, in what xirange says)
     local hd = host.hd or { names = {}, showing = function () return false; end, controls = function () return nil; end };
     A.hd = hd;
 
@@ -238,20 +273,29 @@ function app.new(host, s)
         return #hd.names > 0 and 'On screen (xihdui not showing it: its setting off, or unloaded).' or 'On screen (xihdui not found).';
     end
 
-    -- (out: where each line goes, the chat by default; private: the target's name left out, for /xr report)
     -- (the loader's load event: when this build started, for /xr status)
     function A.load() st.loaded_at = os.date('%H:%M:%S'); end
 
-    function A.status(out, private, extra)
+    --[[ /xr status: the build line, then at most 5 short lines a player needs (the target and its distance, where the
+    * number shows, what isn't working); with all (/xr status all, and the report) the rest after them, for a bug
+    * report: sizes, claim, indexes, the abilities, targets let go. out: where each line goes, the chat by default;
+    * private: the target's name and id left out (the report); extra(say, all): the loader's own lines, its short
+    * ones without all, its details with all. --]]
+    function A.status(out, private, extra, all)
         local say = out or say;
         -- (the build running, and since when: a picture or video of a fix is of the build that has it)
         say(('xirange %s running, loaded at %s.'):format(tostring(host.version or '?'), st.loaded_at or '?'));
+        if (st.t ~= 0) then say(private and ('Target: %.2f yalms.'):format(st.d) or ('Target: %s, %.2f yalms.'):format(st.t_name or '?', st.d));
+        else say('No target.'); end
+        say(A.where());
+        if (extra) then extra(say, false); end
+        if (st.err ~= nil) then say(("Couldn't update the number: an error each frame. %s status all says which."):format(CMD)); end
+        if (not all) then return; end
         say(('mode %s (%s), job %d/%d, your size %.2f.'):format(st.mode, A.s.mode, st.job, st.sub, st.my_size or 0));
         if (st.t ~= 0) then
             say(('target%s: %.4f yalms, size %.2f, height %s%s.'):format(private and '' or (' ' .. (st.t_name or '?')), st.d, st.t_size or 0, core.height_text(st.dh or 0),
                 private and '' or (', server id %d'):format(st.t_server or 0)));
-        else say('no target.'); end
-        say(A.where());
+        end
         if (st.target ~= nil) then
             say(('the target is %s%s%s, claim %s.'):format(st.target.kind, st.target.dead and ', dead' or '', st.target.foreign and ', claimed by another party' or '',
                 ('0x%08X'):format(st.t ~= 0 and host.valid(st.t) and host.ent(st.t).claim or 0)));
@@ -261,7 +305,7 @@ function app.new(host, s)
         say(('indexes: you %s, pet %s, target %s; %s%s.'):format(tostring(st.raw_me), tostring(st.raw_pet), tostring(st.raw_t), tostring(raw),
             st.bad_t ~= nil and ('; last outside the table: %s'):format(tostring(st.bad_t)) or ''));
         if (st.err ~= nil) then say(('last error: %s'):format((tostring(st.err):gsub('^.*[\\/]', '')))); end
-        if (extra) then extra(say); end
+        if (extra) then extra(say, true); end
         say(('%d %s on the list.'):format(#st.abilities, #st.abilities == 1 and 'ability' or 'abilities'));
         if (#st.drops > 0) then
             local d = {};
@@ -304,7 +348,7 @@ function app.new(host, s)
             if (group ~= nil) then
                 local ok = false;
                 for _, g in ipairs(S.GROUPS) do if (g == group) then ok = true; end end
-                if (not ok) then say(('/xr list takes a group: %s (or nothing, for all).'):format(table.concat(S.GROUPS, ', '))); return; end
+                if (not ok) then say(('%s list takes a group: %s, or nothing for all.'):format(CMD, table.concat(S.GROUPS, ', '))); return; end
             end
             for _, g in ipairs(S.GROUPS) do
                 if (group == nil or group == g) then
@@ -316,7 +360,7 @@ function app.new(host, s)
                     end
                 end
             end
-            say('/xr set <name> <value> sets one; /xr get <name> says what it does and takes.');
+            say(('%s set <name> <value> sets one; %s get <name> says what it does and takes.'):format(CMD, CMD));
             return;
         end
         if (c == 'reset' and key == 'all') then        -- (every setting back to its default)
@@ -329,8 +373,8 @@ function app.new(host, s)
         end
         local e = S.find(key, host.name);
         if (e == nil) then
-            say(key == nil and ('/xr %s takes a setting\'s name (/xr list shows them).'):format(c)
-                or ('No setting named %s (/xr list shows them).'):format(key));
+            say(key == nil and ('%s %s takes a setting\'s name. %s list shows them.'):format(CMD, c, CMD)
+                or ('No setting named %s. %s list shows them.'):format(key, CMD));
             return;
         end
         if (c == 'get') then
@@ -351,13 +395,13 @@ function app.new(host, s)
     --[[ /xr <c> <v> (lower case; rest: what follows c as typed, for a name with spaces). Returns false for one it
     * does not know (the loader then says the list). --]]
     function A.command(c, v, rest)
-        if (c == 'status') then A.status();
+        if (c == 'status') then A.status(nil, false, nil, v == 'all');
         elseif (c == 'set' or c == 'get' or c == 'list' or c == 'reset') then
             local key, val = (rest or ''):match('^(%S*)%s*(.-)%s*$');
             settings_cmd(c, key ~= '' and key:lower() or nil, val ~= '' and val or nil);
         elseif (c == 'mode') then
             if (v ~= nil and core.MODE_NAMES[v]) then set_mode(v);
-            else say(('Colours: %s. /xr mode takes %s.'):format(mode_now(), MODES)); end
+            else say(('Colours: %s. %s mode takes %s.'):format(mode_now(), CMD, MODES)); end
         elseif (core.MODE_NAMES[c]) then set_mode(c);
         elseif (c == 'pet') then switch('show_pet', "Pet's distance", v);
         elseif (c == 'height') then switch('show_height', 'Height', v);
@@ -365,7 +409,7 @@ function app.new(host, s)
         elseif (c == 'decimals') then
             local n = tonumber(v);
             if (n ~= nil and n == math.floor(n) and n >= 0 and n <= 12) then set_decimals(n);
-            else say(('Digits after the point: %d. /xr decimals takes a whole number from 0 to 12.'):format(A.s.decimals)); end
+            else say(('Digits after the point: %d. %s decimals takes a whole number from 0 to 12.'):format(A.s.decimals, CMD)); end
         elseif (c == 'maxdecimal') then set_decimals(A.s.decimals == 12 and 2 or 12);
         elseif (c == 'learn') then A.learn();
         else return false; end
