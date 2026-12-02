@@ -295,8 +295,7 @@ function app.new(host, s)
         if (st.t ~= 0) then
             say(('target%s: %.4f yalms, size %.2f, height %s%s.'):format(private and '' or (' ' .. (st.t_name or '?')), st.d, st.t_size or 0, core.height_text(st.dh or 0),
                 private and '' or (', server id %d'):format(st.t_server or 0)));
-        else say('no target.'); end
-        say(A.where());
+        end
         if (st.target ~= nil) then
             say(('the target is %s%s%s, claim %s.'):format(st.target.kind, st.target.dead and ', dead' or '', st.target.foreign and ', claimed by another party' or '',
                 ('0x%08X'):format(st.t ~= 0 and host.valid(st.t) and host.ent(st.t).claim or 0)));

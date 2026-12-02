@@ -256,6 +256,8 @@ said = {}
 events.command({ command = '/xr status all', blocked = false })
 local all = table.concat(said, '\n')
 check(said[2] == 'Target: Olden Treant, 5.00 yalms.', 'status all: the short lines first')
+do local seen, twice = {}, nil; for _, l in ipairs(said) do if seen[l] then twice = l end seen[l] = true end
+   check(twice == nil, 'status all: no line twice (' .. tostring(twice) .. ')') end
 check(all:find('2 abilities') ~= nil, 'ability list: Provoke and Quick Draw, not Berserk (self)')
 check(all:find('Olden Treant: 5.0000') ~= nil and all:find('indexes: you 1', 1, true) ~= nil and all:find('mode gun (auto)', 1, true) ~= nil,
       'status all: the target\'s sizes, the indexes, the mode')
