@@ -54,13 +54,19 @@ if ($Windower -eq '' -or $both -or $PSBoundParameters.ContainsKey('Ashita')) {
 if ($Windower -ne '') {
     $dest = Join-Path $Windower 'addons\xirange'
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
+    # (its DLL, by version: Windower keeps a loaded one until the game closes, so each build has a new name. It goes
+    # first, so a DLL the game holds stops the run before any other file changes; the same bytes are left as they are,
+    # as dll/build.sh makes the same bytes from the same code)
+    Push-Location $root
+    try { wsl bash dll/build.sh $version; if ($LASTEXITCODE) { throw 'dll/build.sh failed' } } finally { Pop-Location }
+    $dll = "$root\dll\xirange-$version-windower.dll"; $there = Join-Path $dest "xirange-$version-windower.dll"
+    if (-not (Test-Path $there) -or (Get-FileHash $dll).Hash -ne (Get-FileHash $there).Hash) {
+        try { Copy-Item $dll $dest -Force -ErrorAction Stop }
+        catch { throw "the game holds $there (a build of the same version with other bytes): close it, or commit so the build has a new number" }
+    }
     foreach ($p in Get-Content "$root\windower\MANIFEST") {
         if ($p.Trim() -ne '') { Copy-Item (Join-Path $root $p) $dest -Force }
     }
-    # (its DLL, by version: Windower keeps a loaded one until the game closes, so each build has a new name)
-    Push-Location $root
-    try { wsl bash dll/build.sh $version; if ($LASTEXITCODE) { throw 'dll/build.sh failed' } } finally { Pop-Location }
-    Copy-Item "$root\dll\xirange-$version-windower.dll" $dest -Force
     python -I (Join-Path $root 'tools\xiver.py') stamp $version (Join-Path $dest 'xirange.lua')
     if ($LASTEXITCODE) { throw 'tools\xiver.py stamp failed' }
     "xirange $version (Windower) installed in $dest"

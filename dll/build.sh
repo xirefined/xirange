@@ -12,7 +12,7 @@ v="${1:-$(sed -n "s/^addon.version *= *'\([^']*\)'.*/\1/p" "$here/../addon/xiran
 out="$here/xirange-$v-windower.dll"
 # (an import library for Windower's LuaCore.dll, made from the list of what the module calls)
 i686-w64-mingw32-dlltool -d "$here/windower/luacore.def" -l "$here/windower/libluacore.a" -D LuaCore.dll
-i686-w64-mingw32-gcc -std=c11 -O2 -Wall -Wextra -shared -static-libgcc -s -o "$out" "$here/windower/xr_native.c" \
+i686-w64-mingw32-gcc -std=c11 -O2 -Wall -Wextra -shared -static-libgcc -s -Wl,--no-insert-timestamp -o "$out" "$here/windower/xr_native.c" \
     "$here/windower/libluacore.a" -lpsapi -Wl,--kill-at -Wl,--no-insert-timestamp,--image-base=0x6cc00000
 # (no time stamp and a fixed image base, the suite's own (xihdui 0x6b400000, ximap 0x6c400000 and 0x6c800000): the
 # linker otherwise picks the base from the output's path, so the same source built in two folders differed)

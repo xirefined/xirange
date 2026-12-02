@@ -1,0 +1,1 @@
+- For contributors: Windower's DLL builds to the same bytes from the same code, and `tools\install.ps1` installs it before any other file: reinstalling while Windower holds the DLL no longer leaves half an install.
