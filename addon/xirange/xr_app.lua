@@ -22,6 +22,40 @@ local S    = require 'xr_settings';
 
 local app = {};
 
+-- A line with every path in it cut to its last part, a file's name ('xr_app.lua:118: ...'): a caught Lua error starts
+-- with its file's path, which can hold the Windows user's name, and a DLL that did not load is named by its path. Lua
+-- 5.1 cuts a long one from the front ('...me\addons\xirange\xr_app.lua'). Windower's report goes through this (plain
+-- Lua 5.1); Ashita's through the suite's xireport.scrub. (xikeys' xk_app.scrub, the same.)
+local HEADS = { '%a:[\\/]', '\\\\', '%.%.%.' };   -- (a drive, a share, Lua's cut-down path)
+function app.scrub(s)
+    s = tostring(s);
+    local out, at = {}, 1;
+    while true do
+        local i, j;
+        for _, h in ipairs(HEADS) do
+            local a, b = s:find(h, at);
+            if (a ~= nil and (i == nil or a < i)) then i, j = a, b; end
+        end
+        if (i == nil) then break; end
+        -- (its folders, spaces allowed, up to what a path cannot hold; then its last part)
+        local e, dirs = j, 0;
+        while true do
+            local _, n = s:find('^[^\\/:*?"<>|\'\n;,]*[\\/]', e + 1);
+            if (n == nil) then break; end
+            e, dirs = n, dirs + 1;
+        end
+        local _, n = s:find('^[^\\/:*?"<>|\'\n;,%s]*', e + 1);
+        if (dirs == 0 and s:sub(i, j) == '...') then      -- (three dots, not a path)
+            out[#out + 1] = s:sub(at, j); at = j + 1;
+        else
+            local last = s:sub(e + 1, n);
+            out[#out + 1] = s:sub(at, i - 1) .. (last ~= '' and last or '<path>'); at = n + 1;
+        end
+    end
+    out[#out + 1] = s:sub(at);
+    return table.concat(out);
+end
+
 function app.new(host, s)
     local A = { host = host, s = s };
     local st = { mode = 'plain', job = 0, sub = 0, level = 0, xihdui = false, d = 0, abilities = {}, scan_at = nil, pet_idx = 0,

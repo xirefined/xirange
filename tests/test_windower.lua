@@ -367,6 +367,25 @@ local rtext = rf and rf:read('*a') or ''
 if rf then rf:close() end
 check(rtext:find('Windower 4', 1, true) and rtext:find('setting decimals = 3', 1, true), 'report: written, with the settings')
 check(not rtext:find('Olden Treant', 1, true), 'report: no target name')
+-- ... and no path: the letters' reason names the game's file, which can hold the Windows user's name
+do
+    local dw = package.loaded.xr_draw_windower
+    local why = dw.why
+    dw.why = [[cannot open C:\Users\John Smith\PlayOnline\FINAL FANTASY XI\ROM\119\51.DAT]]
+    cmd('report')
+    local rf3 = real_open(addon_path .. 'data/report.txt', 'r'); local r3 = rf3 and rf3:read('*a') or ''; if rf3 then rf3:close() end
+    check(r3:find('(cannot open 51.DAT)', 1, true) and not r3:find('John', 1, true) and not r3:find('Users', 1, true),
+        'report: a path cut to its file\'s name: ' .. r3)
+    dw.why = why
+    local scrub = require('xr_app').scrub
+    for _, c in ipairs({
+        { [[...ers\John Smith\Windower\addons\xirange\xr_app.lua:51: boom]], 'xr_app.lua:51: boom' },   -- (Lua 5.1's cut-down path)
+        { [[\\server\share\bob\x.lua:3: y]], 'x.lua:3: y' },
+        { [[no file 'D:/Win dower/addons/x.lua'; no file 'E:\a\b\']], [[no file 'x.lua'; no file '<path>']] },
+        { [[drawn: "5.00" in Arial at 10,20 (Windower's units, 3.00 pixels each)]], [[drawn: "5.00" in Arial at 10,20 (Windower's units, 3.00 pixels each)]] },
+        { [[targets let go at (largest first): 24.90...]], [[targets let go at (largest first): 24.90...]] },
+    }) do check(scrub(c[1]) == c[2], 'scrub: ' .. c[1] .. ' -> ' .. scrub(c[1])) end
+end
 
 -- a target past the game's update range (Windower still lists it, its distance frozen): no number, as on Ashita
 game.logged_in, game.target = true, 300

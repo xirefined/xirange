@@ -133,8 +133,10 @@ windower.register_event('addon command', function (...)
         local f = io.open(host.config_dir() .. '/report.txt', 'w');
         if (f == nil) then say('Could not write data\\report.txt.'); return; end
         f:write(('xirange %s on Windower 4\n'):format(_addon.version));
-        A.status(function (l) f:write(l, '\n'); end, true, why_line);
-        for _, e in ipairs(S.entries('windower')) do f:write(('setting %s = %s\n'):format(e.key, S.show(e, S.get(s, e)))); end
+        -- (every line with its paths cut to file names: a caught error starts with its file's, and a DLL that did not
+        -- load is named by its path; either can hold the Windows user's name)
+        A.status(function (l) f:write(xapp.scrub(l), '\n'); end, true, why_line);
+        for _, e in ipairs(S.entries('windower')) do f:write(xapp.scrub(('setting %s = %s'):format(e.key, S.show(e, S.get(s, e)))), '\n'); end
         f:close();
         say('What a bug report needs is in Windower\\addons\\xirange\\data\\report.txt (no names in it). Attach it to the issue.');
     elseif (not A.command(c, v, rest)) then

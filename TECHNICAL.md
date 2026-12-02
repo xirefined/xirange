@@ -34,7 +34,8 @@ what it does and how to install it, see [README.md](README.md).
 - `addon/xirange/xireport.lua`: the suite's bug report, `/xr report` (the same file in every suite addon, with
   `tests/test_xireport.lua`; copied unchanged from xihdui, edit it there). Paths, the Windows user name and your
   character's name are taken out of every line; xirange leaves the target's name and id out itself.
-- `windower/xirange/xirange.lua`: Windower's entry (events, commands, its settings file).
+- `windower/xirange/xirange.lua`: Windower's entry (events, commands, its settings file). Its `//xr report` writes
+  each line through `xr_app.scrub` (plain Lua 5.1: xireport.lua needs ffi), which cuts every path to its file's name.
 - `windower/xirange/xr_host_windower.lua`: the game as Windower gives it.
 - `windower/xirange/xr_draw_windower.lua`: drawing on Windower (its images and texts libraries).
 - `windower/MANIFEST`: the files the Windower zip and install take (the shared ones from `addon/xirange/`).
