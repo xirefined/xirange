@@ -153,14 +153,15 @@ DistancePlus is the feature match on Windower, and xirange credits it for the ra
 - **No distance in the Target window:** load xihdui, turn on its "Distance in the Target window", and keep xirange's
   `by_xihdui` on. Without them, xirange shows the number on screen itself.
 - **Windower: `//xr status` says "xirange's DLL did not load":** `xirange-<version>-windower.dll` must be in
-  `addons\xirange`, beside `xirange.lua`. Extract the whole zip again; an antivirus may have held the DLL back. Without
+  `addons\xirange`, beside `xirange.lua`. Extract the whole zip into your Windower folder again; an antivirus may have
+  held the DLL back. Without
   it, xirange still shows its own number, but not in xihdui's Target window.
 - **Ashita: no distance at all, even with a target selected:** update Ashita. Copies from before 11 November 2026 read
   the target from the wrong place after that month's game update.
 - **The number is in a plain font, not the game's letters:** xirange couldn't read them from your game's files.
   `/xr status` says why.
 - **To report a problem:** type `/xr report`, open a [new issue](https://github.com/xirefined/xirange/issues/new/choose)
-  and paste it. On Windower, attach `addons\xirange\data\report.txt` instead. On Ashita the report holds the
+  and paste it: on Ashita it's on the clipboard. On Windower, attach `addons\xirange\data\report.txt` instead. On Ashita the report holds the
   versions, your graphics setup and xirange's state; on Windower, xirange's version, its state and its settings. Neither
   holds paths or names (not even your target's).
 
