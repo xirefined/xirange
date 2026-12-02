@@ -170,7 +170,7 @@ HD files yet, is freed at its unload, see Invariants). Every
   changes. First placed (when the settings have no place yet, a new character's too) right of the middle, a third of
   the way down.
 - **Ability list**: abilities 0x200-0x5FF of Ashita's resources that you have (`HasAbility`, `HasPetCommand`) and
-  that act on a target (not on yourself alone), read 2 s after a job change (the game sends the new job's abilities a
+  that act on a target (none that can be used on yourself, even if it can be used on others too), read 2 s after a job change (the game sends the new job's abilities a
   little after the job) and again when your pet comes or goes (if reading fails, again 5 s later). Each one's range is `GetAbilityRange` (the game's own
   table); in reach when the distance is under that range plus both sizes.
 - **Calibration log**: action packets (0x28) of yours with category 2 (a ranged attack finished): the first target's

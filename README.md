@@ -9,7 +9,8 @@ version
 
 ## What you get
 
-- **The distance to your target**, to a hundredth of a yalm, counting your size and the target's as the game does.
+- **The distance to your target**, centre to centre, to a hundredth of a yalm. The colours count both your sizes,
+  as the game does.
 - **Ranged colours** for bow, crossbow and gun: blue where your shots strike true, green where they hit squarely,
   yellow in range, white out of range.
 - **Magic and ninjutsu colours:** green while you're in casting range.
@@ -39,8 +40,8 @@ version
 2. Extract it into your Ashita folder, the one with `ashita-cli.exe` in it (on HorizonXI: `HorizonXI\Game`). The files
    land in `addons\xirange`.
 3. In game, type `/addon load xirange`.
-4. Check it works: target something. The distance shows top right (in the Target window with xihdui), and
-   `/xr status` says what xirange sees.
+4. Check it works: target something. The distance shows right of the middle of the screen, a third of the way down
+   (in the Target window with xihdui), and `/xr status` says what xirange sees.
 
 Optional: to load it every time, add `/addon load xirange` to your Ashita script. That's the `.txt` file in Ashita's
 `scripts` folder that your launcher profile runs (often `default.txt`). To load the whole suite, see
@@ -51,8 +52,8 @@ Optional: to load it every time, add `/addon load xirange` to your Ashita script
 1. Download `xirange-<version>-windower.zip` from [Releases](https://github.com/xirefined/xirange/releases).
 2. Extract it into your Windower folder, the one with `Windower.exe` in it. The files land in `addons\xirange`.
 3. In game, type `//lua load xirange`.
-4. Check it works: target something. The distance shows top right (in the Target window with xihdui), and
-   `//xr status` says what xirange sees.
+4. Check it works: target something. The distance shows top right, where DistancePlus puts its own (in the Target
+   window with xihdui), and `//xr status` says what xirange sees.
 
 Optional: to load it every time, add `lua load xirange` to `Windower\scripts\init.txt`.
 
@@ -88,7 +89,8 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 - **How to change them:** on Ashita, `/xr` opens the settings window, with a tooltip on every setting. On Windower,
   `//xr list` shows every setting, and `//xr set <name> <value>` changes one (`//xr set ov_size 2`,
   `//xr set font Segoe UI`).
-- **Where the number goes:** it starts top right, where DistancePlus puts its own. Drag it anywhere (on Ashita, while
+- **Where the number goes:** on Ashita it starts right of the middle, a third of the way down. On Windower, top
+  right, where DistancePlus puts its own. Drag it anywhere (on Ashita, while
   the settings window is open).
 
 | Setting | Default |
@@ -158,8 +160,9 @@ DistancePlus is the feature match on Windower, and xirange credits it for the ra
 - **The number is in a plain font, not the game's letters:** xirange couldn't read them from your game's files.
   `/xr status` says why.
 - **To report a problem:** type `/xr report`, open a [new issue](https://github.com/xirefined/xirange/issues/new/choose)
-  and paste it. On Windower, attach `addons\xirange\data\report.txt` instead. The report holds the versions, your
-  graphics setup and xirange's state, and no paths or names (not even your target's).
+  and paste it. On Windower, attach `addons\xirange\data\report.txt` instead. On Ashita the report holds the
+  versions, your graphics setup and xirange's state; on Windower, xirange's version, its state and its settings. Neither
+  holds paths or names (not even your target's).
 
 ## Uninstall
 

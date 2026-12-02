@@ -77,7 +77,7 @@ function H.gear()
     return rw and rw.Skill or 0, ammo and ammo.Name and ammo.Name[1] or nil, id;
 end
 
--- Your abilities that act on a target (not on yourself alone): job abilities, pet commands, Blood Pacts, Steps.
+-- Your abilities that act on a target (none that can be used on yourself, even if it can be used on others too): job abilities, pet commands, Blood Pacts, Steps.
 -- Their ranges are the game's own (Ashita's resource manager reads them from the game's tables).
 function H.abilities()
     local p, res = mm():GetPlayer(), AshitaCore:GetResourceManager();

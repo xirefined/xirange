@@ -92,7 +92,7 @@ function H.gear()
     return rw and rw.skill or 0, ammo and ammo.en or nil, id;
 end
 
--- Your abilities that act on a target (not on yourself alone), as DistancePlus lists them on Windower: job abilities,
+-- Your abilities that act on a target (none that can be used on yourself, even if it can be used on others too), as DistancePlus lists them on Windower: job abilities,
 -- pet commands, Blood Pacts, monster abilities, Steps (not Flourishes II). Windower's resources give a range as a
 -- step, not yalms: DistancePlus's table turns each step into yalms (DistancePlus 1.3.0.11, Sammeh, BSD licence).
 local TYPES = { JobAbility = true, PetCommand = true, BloodPactRage = true, BloodPactWard = true, Monster = true, Step = true };
