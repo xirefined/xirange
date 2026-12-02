@@ -401,6 +401,13 @@ frame(); frame()
 local w = native.writes[#native.writes]
 check(native.asked ~= nil and native.asked:find('xirange-' .. _addon.version .. '-windower.dll', 1, true) ~= nil, 'its DLL, by version (' .. tostring(native.asked) .. ')')
 check(w ~= nil and w.i == 300 and w.t:match('^5%.00') ~= nil and w.f == 1, 'the shared block: the target, its text, "Controlled by xihdui" (got ' .. tostring(w and w.t) .. ')')
+-- choosing a sub-target: its distance (as on Ashita), the target's again once chosen
+game.sub_target = 1800; frame()
+w = native.writes[#native.writes]
+check(w.i == 1800 and w.t:match('^3%.00') ~= nil, 'choosing a sub-target: its distance (got ' .. tostring(w.i) .. ', ' .. tostring(w.t) .. ')')
+game.sub_target = 0; frame()
+w = native.writes[#native.writes]
+check(w.i == 300, 'done choosing: the target\'s again')
 check(font.shown or shown_imgs() > 0, 'xihdui loaded, not showing it: xirange\'s own number')
 native.on, native.row = 1, 1; frame(); frame()
 check(shown_imgs() == 0 and not font.shown, 'xihdui showing it in its Target window: none of xirange\'s own')

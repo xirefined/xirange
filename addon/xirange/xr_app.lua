@@ -7,7 +7,7 @@
 * host: name ('ashita' or 'windower'); version (this build's: the entry's, which the installer stamps);
 * say(msg); save(); clock() (seconds); config_dir() (made); player() (job, sub,
 * level; nil when not in); me() (your index, 0 when none); zone(); my_id() (your server id); target() (the target's
-* index as the loader gives it, the sub-target's while choosing one); valid(i) (an entity there, inside the game's
+* index; the sub-target's while you choose one, on both loaders: what you are about to use); valid(i) (an entity there, inside the game's
 * table); ent(i) ({ dist, size, server, hpp, flags, claim, up }: up is the height, larger is higher; flags as
 * the game's spawn flags, 0x10 a monster, 0x01 a player); ent_name(i); pet(me) (its index, 0); party() ({ index = true },
 * { server ids }); gear() (the ranged weapon's skill, the ammunition's name, the weapon's item id); abilities() ({ name,

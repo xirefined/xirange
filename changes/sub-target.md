@@ -1,0 +1,1 @@
+- While you pick a sub-target (a cure on `<stpc>`, say), Ashita now shows the sub-target's distance, as Windower does: the one you're about to use. Before, Ashita showed your main target's.

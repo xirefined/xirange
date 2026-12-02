@@ -39,11 +39,20 @@ function H.zone() return mm():GetParty():GetMemberZone(0); end
 function H.my_id() return mm():GetParty():GetMemberServerId(0); end
 function H.pet(me) return ent():GetPetTargetIndex(me); end
 
--- the target: the main one (index 1 while choosing a sub-target, else 0)
+--[[ The target: the sub-target while you choose one (a spell on <stpc>, say), else the target. The sub-target is what
+* you are about to use, and Windower's get_mob_by_target('st') gives it too: both loaders show the same number.
+* While choosing, Ashita has two indexes; which slot holds which is not yet seen in the game (the community's
+* reading: the sub-target in 0, the main target moved to 1). So neither slot is assumed: the sub-target is the one
+* that is not the main target as it was before choosing began. The cursor on the main target itself: that one. --]]
+local main = 0;                                     -- (the target as last seen with no sub-target being chosen)
 function H.target()
     local t = tgt();
-    if (t:GetIsSubTargetActive() ~= 0 and t:GetTargetIndex(1) ~= 0) then return t:GetTargetIndex(1); end
-    return t:GetTargetIndex(0);
+    local a = t:GetTargetIndex(0);
+    if (t:GetIsSubTargetActive() == 0) then main = a; return a; end
+    local b = t:GetTargetIndex(1);
+    if (a ~= 0 and a ~= main) then return a; end
+    if (b ~= 0 and b ~= main) then return b; end
+    return (a == main or b == main) and main or 0;
 end
 function H.raw_target()
     local t = mm():GetTarget();

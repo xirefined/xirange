@@ -132,8 +132,10 @@ workflows.
   first), 2 interface units round their cells, black at `ov_bg_opacity`; for the system font, the font's own
   background. Only behind xirange's own number: xihdui's Target window has its own.
 
-- Each frame xirange reads your target (Ashita's target manager: the main target, index 1 while choosing a
-  sub-target, else index 0), its distance (the entity's distance, squared, centre to centre: its square root is
+- Each frame xirange reads your target, or the sub-target while you choose one (what you are about to use; both
+  loaders the same). Windower: `get_mob_by_target('st')`, else `'t'`. Ashita: its target manager's index 0, and while
+  a sub-target is chosen, of its two indexes the one that isn't the target as it was before choosing began (which
+  slot holds which is not yet seen in the game, so neither is assumed). Then its distance (the entity's distance, squared, centre to centre: its square root is
   shown), both model sizes (the entity's `ModelHitboxSize`), the height between you (the entities' Z), your job and pet.
 - The colour comes from the mode (see the rules below); the mode from your main job, checked again on every job change.
   A main job with no mode of its own takes its support job's (DistancePlus reads only the main job).
@@ -226,6 +228,12 @@ the defaults. After shots from a range of distances with each weapon,
 settings window (Ranged tab).
 
 ## Open questions (to check in game)
+
+- **Ashita's two target indexes while you choose a sub-target**: which holds the sub-target and which the main
+  target is not yet seen (the community's reading: the sub-target in 0, the main target moved to 1). xirange takes the
+  one that isn't the target from before choosing, so it is right either way. To check: with a monster targeted, start
+  a cure on `<stpc>` and move the cursor over party members at different distances; the number should follow the
+  cursor, on both loaders, and `/xr status all`'s indexes line shows both slots.
 
 - **Where the game drops a target by itself**: no public source found. Walk away from a target until the game lets
   it go, a few times; `/xr status` lists the distances (the largest first).

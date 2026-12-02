@@ -10,7 +10,8 @@ version
 ## What you get
 
 - **The distance to your target**, centre to centre, to a hundredth of a yalm. The colours count both your sizes,
-  as the game does.
+  as the game does. While you pick a sub-target (a cure on `<stpc>`, say), it's the distance to the one under the
+  cursor, the one you're about to use.
 - **Ranged colours** for bow, crossbow and gun: blue where your shots strike true, green where they hit squarely,
   yellow in range, white out of range.
 - **Magic and ninjutsu colours:** green while you're in casting range.
@@ -22,7 +23,8 @@ version
   enough to dodge a ground attack.
 - **Readable anywhere.** The number goes wherever you drag it, in the game's letters or a font you choose, on a black
   box so it reads over bright ground (the box can be turned off).
-- **In the Target window with xihdui:** the distance sits under your target's name.
+- **In the Target window with xihdui:** the distance sits under your target's name (while you pick a sub-target, the
+  sub-target's distance shows there too).
 
 ## Requirements
 

@@ -99,7 +99,7 @@ local entity = {
     GetHPPercent = function (_, i) return game.hpp[i] or 0 end,
     GetLocalPositionZ = function (_, i) return game.z[i] or 0 end,
 }
-function GetEntity(i) return (i == 1 or i == game.target or i == game.pet or i == 300 or i == 1800) and {} or nil end
+function GetEntity(i) return (i == 1 or i == game.target or i == game.pet or i == 300 or i == 400 or i == 1800) and {} or nil end
 local abilities = {
     [0x200] = { Id = 0x200, Name = { 'Provoke' }, Targets = 0x20, Range = 9 },
     [0x210] = { Id = 0x210, Name = { 'Berserk' }, Targets = 1, Range = 0 },          -- (self only: left out)
@@ -115,7 +115,7 @@ AshitaCore = {
             HasPetCommand = function () return false end } end,
         GetEntity = function () return entity end,
         GetTarget = function () return { GetIsSubTargetActive = function () return game.sub_active end,
-            GetTargetIndex = function (_, k) return k == 0 and game.target or 0 end } end,
+            GetTargetIndex = function (_, k) if game.slots then return game.slots[k] or 0 end return k == 0 and game.target or 0 end } end,
         GetInventory = function () return { GetEquippedItem = function () return nil end } end,
     } end,
     GetResourceManager = function () return {
@@ -411,6 +411,31 @@ do
     game.flags[300] = 0x02; texts = {}; later()
     check(texts.Provoke ~= nil and texts.Provoke[1] > 0.9 and texts.Provoke[2] > 0.9 and texts.Provoke[3] > 0.9, 'Provoke on an NPC: white')
     game.flags[300] = nil
+end
+
+-- choosing a sub-target (a cure on <stpc>, the cursor on a party member 10 yalms off, your target a monster 5 off):
+-- the sub-target's distance, as on Windower, whichever of Ashita's two slots holds it (not yet seen in the game)
+do
+    game.dist[400] = 100.0
+    game.target, game.sub_active, game.slots = 300, 0, nil; frame()
+    game.sub_active = 1
+    for _, sl in ipairs({ { [0] = 400, [1] = 300 }, { [0] = 300, [1] = 400 } }) do
+        game.slots = sl; frame()
+        check(shared.t.index == 400 and math.abs(shared.t.dist - 10) < 1e-9, ('choosing a sub-target: its distance, slots %d and %d (got %d, %s)'):format(sl[0], sl[1], shared.t.index, shared.t.text))
+    end
+    game.slots = { [0] = 300, [1] = 300 }; frame()
+    check(shared.t.index == 300, 'the cursor on the target itself: the target (got ' .. shared.t.index .. ')')
+    game.slots = { [0] = 300, [1] = 0 }; frame()
+    check(shared.t.index == 300, '... with one slot empty (got ' .. shared.t.index .. ')')
+    -- no target before choosing: the one under the cursor
+    game.sub_active, game.slots, game.target = 0, nil, 0; frame()
+    game.sub_active, game.slots = 1, { [0] = 0, [1] = 400 }; frame()
+    check(shared.t.index == 400, 'no target, choosing a sub-target: its distance (got ' .. shared.t.index .. ')')
+    game.sub_active, game.slots = 1, { [0] = 0, [1] = 0 }; frame()
+    check(shared.t.index == 0, 'choosing, nothing under the cursor: none (got ' .. shared.t.index .. ')')
+    game.sub_active, game.slots, game.target = 0, nil, 300; frame()
+    check(shared.t.index == 300, 'done choosing: the target again')
+    game.target = 0; frame()
 end
 
 -- what a frame asks of the game: the target, not your job, party and pet (those 4 times a second)
