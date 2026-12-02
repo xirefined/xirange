@@ -1,0 +1,4 @@
+- Shorter messages in the chat log. Loading says one line, `0.4.0 on. /xr for settings.` (Windower: `//xr list for settings.`), and one more only when something is wrong.
+- `/xr status` is short: the build line, your target and its distance, where the number shows, and anything that isn't working. `/xr status all` (Windower: `//xr status all`) adds everything a bug report needs, the lines `/xr status` used to show; `/xr report` holds all of it.
+- `/xr help` (and an unknown command) says the main commands in one line, and where every one is. On Windower, xirange says so at load when its DLL couldn't be loaded.
+- By xirefined: the addon's author on Ashita and Windower.

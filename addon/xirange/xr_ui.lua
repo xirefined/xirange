@@ -25,7 +25,9 @@ local W = 210;                                    -- (sliders' width, at ImGui's
 -- n pixels at ImGui's own font size (13), on ImGui's scale now (another addon may scale it all, imguiscale's 2.5 say)
 local function px(n) local fs = imgui.GetFontSize(); return n * (type(fs) == 'number' and fs > 0 and fs / 13 or 1); end
 local function head(name) imgui.Spacing(); imgui.TextColored(HEAD, name); imgui.Separator(); imgui.Spacing(); end
-local function note(t) imgui.PushTextWrapPos(0); imgui.TextDisabled(t); imgui.PopTextWrapPos(); end
+-- (ImGui's Text calls read their text as a printf format: a % in it, an error's say, doubled)
+local function pct(t) return (tostring(t):gsub('%%', '%%%%')); end
+local function note(t) imgui.PushTextWrapPos(0); imgui.TextDisabled(pct(t)); imgui.PopTextWrapPos(); end
 local function check(label, v, t) local c = { v == true }; local ch = imgui.Checkbox(label, c); tip(t); return ch, c[1]; end
 -- sliders: changed (applied at once), the value, and done (let go after a change: saved then, not each frame)
 local function fslider(label, v, lo, hi, fmt, t)
@@ -142,7 +144,7 @@ local function tab_more(env, s)
     if (s.show_abilities) then
         head('Abilities and their reach');
         if (#env.st.abilities == 0) then note('None yet (read a moment after a job change).'); end
-        for _, a in ipairs(env.st.abilities) do imgui.Text(('%-24s %5.1f'):fmt(a.name, a.range)); end
+        for _, a in ipairs(env.st.abilities) do imgui.Text(('%-24s %5.1f'):fmt(pct(a.name), a.range)); end
     end
 end
 
@@ -181,7 +183,7 @@ local function tab_status(env)
     head('Now');
     imgui.Text(('Mode: %s'):fmt(env.core.MODE_NAMES[st.mode] or st.mode));
     if (st.t ~= 0) then
-        imgui.Text(('Target: %s'):fmt(st.t_name or '?'));
+        imgui.Text(('Target: %s'):fmt(pct(st.t_name or '?')));
         imgui.Text(('Distance: %.4f'):fmt(st.d));
         imgui.Text(('Sizes: you %.2f, target %.2f'):fmt(st.my_size or 0, st.t_size or 0));
         imgui.Text(('Height: %+.2f'):fmt(st.dh or 0));

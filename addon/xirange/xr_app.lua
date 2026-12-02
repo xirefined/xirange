@@ -62,6 +62,7 @@ function app.new(host, s)
                  drops = {}, last_t = 0, last_d = 0 };
     A.st = st;
     local say = function (m) host.say(m); end
+    local CMD = host.name == 'windower' and '//xr' or '/xr';   -- (the command as you type it there, in what xirange says)
     local hd = host.hd or { names = {}, showing = function () return false; end, controls = function () return nil; end };
     A.hd = hd;
 
@@ -272,14 +273,24 @@ function app.new(host, s)
         return #hd.names > 0 and 'On screen (xihdui not showing it: its setting off, or unloaded).' or 'On screen (xihdui not found).';
     end
 
-    -- (out: where each line goes, the chat by default; private: the target's name left out, for /xr report)
     -- (the loader's load event: when this build started, for /xr status)
     function A.load() st.loaded_at = os.date('%H:%M:%S'); end
 
-    function A.status(out, private, extra)
+    --[[ /xr status: the build line, then at most 5 short lines a player needs (the target and its distance, where the
+    * number shows, what isn't working); with all (/xr status all, and the report) the rest after them, for a bug
+    * report: sizes, claim, indexes, the abilities, targets let go. out: where each line goes, the chat by default;
+    * private: the target's name and id left out (the report); extra(say, all): the loader's own lines, its short
+    * ones without all, its details with all. --]]
+    function A.status(out, private, extra, all)
         local say = out or say;
         -- (the build running, and since when: a picture or video of a fix is of the build that has it)
         say(('xirange %s running, loaded at %s.'):format(tostring(host.version or '?'), st.loaded_at or '?'));
+        if (st.t ~= 0) then say(private and ('Target: %.2f yalms.'):format(st.d) or ('Target: %s, %.2f yalms.'):format(st.t_name or '?', st.d));
+        else say('No target.'); end
+        say(A.where());
+        if (extra) then extra(say, false); end
+        if (st.err ~= nil) then say(("Couldn't update the number: an error each frame. %s status all says which."):format(CMD)); end
+        if (not all) then return; end
         say(('mode %s (%s), job %d/%d, your size %.2f.'):format(st.mode, A.s.mode, st.job, st.sub, st.my_size or 0));
         if (st.t ~= 0) then
             say(('target%s: %.4f yalms, size %.2f, height %s%s.'):format(private and '' or (' ' .. (st.t_name or '?')), st.d, st.t_size or 0, core.height_text(st.dh or 0),
@@ -295,7 +306,7 @@ function app.new(host, s)
         say(('indexes: you %s, pet %s, target %s; %s%s.'):format(tostring(st.raw_me), tostring(st.raw_pet), tostring(st.raw_t), tostring(raw),
             st.bad_t ~= nil and ('; last outside the table: %s'):format(tostring(st.bad_t)) or ''));
         if (st.err ~= nil) then say(('last error: %s'):format((tostring(st.err):gsub('^.*[\\/]', '')))); end
-        if (extra) then extra(say); end
+        if (extra) then extra(say, true); end
         say(('%d %s on the list.'):format(#st.abilities, #st.abilities == 1 and 'ability' or 'abilities'));
         if (#st.drops > 0) then
             local d = {};
@@ -338,7 +349,7 @@ function app.new(host, s)
             if (group ~= nil) then
                 local ok = false;
                 for _, g in ipairs(S.GROUPS) do if (g == group) then ok = true; end end
-                if (not ok) then say(('/xr list takes a group: %s (or nothing, for all).'):format(table.concat(S.GROUPS, ', '))); return; end
+                if (not ok) then say(('%s list takes a group: %s, or nothing for all.'):format(CMD, table.concat(S.GROUPS, ', '))); return; end
             end
             for _, g in ipairs(S.GROUPS) do
                 if (group == nil or group == g) then
@@ -350,7 +361,7 @@ function app.new(host, s)
                     end
                 end
             end
-            say('/xr set <name> <value> sets one; /xr get <name> says what it does and takes.');
+            say(('%s set <name> <value> sets one; %s get <name> says what it does and takes.'):format(CMD, CMD));
             return;
         end
         if (c == 'reset' and key == 'all') then        -- (every setting back to its default)
@@ -363,8 +374,8 @@ function app.new(host, s)
         end
         local e = S.find(key, host.name);
         if (e == nil) then
-            say(key == nil and ('/xr %s takes a setting\'s name (/xr list shows them).'):format(c)
-                or ('No setting named %s (/xr list shows them).'):format(key));
+            say(key == nil and ('%s %s takes a setting\'s name. %s list shows them.'):format(CMD, c, CMD)
+                or ('No setting named %s. %s list shows them.'):format(key, CMD));
             return;
         end
         if (c == 'get') then
@@ -385,13 +396,13 @@ function app.new(host, s)
     --[[ /xr <c> <v> (lower case; rest: what follows c as typed, for a name with spaces). Returns false for one it
     * does not know (the loader then says the list). --]]
     function A.command(c, v, rest)
-        if (c == 'status') then A.status();
+        if (c == 'status') then A.status(nil, false, nil, v == 'all');
         elseif (c == 'set' or c == 'get' or c == 'list' or c == 'reset') then
             local key, val = (rest or ''):match('^(%S*)%s*(.-)%s*$');
             settings_cmd(c, key ~= '' and key:lower() or nil, val ~= '' and val or nil);
         elseif (c == 'mode') then
             if (v ~= nil and core.MODE_NAMES[v]) then set_mode(v);
-            else say(('Colours: %s. /xr mode takes %s.'):format(mode_now(), MODES)); end
+            else say(('Colours: %s. %s mode takes %s.'):format(mode_now(), CMD, MODES)); end
         elseif (core.MODE_NAMES[c]) then set_mode(c);
         elseif (c == 'pet') then switch('show_pet', "Pet's distance", v);
         elseif (c == 'height') then switch('show_height', 'Height', v);
@@ -399,7 +410,7 @@ function app.new(host, s)
         elseif (c == 'decimals') then
             local n = tonumber(v);
             if (n ~= nil and n == math.floor(n) and n >= 0 and n <= 12) then set_decimals(n);
-            else say(('Digits after the point: %d. /xr decimals takes a whole number from 0 to 12.'):format(A.s.decimals)); end
+            else say(('Digits after the point: %d. %s decimals takes a whole number from 0 to 12.'):format(A.s.decimals, CMD)); end
         elseif (c == 'maxdecimal') then set_decimals(A.s.decimals == 12 and 2 or 12);
         elseif (c == 'learn') then A.learn();
         else return false; end

@@ -139,7 +139,11 @@ check(#prims == 0 and font_obj == nil, 'load: no font or primitives made (anothe
 frame()
 check(not have_game or #prims > 0, 'the game\'s letters read from the game\'s files: primitives made at the first frame')
 local s = package.loaded.settings
-check(have_game or table.concat(said, '\n'):find('could not be read') ~= nil, 'no game files: said so, the system font stands in')
+check(have_game or table.concat(said, '\n'):find("Couldn't read the game's letters", 1, true) ~= nil, 'no game files: said so, the system font stands in')
+-- the load: one line (the build, on, where the settings are), a second only for something wrong
+check(said[1] == ('%s on. /xr for settings.'):format(addon.version), 'load: one short line (' .. tostring(said[1]) .. ')')
+check(#said == (have_game and 1 or 2), 'load: nothing more unless something is wrong (' .. #said .. ' lines)')
+check(addon.author == 'xirefined', 'by xirefined')
 check(s ~= nil and on_settings ~= nil, 'settings: a callback registered')
 -- (the overlay placed on first load; a new character's settings, at 0, 0, placed as well)
 local placed = {}
@@ -237,11 +241,27 @@ env_s.by_xihdui, env_s.ov_font = true, 'game'
 frame(2100)
 said = {}
 events.command({ command = '/xr status', blocked = false })
-local all = table.concat(said, '\n')
-check(all:find('2 abilities') ~= nil, 'ability list: Provoke and Quick Draw, not Berserk (self)')
-check(all:find('Olden Treant: 5.0000') ~= nil, 'status: the target and its distance')
 check(said[1] == ('xirange %s running, loaded at 10:41:07.'):format(addon.version),
       'status: starts with the build running and when it loaded (' .. tostring(said[1]) .. ')')
+-- /xr status: short, for a player (at most 6 lines with the first): the target and its distance, where it shows
+check(#said <= 6 and said[2] == 'Target: Olden Treant, 5.00 yalms.' and said[3] == 'In the Target window, drawn by xihdui.',
+      'status: the target, its distance and where it shows, short (' .. table.concat(said, ' | ') .. ')')
+local long = 0
+for _, l in ipairs(said) do if #l > long then long = #l end end
+check(long <= 110, 'status: short lines (longest ' .. long .. ')')
+check(not table.concat(said, '\n'):find('indexes', 1, true) and not table.concat(said, '\n'):find('abilit', 1, true),
+      'status: no indexes or ability count without all')
+-- /xr status all: the rest, as before, after it
+said = {}
+events.command({ command = '/xr status all', blocked = false })
+local all = table.concat(said, '\n')
+check(said[2] == 'Target: Olden Treant, 5.00 yalms.', 'status all: the short lines first')
+check(all:find('2 abilities') ~= nil, 'ability list: Provoke and Quick Draw, not Berserk (self)')
+check(all:find('Olden Treant: 5.0000') ~= nil and all:find('indexes: you 1', 1, true) ~= nil and all:find('mode gun (auto)', 1, true) ~= nil,
+      'status all: the target\'s sizes, the indexes, the mode')
+said = {}
+events.command({ command = '/xr status x', blocked = false })
+check(#said == 1 and said[1]:find('takes all', 1, true), '/xr status x: says what it takes (' .. tostring(said[1]) .. ')')
 
 -- a ranged hit of yours: logged with its message and distance
 local function pack(fields)
@@ -329,13 +349,13 @@ frame()
 game.target = 0
 frame()
 said = {}
-events.command({ command = '/xr status', blocked = false })
+events.command({ command = '/xr status all', blocked = false })
 check(table.concat(said, '\n'):find('let go at %(largest first%): 5%.00') ~= nil, 'a target let go: its distance noted')
 -- not noted: one that died, one whose index went to another entity, one in a zone left behind
 local function let_go(change)
     game.target = 300; frame(); change(); game.target = 0; frame()
     game.hpp[300], game.sid[300], game.zone = 100, nil, 102
-    said = {}; events.command({ command = '/xr status', blocked = false })
+    said = {}; events.command({ command = '/xr status all', blocked = false })
     return select(2, table.concat(said, '\n'):gsub('5%.00', ''))
 end
 check(let_go(function () game.hpp[300] = 0 end) == 1, 'a target that died: not noted')
@@ -355,9 +375,17 @@ os.remove(rp); os.remove(addon.path .. '/report.txt')
 check(rtext:find('^xirange ') ~= nil and table.concat(said, '\n'):find('issues', 1, true) ~= nil, '/xr report: written, and said where to paste it')
 check(rtext:find('target: ', 1, true) ~= nil and rtext:find('Treant', 1, true) == nil and rtext:find('server id', 1, true) == nil
       and rtext:find('setting decimals = ', 1, true) ~= nil, '... the status and settings in it, not the target\'s name or id')
+check(rtext:find('Target: 5.00 yalms.', 1, true) ~= nil and rtext:find('indexes: ', 1, true) ~= nil and rtext:find(' on the list.', 1, true) ~= nil,
+      '... all of the status: the short lines and the rest')
 said = {}; events.command({ command = '/xr status', blocked = false })
 check(table.concat(said, '\n'):find('Treant', 1, true) ~= nil, '/xr status still names the target')
 game.target = 0; frame()
+
+-- help, and an unknown word: one line of the main commands and where every one is
+said = {}; events.command({ command = '/xr help', blocked = false })
+check(#said == 1 and said[1]:find('status', 1, true) and said[1]:find("README's Commands", 1, true), '/xr help: one line (' .. tostring(said[1]) .. ')')
+said = {}; events.command({ command = '/xr bogus', blocked = false })
+check(#said == 1 and said[1]:find('No command bogus.', 1, true) and said[1]:find("README's Commands", 1, true), '/xr bogus: said so, with the help (' .. tostring(said[1]) .. ')')
 
 -- the update check (xiupdate): its command answered, the switch kept; no network in a test (it is off)
 said = {}
@@ -416,6 +444,7 @@ end
 -- choosing a sub-target (a cure on <stpc>, the cursor on a party member 10 yalms off, your target a monster 5 off):
 -- the sub-target's distance, as on Windower, whichever of Ashita's two slots holds it (not yet seen in the game)
 do
+    local was = game.target
     game.dist[400] = 100.0
     game.target, game.sub_active, game.slots = 300, 0, nil; frame()
     game.sub_active = 1
@@ -435,7 +464,7 @@ do
     check(shared.t.index == 0, 'choosing, nothing under the cursor: none (got ' .. shared.t.index .. ')')
     game.sub_active, game.slots, game.target = 0, nil, 300; frame()
     check(shared.t.index == 300, 'done choosing: the target again')
-    game.target = 0; frame()
+    game.target = was; frame()
 end
 
 -- what a frame asks of the game: the target, not your job, party and pet (those 4 times a second)
@@ -502,6 +531,24 @@ if have_game then
     events.command({ command = '/xr set ov_bg on', blocked = false })
     events.command({ command = '/xr set by_xihdui on', blocked = false }); frame()
     check(not b.visible, 'xihdui showing it in the Target window: no box')
+end
+
+-- an error each frame: /xr status says so in a line, status all says which; the Status tab shows it with its %
+-- doubled (ImGui reads its text as a printf format)
+do
+    local dist = entity.GetDistance
+    entity.GetDistance = function () error('50% of nothing', 0) end
+    game.target = 300
+    package.loaded.xr_ui.open[1] = true; notes = {}; frame()
+    local shown = false
+    for _, t in ipairs(notes) do if t:find('50%% of nothing', 1, true) then shown = true end end
+    check(shown, 'the Status tab: an error\'s % doubled for ImGui')
+    said = {}; events.command({ command = '/xr status', blocked = false })
+    check(#said <= 6 and table.concat(said, '\n'):find("Couldn't update the number", 1, true) and not table.concat(said, '\n'):find('50%', 1, true),
+          '/xr status: an error each frame said in a plain line (' .. table.concat(said, ' | ') .. ')')
+    said = {}; events.command({ command = '/xr status all', blocked = false })
+    check(table.concat(said, '\n'):find('last error: 50% of nothing', 1, true), '/xr status all: which error')
+    entity.GetDistance = dist; package.loaded.xr_ui.open[1] = false; frame()
 end
 
 check(made_off == 0, 'fonts and primitives made only on the drawing thread (got ' .. made_off .. ' made off it)')

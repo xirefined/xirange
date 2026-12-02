@@ -92,7 +92,7 @@ workflows.
 ## How it works
 
 - **Two loaders, one addon.** The addon itself is `xr_app.lua`, the same on Ashita v4 and Windower 4: what is known
-  each frame, the colour, who draws it, the panel's lines, `/xr status`, the calibration log, the commands. It reads
+  each frame, the colour, who draws it, the panel's lines, `/xr status` (a few short lines; `all`: the rest, and the report), the calibration log, the commands. It reads
   the game through a host: `xr_host_ashita.lua` (Ashita's managers) or `xr_host_windower.lua` (Windower's mobs and
   resources), which give it the same plain numbers (distances in yalms, sizes, the height with larger higher, spawn
   kinds as the game's flags, ability ranges in yalms and targets as the game's bits). Each loader's entry file
@@ -195,7 +195,7 @@ HD files yet, is freed at its unload, see Invariants). Every
   notes mirror it). Fields are only added at the end, size growing with them and version staying 1; moving,
   resizing or removing one bumps version. A reader checks magic, version 1, and that size covers what it reads.
 - **Targets let go**: when your target goes to none while the entity is still there (the same server id, HP above
-  0, you in the same zone), its last distance is kept (the last 20); `/xr status` lists the largest first.
+  0, you in the same zone), its last distance is kept (the last 20); `/xr status all` lists the largest first.
 
 ## Where the numbers come from
 
@@ -236,10 +236,10 @@ settings window (Ranged tab).
   cursor, on both loaders, and `/xr status all`'s indexes line shows both slots.
 
 - **Where the game drops a target by itself**: no public source found. Walk away from a target until the game lets
-  it go, a few times; `/xr status` lists the distances (the largest first).
+  it go, a few times; `/xr status all` lists the distances (the largest first).
 - **Model size**: Ashita's entity `ModelHitboxSize` is used, the size DistancePlus reads as Windower's `model_size`
   (xirange on Windower reads `model_size` itself).
-  (`ModelSize` can read -1.00 for every entity; the hitbox size reads 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status` shows both sizes.
+  (`ModelSize` can read -1.00 for every entity; the hitbox size reads 0.40 for a Mithra and 1.10 for a Wild Rabbit.) Not yet compared with retail. `/xr status all` shows both sizes.
 - **Calibrating on a private server**: LandSandBoat decides True Shot and Square Shot by its own rules (a bow's shot
   "hit squarely" at about 1.3 yalms there, inside DistancePlus's no-bonus range), so only retail hits say what the bands
   are. A shot logs the distance when the game reports it, so moving (or teleporting) while an arrow flies skews it.

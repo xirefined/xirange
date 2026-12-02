@@ -22,7 +22,7 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 2. Follow the style of the code around it (comment density, names, idiom). Comments say why.
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
    - **Facts about the game come from the game, never a guess:** offsets, sizes, ranges, how a value behaves (while
-     you move, turn, zone or change target). Read them from it (`/xr status`, the calibration log, a log of the value
+     you move, turn, zone or change target). Read them from it (`/xr status all`, the calibration log, a log of the value
      each frame on a private test server) before building on them, and say where each came from (TECHNICAL.md,
      "Where the numbers come from"). Not measurable yet? Say so and measure first; don't ship a guess as a fact.
    - **A picture or video of a fix is of the build that has it:** `/xr status` (`//xr status`) starts with the build
