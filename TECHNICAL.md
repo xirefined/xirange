@@ -272,7 +272,8 @@ second's files with another.
 
 `bash tools/ci.sh` runs what GitHub checks on every push and pull request (`.github/workflows/checks.yml`): the
 tests, Windower's DLL (`dll/build.sh [version]`: the addon's version unless given one) and that nothing that must not
-be shared was added; GitHub also runs `tools/xiver.py check`, and on a pull request `tools/xiver.py pr` (no version
+be shared was added (where git can't read the checkout, a worktree made on Windows run from WSL, it says it skipped
+that check, and on GitHub it fails); GitHub also runs `tools/xiver.py check`, and on a pull request `tools/xiver.py pr` (no version
 set, no CHANGELOG.md edit).
 
 Versions and releases (the rules are in CONTRIBUTING.md): the version in the repo is always the last release's, and a
