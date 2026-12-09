@@ -24,7 +24,9 @@ request; a reply within a week is normal. How the code works, and where each par
 
 ### Your first pull request
 
-1. Fork the repository on GitHub, clone your fork, and make a branch for your change.
+1. Fork the repository on GitHub, clone your fork, and make a branch for your change. Only the maintainer can push
+   to the repository itself, so changes come from a fork. For a small fix you can skip the clone: edit the file on
+   GitHub's website, and GitHub makes the fork for you and offers to open the pull request.
 2. Install the tools, in Linux or WSL (Ubuntu): `sudo apt install luajit gcc-mingw-w64-i686 python3`.
 3. Run the tests: `bash tests/run.sh` (or `bash tools/ci.sh`: the tests, Windower's DLL and the other checks GitHub
    runs). The ones that read the game's letters need the game's folder: copy `local.env.example` to
