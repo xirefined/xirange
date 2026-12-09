@@ -165,7 +165,6 @@ DistancePlus is the closest match on Windower, and xirange's ranges come from it
 | Nothing happens after loading it | The folder must be `addons\xirange`, not `addons\xirange\xirange` or `addons\xirange-main`. Move the files so `xirange.lua` is directly in `addons\xirange`. |
 | No distance in xihdui's Target window | Turn on xihdui's **Distance in the Target window** setting, and keep xirange's `by_xihdui` on. Without them, xirange shows the number on screen itself. |
 | Windower: **"Couldn't load `xirange-<version>-windower.dll`, so xihdui can't show the distance."** | Extract the whole zip into your Windower folder again, so the DLL sits beside `xirange.lua`. Your antivirus may have removed it. Then reload. Until then, xirange still shows its own number. |
-| Ashita: no distance at all, even with a target | Update Ashita. Copies from before 11 November 2026 read the target from the wrong place after that month's game update. |
 | **"Couldn't read the game's letters, so a system font shows the number."** | xirange couldn't read the letters from your game's files. `/xr status all` says why. |
 
 To report a problem, type `/xr report` and open a [new issue](https://github.com/xirefined/xirange/issues/new/choose).
