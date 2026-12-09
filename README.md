@@ -2,9 +2,6 @@
 
 How far away your target is, coloured so you can tell at a glance whether you're in range, for FINAL FANTASY XI.
 
-Ashita v4 and Windower 4 · pre-release · MIT · changes no game files · on Ashita, checks GitHub once a day for a newer
-version
-
 <!-- screenshots: the maintainer adds them here -->
 
 ## What you get
@@ -108,24 +105,37 @@ Every command and setting: [docs/commands.md](docs/commands.md).
 
 ## Works with
 
+xirange is part of [xirefined](https://github.com/xirefined), a set of FFXI addons.
+
 <!-- xirefined:load (the same in every xirefined README; xihdui's tools/suite.py checks it) -->
-- Works on its own, and with the rest of the suite: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys. To load
-  them all on Ashita, put these lines in your Ashita script in this order, xihdui first, right after `/load addons`
-  (so the title screen never flickers):
+The xirefined addons all work together. If you use several, load them in this order.
 
-  ```
-  /addon load xihdui
-  /addon load imguiscale
-  /addon load xiperf
-  /addon load xiwide
-  /addon load xirange
-  /addon load ximap
-  /addon load xikeys
-  ```
+On Ashita, in your Ashita script, right after `/load addons` (xihdui first, so the title screen doesn't flicker):
 
-  On Windower, add `lua load xihdui`, `lua load xiperf`, `lua load xiwide`, `lua load xirange`, `lua load ximap` and
-  `lua load xikeys` to `Windower\scripts\init.txt`, in that order. imguiscale is Ashita only.
+```
+/addon load xihdui
+/addon load imguiscale
+/addon load xiperf
+/addon load xiwide
+/addon load xirange
+/addon load ximap
+/addon load xikeys
+```
+
+On Windower, in `Windower\scripts\init.txt` (imguiscale is Ashita only):
+
+```
+lua load xihdui
+lua load xiperf
+lua load xiwide
+lua load xirange
+lua load ximap
+lua load xikeys
+```
 <!-- /xirefined:load -->
+
+With other addons:
+
 - **xihdui:** with it loaded, xihdui draws the distance in the game's Target window, and xirange's own number steps
   aside. Both settings that do this are on by default: xihdui's "Distance in the Target window" and xirange's
   `by_xihdui`.
