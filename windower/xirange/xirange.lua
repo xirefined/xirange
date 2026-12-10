@@ -71,18 +71,19 @@ end);
 
 -- //xr status's own lines: what isn't working (all false), and why, and what is drawn (all true: //xr status all and
 -- the report)
-local NO_DLL = ("Couldn't load xirange-%s-windower.dll, so xihdui can't show the distance. Extract the whole zip again."):format(_addon.version);
-local LETTERS = "Couldn't read the game's letters, so a system font shows the number. //xr status all says why.";
+local NO_DLL = "DLL: didn't load, so xihdui can't show it. Extract the whole zip again.";
+local LETTERS = "Letters: a system font, not the game's. Type //xr status all for why.";
 local function why_line(out, all)
     if (not all) then
         if (native == nil) then out(NO_DLL); end
         if (draw.why ~= nil) then out(LETTERS); end
         return;
     end
-    if (native == nil) then out(('xirange\'s DLL did not load (%s): nothing shared with xihdui.'):format(tostring(native_why))); end
-    if (draw.why ~= nil) then out(('the game\'s letters could not be read (%s): the system font stands in.'):format(draw.why)); end
+    if (native == nil) then out(('dll: xirange-%s-windower.dll did not load (%s), nothing shared with xihdui'):format(_addon.version, tostring(native_why))); end
+    if (draw.why ~= nil) then out(('letters: a system font, the game\'s could not be read (%s)'):format(draw.why)); end
     local ok, d = pcall(draw.describe);
-    out(ok and d or ('drawn: (could not say: %s)'):format(tostring(d)));
+    if (not ok) then out(('drawn: could not say (%s)'):format(tostring(d))); return; end
+    for _, l in ipairs(d) do out(l); end
 end
 
 -- a setting changed by a command: the panel goes where it says
@@ -134,13 +135,13 @@ end);
 windower.register_event('incoming chunk', function (id, original) A.packet(id, original); end);
 
 -- the main commands, and where every one is
-local HELP = "//xr status, mode, pet, height, abilities, list, set, report. Every command: the README's Commands.";
+local HELP = "//xr status, mode, pet, height, abilities, list, set, report. Every command is in the README's Commands.";
 windower.register_event('addon command', function (...)
     local args = { ... };
     local c, v = args[1] and args[1]:lower(), args[2] and args[2]:lower();
     local rest = table.concat(args, ' ', 2);
-    if (c == nil or c == 'help') then say(HELP);
-    elseif (c == 'status') then
+    if (c == 'help') then say(HELP);
+    elseif (c == nil or c == 'status') then
         if (v ~= nil and v ~= 'all') then say('//xr status takes all, or nothing.'); return; end
         A.status(nil, false, why_line, v == 'all');
     elseif (c == 'report') then

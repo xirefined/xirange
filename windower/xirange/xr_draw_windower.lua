@@ -18,6 +18,12 @@ local imgs, font, panel = {}, nil, nil;
 local BG = 'xirange_number_bg';                  -- (the box behind the game's letters: a plain quad, made before them)
 local shown, fshown, pshown = nil, {}, nil;
 
+-- a number with no trailing zeros, to 2 places (2, 1.5, 1.25)
+local function num(x)
+    local t = ('%.2f'):format(x or 0):gsub('0+$', ''):gsub('%.$', '');
+    return t;
+end
+
 local function argb(c)
     return math.floor(c / 0x1000000) % 256, math.floor(c / 0x10000) % 256, math.floor(c / 0x100) % 256, c % 256;
 end
@@ -211,13 +217,16 @@ function D.describe()
                 parts[#parts + 1] = ('%s at %d,%d %dx%d'):format(tostring(im:path()):match('[^\\/]+$') or '?', x or -1, y or -1, w or -1, h or -1);
             end
         end
-        return ('drawn: "%s" in the game\'s letters (in Windower\'s units, %.2f pixels each): %s'):format(shown.text, D.ui, table.concat(parts, '; '));
+        -- (the images 4 to a line: each line short enough to read in the chat)
+        local out = { ('drawn: "%s" in the game\'s letters, Windower\'s units %s pixels each'):format(shown.text, num(D.ui)) };
+        for i = 1, #parts, 4 do out[#out + 1] = 'drawn images: ' .. table.concat(parts, '; ', i, math.min(i + 3, #parts)); end
+        return out;
     end
     if (font ~= nil and fshown.text ~= nil and font:visible()) then
         local x, y = font:pos();
-        return ('drawn: "%s" in %s at %d,%d (Windower\'s units, %.2f pixels each)'):format(fshown.text, tostring(fshown.family), x or -1, y or -1, D.ui);
+        return { ('drawn: "%s" in %s at %d,%d, Windower\'s units %s pixels each'):format(fshown.text, tostring(fshown.family), x or -1, y or -1, num(D.ui)) };
     end
-    return ('drawn: nothing (interface scale %.2f, %d images)'):format(D.ui, #imgs);
+    return { ('drawn: nothing, interface scale %s, %d images'):format(num(D.ui), #imgs) };
 end
 
 --[[ Dragging the number, as Windower's own text boxes are dragged (its mouse event, in its units): pressed on it,

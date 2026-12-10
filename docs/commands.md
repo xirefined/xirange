@@ -7,9 +7,9 @@ window, no report on the clipboard and no update check: see below).
 
 | Command | What it does |
 |---|---|
-| `/xr` | open or close the settings window (on Windower: the main commands) |
+| `/xr` | open or close the settings window (on Windower: the status, as `//xr status`) |
 | `/xr help` | the main commands, in one line |
-| `/xr status` | the build running and when it loaded (`xirange 0.4.0 running, loaded at 10:41:07.`), then a few short lines: your target and its distance, where the number shows, and anything that isn't working |
+| `/xr status` | the build running and when it loaded (`0.4.0, loaded at 10:41.`), then a few short lines: your target and its distance, where the number shows (`Shown: in xihdui's Target window.`), and anything that isn't working |
 | `/xr status all` | the same, then everything a bug report needs: the mode, your job, both sizes and the height, the target's claim, the indexes the game gives, the last error, how many of your abilities are on the list, the targets let go (largest first); on Windower also what is drawn (`drawn:`) |
 | `/xr report` | copy a bug report (versions, your graphics setup, xirange's state and settings; no paths or names, not your target's) to the clipboard and save it to report.txt |
 | `/xr mode <auto\|bow\|xbow\|gun\|magic\|ninjutsu\|plain>` | choose the colours |

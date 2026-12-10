@@ -266,15 +266,16 @@ function app.new(host, s)
 
     -- where the number shows now (/xr status, the Status tab)
     function A.where()
-        if (st.xihdui) then return 'In the Target window, drawn by xihdui.'; end
-        if (st.ctl) then return 'Shown by xihdui (its Target window or Network window: none of xirange\'s own).'; end
-        if (not A.s.by_xihdui) then return 'On screen ("Controlled by xihdui" is off).'; end
-        -- (an unloaded xihdui's DLL stays in the game, so "found" is all that can be said: off, or unloaded)
-        return #hd.names > 0 and 'On screen (xihdui not showing it: its setting off, or unloaded).' or 'On screen (xihdui not found).';
+        if (st.xihdui) then return 'Shown: in xihdui\'s Target window.'; end
+        -- (its Target window or Network window, none of xirange's own, even with neither on screen)
+        if (st.ctl) then return 'Shown: by xihdui.'; end
+        if (not A.s.by_xihdui) then return 'Shown: on screen. "Controlled by xihdui" is off.'; end
+        -- (an unloaded xihdui's DLL stays in the game, so "found" is all that can be said: its setting off, or unloaded)
+        return #hd.names > 0 and 'Shown: on screen. xihdui isn\'t showing it.' or 'Shown: on screen. xihdui isn\'t loaded.';
     end
 
     -- (the loader's load event: when this build started, for /xr status)
-    function A.load() st.loaded_at = os.date('%H:%M:%S'); end
+    function A.load() st.loaded_at = os.date('%H:%M'); end
 
     --[[ /xr status: the build line, then at most 5 short lines a player needs (the target and its distance, where the
     * number shows, what isn't working); with all (/xr status all, and the report) the rest after them, for a bug
@@ -284,29 +285,29 @@ function app.new(host, s)
     function A.status(out, private, extra, all)
         local say = out or say;
         -- (the build running, and since when: a picture or video of a fix is of the build that has it)
-        say(('xirange %s running, loaded at %s.'):format(tostring(host.version or '?'), st.loaded_at or '?'));
+        say(('%s, loaded at %s.'):format(tostring(host.version or '?'), st.loaded_at or '?'));
         if (st.t ~= 0) then say(private and ('Target: %.2f yalms.'):format(st.d) or ('Target: %s, %.2f yalms.'):format(st.t_name or '?', st.d));
-        else say('No target.'); end
+        else say('Target: none.'); end
         say(A.where());
         if (extra) then extra(say, false); end
-        if (st.err ~= nil) then say(("Couldn't update the number: an error each frame. %s status all says which."):format(CMD)); end
+        if (st.err ~= nil) then say(('Number: an error each frame. Type %s status all for which.'):format(CMD)); end
         if (not all) then return; end
-        say(('mode %s (%s), job %d/%d, your size %.2f.'):format(st.mode, A.s.mode, st.job, st.sub, st.my_size or 0));
+        say(('mode: %s (%s), job %d/%d, your size %s'):format(st.mode, A.s.mode, st.job, st.sub, core.num(st.my_size)));
         if (st.t ~= 0) then
-            say(('target%s: %.4f yalms, size %.2f, height %s%s.'):format(private and '' or (' ' .. (st.t_name or '?')), st.d, st.t_size or 0, core.height_text(st.dh or 0),
+            say(('target: %s%.4f yalms, size %s, height %s%s'):format(private and '' or ((st.t_name or '?') .. ', '), st.d, core.num(st.t_size), core.height_text(st.dh or 0),
                 private and '' or (', server id %d'):format(st.t_server or 0)));
         end
         if (st.target ~= nil) then
-            say(('the target is %s%s%s, claim %s.'):format(st.target.kind, st.target.dead and ', dead' or '', st.target.foreign and ', claimed by another party' or '',
+            say(('target kind: %s%s%s, claim %s'):format(st.target.kind, st.target.dead and ', dead' or '', st.target.foreign and ', claimed by another party' or '',
                 ('0x%08X'):format(st.t ~= 0 and host.valid(st.t) and host.ent(st.t).claim or 0)));
         end
         -- (as the loader gives them, before they are checked: what is wrong when a target is there and none is seen)
         local ok, raw = pcall(host.raw_target or function () return 'n/a'; end);
-        say(('indexes: you %s, pet %s, target %s; %s%s.'):format(tostring(st.raw_me), tostring(st.raw_pet), tostring(st.raw_t), tostring(raw),
+        say(('indexes: you %s, pet %s, target %s; %s%s'):format(tostring(st.raw_me), tostring(st.raw_pet), tostring(st.raw_t), tostring(raw),
             st.bad_t ~= nil and ('; last outside the table: %s'):format(tostring(st.bad_t)) or ''));
         if (st.err ~= nil) then say(('last error: %s'):format((tostring(st.err):gsub('^.*[\\/]', '')))); end
         if (extra) then extra(say, true); end
-        say(('%d %s on the list.'):format(#st.abilities, #st.abilities == 1 and 'ability' or 'abilities'));
+        say(('abilities: %d on the list'):format(#st.abilities));
         if (#st.drops > 0) then
             local d = {};
             for i, v in ipairs(st.drops) do d[i] = v; end

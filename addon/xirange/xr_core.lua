@@ -162,6 +162,14 @@ end
 -- the distance as text: 0 to 12 decimals (2 if not given; 12 is the test mode)
 function core.text(d, decimals) return ('%.' .. (decimals or 2) .. 'f'):format(d); end
 
+-- a number as /xr status writes it: to `places` (2 by default), with no trailing zeros (2, 1.5, 1.25)
+function core.num(x, places)
+    local t = ('%.' .. (places or 2) .. 'f'):format(x or 0);
+    if (t:find('.', 1, true)) then t = t:gsub('0+$', ''):gsub('%.$', ''); end
+    if (t == '-0') then t = '0'; end
+    return t;
+end
+
 -- a colour as the numbers ImGui takes (r, g, b, a in 0..1)
 function core.rgba(c)
     return { bit.band(bit.rshift(c, 16), 255) / 255, bit.band(bit.rshift(c, 8), 255) / 255, bit.band(c, 255) / 255, bit.band(bit.rshift(c, 24), 255) / 255 };

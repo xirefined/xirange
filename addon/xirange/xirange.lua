@@ -135,11 +135,11 @@ local function place()
 end
 
 -- /xr status's own lines: what isn't working (all false), and why (all true: /xr status all and the report)
-local LETTERS = "Couldn't read the game's letters, so a system font shows the number. /xr status all says why.";
+local LETTERS = "Letters: a system font, not the game's. Type /xr status all for why.";
 local function why_line(out, all)
     if (ov.why == nil) then return; end
     if (not all) then out(LETTERS);
-    else out(('the game\'s letters could not be read (%s): the system font stands in.'):format(ov.why)); end
+    else out(('letters: a system font, the game\'s could not be read (%s)'):format(ov.why)); end
 end
 
 ashita.events.register('load', 'xr_load', function ()
@@ -183,7 +183,7 @@ end);
 ashita.events.register('packet_in', 'xr_packet_in', function (e) A.packet(e.id, e.data); end);
 
 -- the main commands, and where every one is
-local HELP = "/xr opens the settings. Also: status, mode, pet, height, abilities, list, set, report. Every command: the README's Commands.";
+local HELP = "/xr opens the settings. Also: status, mode, pet, height, abilities, list, set, report. Every command is in the README's Commands.";
 ashita.events.register('command', 'xr_command', function (e)
     local args = e.command:args();
     local name = #args > 0 and args[1]:lower() or '';

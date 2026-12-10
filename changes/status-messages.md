@@ -1,0 +1,3 @@
+- `/xr status` is shorter: one line for each part, and a hint only when something needs doing.
+- On Windower, `//xr` on its own gives the status; `//xr help` lists the main commands.
+- `/xr status all` writes each detail as a short `label: values` line.
