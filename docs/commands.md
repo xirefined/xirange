@@ -1,7 +1,6 @@
 # xirange: every command and setting
 
-Back to the [README](../README.md). `/xirange` works in place of `/xr`. On Windower, type `//xr` (it has no settings
-window, no report on the clipboard and no update check: see below).
+Back to the [README](../README.md). `/xirange` works in place of `/xr`. On Windower, type `//xr` (it has no settings window, no report on the clipboard and no update check: see below).
 
 ## Commands
 
@@ -28,16 +27,11 @@ window, no report on the clipboard and no update check: see below).
 
 ## The colours
 
-- **Auto**: from your job. Mage jobs (WHM, BLM, RDM, BRD, SCH, GEO): magic. COR: gun. NIN: ninjutsu. RNG: from the
-  ranged weapon (bow, crossbow with bolts, or gun). Other jobs go by their support job the same way. Otherwise
-  plain.
+- **Auto**: from your job. Mage jobs (WHM, BLM, RDM, BRD, SCH, GEO): magic. COR: gun. NIN: ninjutsu. RNG: from the ranged weapon (bow, crossbow with bolts, or gun). Other jobs go by their support job the same way. Otherwise plain.
 - **Bow, crossbow, gun**: blue for True Shot, green for Square Shot, yellow in reach, white out of reach.
 - **Magic**: green within 20 yalms and both sizes. **Ninjutsu**: green within 16.1 yalms and both sizes.
 - **Plain**: white.
-- With "Only for what you can act on" (on unless you turn it off): ranged and ninjutsu colours only on monsters you
-  can fight (alive, and not claimed by another party). Magic colours on those and on players, party members, trusts
-  and pets, and on a dead player (Raise). The Abilities list shows an ability green only on a target it can be used
-  on. Other targets, such as NPCs and doors, are white.
+- With "Only for what you can act on" (on unless you turn it off): ranged and ninjutsu colours only on monsters you can fight (alive, and not claimed by another party). Magic colours on those and on players, party members, trusts and pets, and on a dead player (Raise). The Abilities list shows an ability green only on a target it can be used on. Other targets, such as NPCs and doors, are white.
 
 ## Every setting by name
 
@@ -83,21 +77,14 @@ Every setting has a tooltip. Settings are kept per character in `config\addons\x
 - Colours: the mode, as above. With Auto, the mode in use now is shown under it.
 - Digits: digits after the point (2 is a hundredth of a yalm).
 - Only for what you can act on: as under The colours. Off: every target is coloured.
-- Controlled by xihdui: on, xihdui decides. With its "Distance in the Target window" on, it shows the number there
-  and xirange's own number steps aside. Off: xirange always shows its own.
-- Overlay: xirange's own number, in the game's letters (Size 1 is the size of the names in the game's menus) or a
-  system font (its name, size, bold, italics and outline). Black box behind it: on by default, with its colour, how
-  solid it is and its margin. Right end and Top
-  place it; or drag it while the settings window is open and you have a target.
+- Controlled by xihdui: on, xihdui decides. With its "Distance in the Target window" on, it shows the number there and xirange's own number steps aside. Off: xirange always shows its own.
+- Overlay: xirange's own number, in the game's letters (Size 1 is the size of the names in the game's menus) or a system font (its name, size, bold, italics and outline). Black box behind it: on by default, with its colour, how solid it is and its margin. Right end and Top place it; or drag it while the settings window is open and you have a target.
 
 **More**
-- Pet's distance, Height and Abilities on or off. They show in a small window you can drag; it stays
-  where you leave it, for each character (`panel_x`, `panel_y`). With Abilities on, the
-  list of your abilities and their reach.
+- Pet's distance, Height and Abilities on or off. They show in a small window you can drag; it stays where you leave it, for each character (`panel_x`, `panel_y`). With Abilities on, the list of your abilities and their reach.
 
 **Ranged**
-- True Shot and Square Shot bands for bow, crossbow and gun, in yalms before both sizes are added (the defaults
-  are DistancePlus's). Back to the defaults resets one weapon.
+- True Shot and Square Shot bands for bow, crossbow and gun, in yalms before both sizes are added (the defaults are DistancePlus's). Back to the defaults resets one weapon.
 - Log my ranged hits: keeps each ranged hit, what the game said of it and the distance, in `calib.csv`.
 - What the hits say: the distances each kind of hit was seen at (the same as `/xr learn`), to set the bands from.
 
@@ -106,11 +93,7 @@ Every setting has a tooltip. Settings are kept per character in `config\addons\x
 
 ## On Windower
 
-- Commands are `//xr` (`//xirange` too). There is no settings window: every setting above has its name, and
-  `//xr set` changes it. Settings are kept per character in `Windower\addons\xirange\data\settings.xml`.
-- The number starts where DistancePlus puts its own (top right). Drag it with the mouse, or set `ov_x` and `ov_y`;
-  the pet, height and ability lines can be dragged too, and stay where they're left (`panel_x`, `panel_y`).
-- `//xr report` saves what a bug report needs to `data\report.txt` (no paths or names in it); there is no clipboard copy and no
-  update check.
-- With xihdui loaded, the distance sits in its Target window, as on Ashita (`by_xihdui`). xirange's Windower DLL,
-  `xirange-<version>-windower.dll`, shares it; it comes in the zip.
+- Commands are `//xr` (`//xirange` too). There is no settings window: every setting above has its name, and `//xr set` changes it. Settings are kept per character in `Windower\addons\xirange\data\settings.xml`.
+- The number starts where DistancePlus puts its own (top right). Drag it with the mouse, or set `ov_x` and `ov_y`; the pet, height and ability lines can be dragged too, and stay where they're left (`panel_x`, `panel_y`).
+- `//xr report` saves what a bug report needs to `data\report.txt` (no paths or names in it); there is no clipboard copy and no update check.
+- With xihdui loaded, the distance sits in its Target window, as on Ashita (`by_xihdui`). xirange's Windower DLL, `xirange-<version>-windower.dll`, shares it; it comes in the zip.

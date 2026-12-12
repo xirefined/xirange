@@ -4,8 +4,7 @@ The guide for people is [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What it is
 
-An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.net/) addon: the distance to your target for FINAL FANTASY XI, coloured by range, shown on its own or in the Target window through xihdui. Lua, plus a small DLL for Windower (its Lua has no ffi): `dll/windower/xr_native.c`, built by `dll/build.sh`. **No game file is changed.** Details:
-[TECHNICAL.md](TECHNICAL.md). One of a suite of seven that work alone or together: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys.
+An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.net/) addon: the distance to your target for FINAL FANTASY XI, coloured by range, shown on its own or in the Target window through xihdui. Lua, plus a small DLL for Windower (its Lua has no ffi): `dll/windower/xr_native.c`, built by `dll/build.sh`. **No game file is changed.** Details: [TECHNICAL.md](TECHNICAL.md). One of a suite of seven that work alone or together: xihdui, ximap, xirange, xiperf, xiwide, imguiscale, xikeys.
 
 | Folder | Contents |
 |---|---|
@@ -21,18 +20,10 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 1. Work on a branch. Check `git status` first, and leave uncommitted work that is not yours alone.
 2. Follow the style of the code around it (comment density, names, idiom). Comments say why.
 3. Check it (below), and in the game where it can be seen. State what was checked and what could not be.
-   - **Facts about the game come from the game, never a guess:** offsets, sizes, ranges, how a value behaves (while
-     you move, turn, zone or change target). Read them from it (`/xr status all`, the calibration log, a log of the value
-     each frame on a private test server) before building on them, and say where each came from (TECHNICAL.md,
-     "Where the numbers come from"). Not measurable yet? Say so and measure first; don't ship a guess as a fact.
-   - **A picture or video of a fix is of the build that has it:** `/xr status` (`//xr status`) starts with the build
-     running and when it loaded. Reload after installing, and check that line before asking anyone to look.
-   - **Anything drawn into another addon's window** (the distance in xihdui's Target window) is checked with that
-     addon's current build: install and load xihdui's newest too, not whichever copy the game has.
-4. Describe it in `changes/<name>.md`: lines starting `- `, as they will read in the changelog (contributor-only lines
-   start `- For contributors: `; `changes/README.md`). Never edit `CHANGELOG.md` or `addon.version`: a release writes
-   them. A build's version (0.4.0.7) comes from git, never a commit. Releases are the maintainer's, made on GitHub
-   (Actions, "prepare release": CONTRIBUTING.md, "Versions and releases").
+   - **Facts about the game come from the game, never a guess:** offsets, sizes, ranges, how a value behaves (while you move, turn, zone or change target). Read them from it (`/xr status all`, the calibration log, a log of the value each frame on a private test server) before building on them, and say where each came from (TECHNICAL.md, "Where the numbers come from"). Not measurable yet? Say so and measure first; don't ship a guess as a fact.
+   - **A picture or video of a fix is of the build that has it:** `/xr status` (`//xr status`) starts with the build running and when it loaded. Reload after installing, and check that line before asking anyone to look.
+   - **Anything drawn into another addon's window** (the distance in xihdui's Target window) is checked with that addon's current build: install and load xihdui's newest too, not whichever copy the game has.
+4. Describe it in `changes/<name>.md`: lines starting `- `, as they will read in the changelog (contributor-only lines start `- For contributors: `; `changes/README.md`). Never edit `CHANGELOG.md` or `addon.version`: a release writes them. A build's version (0.4.0.7) comes from git, never a commit. Releases are the maintainer's, made on GitHub (Actions, "prepare release": CONTRIBUTING.md, "Versions and releases").
 
 ## Checks
 
@@ -45,37 +36,27 @@ An [Ashita v4](https://www.ashitaxi.com/) and [Windower 4](https://www.windower.
 | The tests, then copies the addon to Ashita (or Windower: `-Windower <folder>`, its DLL built; both, with `XR_WINDOWER` in `local.env`), named with this checkout's build | `tools\install.ps1` (needs Python 3; `-AshitaOnly`: Ashita's alone) | anyone with Ashita or Windower |
 | The release zips, from a release as made only | `bash tools/release.sh` (Git Bash on Windows) | the maintainer, and GitHub |
 
-The tests that read the game's letters need `local.env` (`GAME=` the game folder, as in `local.env.example`);
-without it they are skipped and say so.
+The tests that read the game's letters need `local.env` (`GAME=` the game folder, as in `local.env.example`); without it they are skipped and say so.
 
-GitHub runs `tools/ci.sh` and `tools/xiver.py check` on every push and pull request, refuses game files and built
-files, and refuses a pull request that sets a version or edits CHANGELOG.md. Installing: `tools\install.ps1`.
+GitHub runs `tools/ci.sh` and `tools/xiver.py check` on every push and pull request, refuses game files and built files, and refuses a pull request that sets a version or edits CHANGELOG.md. Installing: `tools\install.ps1`.
 
-Install both loaders from one run, never two: the build's version comes from git, and a commit landing between two runs
-names the second's files with another version. Set the folders in `local.env` (`XR_ASHITA`, `XR_WINDOWER`: Windows
-paths): with `XR_WINDOWER` set, a plain `tools\install.ps1` installs both, one build and one version.
+Install both loaders from one run, never two: the build's version comes from git, and a commit landing between two runs names the second's files with another version. Set the folders in `local.env` (`XR_ASHITA`, `XR_WINDOWER`: Windows paths): with `XR_WINDOWER` set, a plain `tools\install.ps1` installs both, one build and one version.
 
 ## Rules specific to xirange
 
-- One addon on two loaders: logic goes in `xr_app.lua` or `xr_core.lua`; loader calls only in the entry files and the
-  hosts (`xr_host_*.lua`, Windower's drawing). A new setting goes in `xr_settings.lua` (and `docs/commands.md`'s table).
-- What Windower gets is plain Lua 5.1 (`tests/lua51_check.lua`): no ffi, goto or `\x` escapes there. A new shared file
-  goes in `windower/MANIFEST`.
+- One addon on two loaders: logic goes in `xr_app.lua` or `xr_core.lua`; loader calls only in the entry files and the hosts (`xr_host_*.lua`, Windower's drawing). A new setting goes in `xr_settings.lua` (and `docs/commands.md`'s table).
+- What Windower gets is plain Lua 5.1 (`tests/lua51_check.lua`): no ffi, goto or `\x` escapes there. A new shared file goes in `windower/MANIFEST`.
 
-- Every number (range bands, sizes) has a source in TECHNICAL.md, "Where the numbers come from". A new one needs its own; what is not
-  yet known is in "Open questions". Don't present a guess as measured.
+- Every number (range bands, sizes) has a source in TECHNICAL.md, "Where the numbers come from". A new one needs its own; what is not yet known is in "Open questions". Don't present a guess as measured.
 - Sizes come from the game's hitboxes, not Ashita's `ModelSize` (it can read -1).
 - Entity indexes outside the game's table count as none: reading past it crashed the game.
-- xihdui finds it through a shared block (`Local\\xirange_<pid>`): its layout is a contract between two addons and changes in both.
-  It is declared twice here, in `xr_share.lua` (Ashita's ffi) and `dll/windower/xr_native.c` (Windower): change both.
-- The Windower DLL's name carries the version, so each build has its own (a running game keeps a DLL of the same name
-  loaded); the addon deletes other versions' DLLs as it loads.
+- xihdui finds it through a shared block (`Local\\xirange_<pid>`): its layout is a contract between two addons and changes in both. It is declared twice here, in `xr_share.lua` (Ashita's ffi) and `dll/windower/xr_native.c` (Windower): change both.
+- The Windower DLL's name carries the version, so each build has its own (a running game keeps a DLL of the same name loaded); the addon deletes other versions' DLLs as it loads.
 - `addon/xirange/LICENSE-DistancePlus.txt` covers what came from DistancePlus: keep it, and say where numbers and code came from.
 
 ## Docs: part of every change
 
-A change isn't done until every doc that states what it changed says the new thing. The docs are public: short
-sentences, "you", plain words, and no one's name, path or PC; "the maintainer" where a role is needed.
+A change isn't done until every doc that states what it changed says the new thing. The docs are public: short sentences, "you", plain words, and no one's name, path or PC; "the maintainer" where a role is needed.
 
 | When you change | Also update |
 |---|---|
@@ -87,13 +68,9 @@ sentences, "you", plain words, and no one's name, path or PC; "the maintainer" w
 | How it works (threads, hooks, the game's code) | TECHNICAL.md, and its Invariants if one changes |
 | Something only on Ashita, or only on Windower | say which, wherever the fact is stated |
 
-Before you finish, search the docs for the old name, value or message (`git grep -n "<old>" -- "*.md"`) and fix every
-hit. Then say in your report which docs you changed, or why none needed it.
+Before you finish, search the docs for the old name, value or message (`git grep -n "<old>" -- "*.md"`) and fix every hit. Then say in your report which docs you changed, or why none needed it.
 
-`python3 tools/docscheck.py` checks what a script can: every relative link and #anchor, every command the code
-answers named in the docs and every documented command still in the code. `tools/ci.sh` runs it
-on every pull request, and `.claude/settings.json` runs it when Claude Code stops, after a change: it hands back any
-fault once. A command left out of the docs on purpose goes in its `undocumented` list, with why.
+`python3 tools/docscheck.py` checks what a script can: every relative link and #anchor, every command the code answers named in the docs and every documented command still in the code. `tools/ci.sh` runs it on every pull request, and `.claude/settings.json` runs it when Claude Code stops, after a change: it hands back any fault once. A command left out of the docs on purpose goes in its `undocumented` list, with why.
 
 ## Never
 
@@ -112,5 +89,4 @@ fault once. A command left out of the docs on purpose goes in its `undocumented`
 
 ## Committing
 
-Use your own name, and say in the pull request if AI wrote the code and that it was run. A commit made by an assistant names the
-assistant as author and committer.
+Use your own name, and say in the pull request if AI wrote the code and that it was run. A commit made by an assistant names the assistant as author and committer.
