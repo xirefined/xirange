@@ -24,6 +24,8 @@ The game doesn't show how far away your target is. xirange shows the distance to
 
 It has been tested on Windows, with Ashita and with Windower, at 16:9, and in a window at 4:3 and 21:9. Linux and Wine haven't been tested yet.
 
+The code is written by AI (Claude, by Anthropic). The maintainer decides what gets made and what ships. Changes are tested before they ship, and what hasn't been tested yet is listed above. [How AI is used and tested](docs/ai.md)
+
 ## What you get
 
 - For a bow, crossbow or gun, the number is blue where your shots strike true, green where they hit squarely, yellow in range and white out of range.
@@ -184,4 +186,4 @@ Bug reports and pull requests go to the [repository](https://github.com/xirefine
 
 ## Credits and licence
 
-MIT ([LICENSE](LICENSE)). The code is written with AI (Claude, by Anthropic) and tested in game. The ranges come from Sammeh's DistancePlus for Windower, under its BSD licence ([LICENSE-DistancePlus.txt](addon/xirange/LICENSE-DistancePlus.txt)). None of its code is used. How it works: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+MIT ([LICENSE](LICENSE)). The code is written by AI (Claude, by Anthropic). The ranges come from Sammeh's DistancePlus for Windower, under its BSD licence ([LICENSE-DistancePlus.txt](addon/xirange/LICENSE-DistancePlus.txt)). None of its code is used. How it works: [TECHNICAL.md](TECHNICAL.md). Changes: [CHANGELOG.md](CHANGELOG.md).

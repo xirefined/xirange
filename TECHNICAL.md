@@ -61,7 +61,7 @@ How xirange works, where its numbers come from, open questions, and how to build
 
 **Invariant:** the shared block is laid out twice, in `xr_share.lua` (Ashita's ffi) and `dll/windower/xr_native.c` (Windower's DLL). Change both. Fields are only added at the end, and `size` grows with them. Moving, resizing or removing a field bumps the version.
 
-**Invariant:** the suite's shared files are changed only in xihdui. Its `tools/suite.py sync` copies them here. They are `addon/xirange/xiupdate.lua`, `addon/xirange/xireport.lua`, `dll/xi_find.h`, `dll/xi_chain.c`, `tests/lua51_check.lua`, `tests/test_xireport.lua`, `tools/xiver.py`, `tools/test_xiver.py` and the three workflows.
+**Invariant:** the suite's shared files are changed only in xihdui. Its `tools/suite.py sync` copies them here. They are `addon/xirange/xiupdate.lua`, `addon/xirange/xireport.lua`, `dll/xi_find.h`, `dll/xi_chain.c`, `tests/lua51_check.lua`, `tests/test_xireport.lua`, `tools/xiver.py`, `tools/test_xiver.py`, `docs/ai.md` and the three workflows.
 
 ## How it works
 
@@ -146,6 +146,6 @@ Measured on a test server with the whole suite loaded:
 
 ## How AI was used
 
-- **Code: AI-written.** All of xirange's code was written by Claude (Anthropic's Claude Code), and tested in game.
+- **Code: AI-written.** All of xirange's code was written by Claude (Anthropic's Claude Code). Who does what, and how it's tested: [docs/ai.md](docs/ai.md).
 - **Numbers: not AI-made.** Every range above is from the source named beside it, or from the game itself.
 - **No art.** xirange draws text only, in the game's own letters (read from your game's files) or a system font.
